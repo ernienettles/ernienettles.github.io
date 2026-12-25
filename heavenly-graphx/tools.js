@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=224928'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -22,6 +22,10 @@ function sound(kind, len = .9) {
   else if (kind === 'snap') { hiss(0, .03, 2600, .8, .35); tone(170, 90, .005, .09, .25); }
   else if (kind === 'click') { hiss(0, .018, 3200, .9, .16); tone(240, 160, 0, .03, .07); }
   else if (kind === 'tick') tone(720, 560, 0, .035, .05, 'triangle');
+  else if (kind === 'carol') { /* We Wish You a Merry Christmas, on a music box */
+    const N = { G: 784, A: 880, B: 987.8, C: 1046.5, D: 1174.7, E: 1318.5, F: 1396.9 }; let at = .5;
+    for (const [n, d] of 'G2 C2 C1 D1 C1 B1 A2 A2 A2 D2 D1 E1 D1 C1 B2 G2 G2 E2 E1 F1 E1 D1 C2 A2 G1 G1 A2 D2 B2 C4'.split(' ').map(q => [q[0], +q[1]])) { tone(N[n], N[n] * .999, at, 1.3, .1); tone(N[n] * 3, N[n] * 3, at, .35, .014); if (d > 1) tone(N[n] / 2, N[n] / 2, at, 1, .03); at += d * .2; }
+  }
 }
 const soundButton = () => `<button class="tool-btn" data-act="sound" aria-pressed="${S.sound}" aria-label="Sound">${icon(S.sound ? 'sound' : 'mute')}<span>Sound</span></button>`;
 ACT.sound = el => { S.sound = !S.sound; save(); el.outerHTML = soundButton(); sound('tick'); };

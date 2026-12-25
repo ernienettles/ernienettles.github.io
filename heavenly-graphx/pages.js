@@ -3,20 +3,40 @@
 
 /* ---------- a present to unwrap ---------- */
 const GIFT = { name: 'Mom', font: 'brush', front: 'wildflower', color: 'white', back: 'walnut', claw: 'sage', extra: 'none' };
-PAGES.gift = () => `<section class="gift"><h1 class="sr">A present for you</h1>
-  <button class="present" data-act="unwrap" aria-label="Open your present"><span class="p-lid"><i class="p-bow"></i></span><span class="p-box"></span><span class="p-tag">To: Mom<br>From: Ernie</span><span class="p-hint">Tap to open</span></button>
-  <div class="gift-in" hidden><div class="gift-stage stage-wrap"><div id="gift-stage" class="stage" role="img" aria-label="A hair clip that says Mom. Drag to turn it."></div></div>
+/* once it is open, the clip shows off for a moment and then settles back on Mom */
+const GIFT_SHOW = [{ name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'walnut', claw: 'black', extra: 'none' }, { name: 'Mama', font: 'brush', front: 'gingham', color: 'white', back: 'walnut', claw: 'pink', extra: 'none' }, GIFT];
+const bulbs = Array.from({ length: 13 }, (_, i) => `<i style="--i:${i};--c:${['#F7C9A8', '#F2C3BB', '#CFE3D4', '#F6DE9B'][i % 4]}"></i>`).join('');
+PAGES.gift = () => `<section class="gift"><h1 class="sr">A present for you</h1><div class="lights" aria-hidden="true">${bulbs}</div><canvas class="snow" aria-hidden="true"></canvas>
+  <div class="present-wrap"><p class="p-top">For the best mom there is</p><button class="present" data-act="unwrap" aria-label="Open your present"><span class="p-rays"></span><span class="p-glow"></span><span class="p-lid"><i class="p-bow"></i></span><span class="p-box"></span><span class="p-tag">To: Mom<br>From: Ernie</span></button><p class="p-hint" role="status">Tap to open</p></div>
+  <div class="gift-in" hidden><div class="gift-stage stage-wrap"><div id="gift-stage" class="stage" role="img" aria-label="A hair clip that says Mom. Drag to turn it."></div><p class="gift-tip">Go ahead, spin it</p></div>
     <div class="gift-note"><h2>Merry Christmas, Mom.</h2><p>This is your new shop. There’s a workbench in it that nobody else has, because it was built just for you.</p><p>Type any name and you can see the clip before you cut it. When you like it, it hands you the file for your laser.</p><p class="sign">Love, Ernie</p>
       <div class="gift-go"><a class="btn" href="#/graphx-it">Make your first clip</a><a class="btn btn-line" href="#/graphx-it/drawing">Turn a drawing into wood</a><a class="btn btn-line" href="#/wax-melt-bar">Pour some wax melts</a><a class="btn btn-line" href="#/">See your shop</a><a class="btn btn-line" href="#/owner">Run your shop</a></div></div></div></section>`;
-let giftApi = null, giftEngine = null;
-MOUNT.gift = () => { giftEngine = load3d().catch(() => null); return () => { giftApi?.dispose(); giftApi = null; }; };
+let giftApi = null, giftEngine = null, sky = null;
+/* snow and confetti share one small canvas, so even an old phone keeps up */
+function giftSky() {
+  const c = $('.snow'), x = c.getContext('2d'); let w = 0, h = 0, raf = 0, last = 0, bits = []; const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; }; size(); addEventListener('resize', size);
+  const flakes = Array.from({ length: innerWidth < 700 ? 38 : 80 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.4, v: 16 + Math.random() * 30, p: Math.random() * 6 }));
+  const frame = t => {
+    raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(255,252,246,.75)'; x.beginPath();
+    for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(t / 1400 + f.p) * 9 * dt; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } x.moveTo(f.x + f.r, f.y); x.arc(f.x, f.y, f.r, 0, 7); } x.fill();
+    bits = bits.filter(b => b.y < h + 20 && b.life > 0); for (const b of bits) { b.vx *= 1 - 1.6 * dt; b.vy = b.vy * (1 - 1.6 * dt) + 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.s * dt; b.life -= dt; x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.scale(1, Math.cos(b.a * 1.7)); x.globalAlpha = Math.min(1, b.life); x.fillStyle = b.c; if (b.heart) { x.font = '22px serif'; x.fillText('♥', -8, 8); } else x.fillRect(-5, -3.5, 10, 7); x.restore(); }
+  };
+  raf = requestAnimationFrame(frame);
+  return { burst(px, py, n, push = 1) { const C = ['#F2C3BB', '#F6DE9B', '#E9B949', '#ACBEB2', '#FFFDFB', '#E58AA6']; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.5, v = (300 + Math.random() * 900) * push; bits.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, s: (Math.random() - .5) * 12, life: 2.2 + Math.random() * 1.8, c: C[i % 6], heart: i % 9 === 0 }); } }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', size); } };
+}
+MOUNT.gift = () => { giftEngine = load3d().catch(() => null); sky = calm() ? null : giftSky(); return () => { sky?.stop(); sky = null; giftApi?.dispose(); giftApi = null; }; };
+/* three taps: a wiggle, a bigger wiggle with light coming out, then the lid flies off */
 ACT.unwrap = async el => {
-  if (el.classList.contains('open')) return; el.classList.add('open'); S.maker = true; save(); sound('snap');
-  if (!calm()) { const c = ['#F2C3BB', '#ACBEB2', '#C7A2A0', '#99A8AD', '#EDB52B', '#FFFDFB']; for (let i = 0; i < 46; i++) { const b = document.createElement('i'); b.className = 'bit'; const a = Math.random() * Math.PI, r = 160 + Math.random() * 320; b.style.cssText = `--x:${Math.cos(a) * r}px;--y:${-Math.sin(a) * r}px;--r:${Math.random() * 900}deg;--d:${Math.random() * .15}s;background:${c[i % 6]}`; el.append(b); } }
-  const [m] = await Promise.all([giftEngine, new Promise(r => setTimeout(r, calm() ? 50 : 1150))]); if (ROUTE.page !== 'gift') return;
-  el.hidden = true; const inn = $('.gift-in'); inn.hidden = false; const box = $('#gift-stage'), wrap = box.parentElement; $('.gift-note h2').tabIndex = -1; $('.gift-note h2').focus({ preventScroll: true });
-  try { giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#EEF2EC' }, design: GIFT }); await giftApi.ready; wrap.classList.add('ready'); if (!calm()) { giftApi.spin(true); setTimeout(() => giftApi?.spinning && giftApi.view('angle'), 10500); } } catch { box.innerHTML = '<img src="img/names.webp" alt="">'; wrap.classList.add('ready'); }
-  sound('sprinkle');
+  if (el.classList.contains('open')) return; const n = calm() ? 3 : +(el.dataset.taps || 0) + 1, r = el.getBoundingClientRect(); el.dataset.taps = n;
+  if (n < 3) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); sound(n === 1 ? 'click' : 'snap'); navigator.vibrate?.(n * 25); sky?.burst(r.left + r.width / 2, r.top + r.height * .3, n * 9, .45); $('.p-hint').textContent = n === 1 ? 'Something’s in there. Tap again!' : 'One more!'; return; }
+  el.classList.add('open'); $('.gift').classList.add('opened'); $('.p-hint').textContent = ''; S.maker = true; save(); sound('snap'); sound('carol'); navigator.vibrate?.([30, 40, 90]); const px = r.left + r.width / 2, py = r.top + r.height * .3; sky?.burst(px, py, innerWidth < 700 ? 90 : 150);
+  const [m] = await Promise.all([giftEngine, new Promise(q => setTimeout(q, calm() ? 50 : 1500))]); if (ROUTE.page !== 'gift') return;
+  $('.present-wrap').hidden = true; const inn = $('.gift-in'); inn.hidden = false; scrollTo(0, 0); const box = $('#gift-stage'), wrap = box.parentElement; $('.gift-note h2').tabIndex = -1; $('.gift-note h2').focus({ preventScroll: true });
+  try {
+    giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#24392F' }, design: GIFT }); await giftApi.ready; if (!giftApi) return; wrap.classList.add('ready'); if (calm()) return;
+    const b = box.getBoundingClientRect(); sky?.burst(b.left + b.width / 2, b.top + b.height * .6, 40, .7); let held = false; box.addEventListener('gx-drag', () => { held = true; }, { once: true }); giftApi.spin(true);
+    GIFT_SHOW.forEach((d, i) => setTimeout(() => { if (!giftApi || held) return; giftApi.set({ ...d }); sound('sprinkle'); }, 4200 + i * 3000)); setTimeout(() => { if (giftApi && !held) giftApi.view('angle'); }, 12600);
+  } catch (e) { console.error(e); box.innerHTML = '<img src="img/names.webp" alt="">'; wrap.classList.add('ready'); }
 };
 
 /* ---------- blog ---------- */

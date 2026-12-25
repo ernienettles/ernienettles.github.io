@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635923'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635924'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -114,7 +114,7 @@ PAGES['graphx-it'] = arg => {
 };
 MOUNT['graphx-it'] = (el, arg) => {
   let dead = false; const box = $('#gx-stage'), wrap = box.closest('.stage-wrap'); gx = { past: [], next: [], tab: 'name', line: gxLine, api: null }; gxLine = null;
-  if (arg) { history.replaceState(null, '', '#/graphx-it'); save(); }
+  if (arg) { history.replaceState(null, '', '#/graphx-it/clip'); save(); }
   glyphs().then(g => { GLYPHS = g; if (!dead && gx.tab === 'letters') $('#gx-fonts').innerHTML = fontButtons(); }).catch(() => {});
   Promise.all([load3d(), ownReady]).then(([m]) => { if (dead) return; GLYPHS = m.fonts; gx.api = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F3EDE6', own: () => OWN.canvas }, design: DESIGN() }); box.addEventListener('gx-drag', () => { wrap.classList.add('touched'); $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', false)); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); }); gx.api.ready.then(() => dead || wrap.classList.add('ready')); })
     .catch(() => { if (dead) return; noGl(box); const draw = () => glyphs().then(f => { GLYPHS = f; box.innerHTML = flatClip(DESIGN(), f); wrap.classList.add('ready'); }).catch(() => { $('.stage-load').textContent = 'The preview couldn’t load. Check your connection and refresh the page.'; }); draw(); gx.api = { set: draw, view() {}, zoom() {}, spin() {}, squeeze() {}, dispose() {}, flat: true }; });

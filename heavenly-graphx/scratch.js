@@ -42,18 +42,32 @@ let bd = null, traceSrc = null; /* bd: {api, d, past, next, tab, pen} while the 
 const okBoard = d => d && GX.blanks[d.blank] && Array.isArray(d.pieces) && d.pieces.length < 60;
 const startBoard = () => { const d = okBoard(S.board) ? copy(S.board) : startFrom(starters().some(([k]) => k === 'garden') ? 'garden' : starters()[0]?.[0]); if (!showItem(d.blank) && itemOrder().length) putOn(d, itemOrder()[0]); return d; };
 
-const modes = here => `<nav class="modes" aria-label="Ways to design">${[['graphx-it', 'Name clip'], ['graphx-it/scratch', 'Start from scratch'], ['graphx-it/drawing', 'Use a drawing']].map(([h, t]) => `<a href="#/${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+const modes = here => `<nav class="modes" aria-label="Ways to design">${[['graphx-it/clip', 'Name clip'], ['graphx-it/scratch', 'Start from scratch'], ['graphx-it/drawing', 'Use a drawing']].map(([h, t]) => `<a href="#/${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const clipPage = PAGES['graphx-it'], clipMount = MOUNT['graphx-it'];
-PAGES['graphx-it'] = arg => arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~') ? boardPage(arg) : clipPage(arg).replace('</p></div></header>', `</p></div>${modes('graphx-it')}</header>`);
-MOUNT['graphx-it'] = (el, arg) => arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~') ? boardMount(el, arg) : clipMount(el, arg);
+const allItems = `<a class="all-items" href="#/graphx-it">${icon('back')} See everything you can make</a>`;
+/* the front door: everything she makes, so nobody has to know which tool they need */
+let nextItem = null;
+const ideaPic = k => { const x = !GX.blanks[k].mine && starters().find(([, x]) => x.blank === k); return x ? `<img src="${esc(x[1].img || `img/start-${x[0]}.webp`)}" alt="" width="280" height="230" loading="lazy">` : itemPic(k); };
+const pickPage = () => { const all = itemOrder(), card = (h, img, k, t, p) => `<a class="promo" href="#/graphx-it/${h}"><img src="img/${img}.webp" alt="" width="560" height="350"><span><b>${t}</b>${p}${fullFlag(k)}</span></a>`;
+  return `<div class="tool-page pick-page"><div class="wrap"><header class="page-head"><h1>GraphX It</h1><p>What do you want to make? Pick one and you can design it yourself.</p></header>
+  <div class="pick-two">${card('clip', 'hero-clip', 'name-clip', 'Name clip', `Pick a pattern and put a name on it. ${money(blankPrice('clip'))}.`)}${card('drawing', 'draw-after', 'drawing', 'Use a drawing', 'Upload a drawing or handwriting and we’ll cut it out of wood.')}</div>
+  ${Object.entries(GX.groups).map(([g, n]) => { const l = all.filter(k => GX.blanks[k].g === g); return l.length ? `<section class="pick-group"><h2>${n}</h2><div class="starts items">${l.map(k => `<button type="button" data-act="make-item" data-v="${k}">${ideaPic(k)}<span>${esc(GX.blanks[k].n)} <small>${money(blankPrice(k))}</small>${fullFlag(k)}</span></button>`).join('')}</div></section>` : ''; }).join('')}${mark}</div></div>`; };
+ACT['make-item'] = el => { nextItem = el.dataset.v; go('graphx-it/scratch'); };
+const onBoard = arg => arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~');
+PAGES['graphx-it'] = arg => !arg ? pickPage() : onBoard(arg) ? boardPage(arg) : clipPage(arg).replace('</p></div></header>', `</p></div>${modes('graphx-it/clip')}</header>`).replace('<h1>', allItems + '<h1>');
+MOUNT['graphx-it'] = (el, arg) => !arg ? null : arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~') ? boardMount(el, arg) : clipMount(el, arg);
 
 const TOOLS = [['make', 'Start', 'box'], ['words', 'Words', 'words'], ['shapes', 'Shapes', 'heart'], ['draw', 'Doodle', 'pen'], ['photo', 'Photo', 'wand']];
+let openWith = null;
 function boardPage(arg) {
   if (arg.startsWith('d~')) { try { const d = JSON.parse(decodeURIComponent(arg.slice(2))); if (okBoard(d)) { d.pieces.forEach(p => p.id = nid()); S.board = d; } } catch { toast('That link is broken, so here is a fresh board.'); } }
   /* a drawing starts on an empty ornament, unless there is already a drawing on the board */
   const first = arg === 'drawing' && !S.board?.pieces?.some(p => p.type === 'trace'); if (first) { const k = GX.blanks[S.drawOn] && showItem(S.drawOn) ? S.drawOn : itemOrder()[0] || 'sign', b = GX.blanks[k]; S.board = { blank: k, base: b.base, fill: b.fill || 'wood', pieces: [] }; }
+  /* came from the item list: open that item, and keep the last design one Undo away */
+  const k = nextItem; nextItem = null; openWith = null;
+  if (arg === 'scratch' && k && showItem(k)) { const g = GX.blanks[k].g; itemGroup = g; startGroup = starters().some(([, x]) => GX.blanks[x.blank].g === g) ? g : ''; if (S.board?.blank !== k) { const b = GX.blanks[k]; openWith = { was: okBoard(S.board) && S.board.pieces.length ? JSON.stringify(S.board) : null, id: starters().find(([, x]) => x.blank === k)?.[0] }; S.board = { blank: k, base: b.base, fill: b.fill || 'wood', pieces: [] }; } }
   const d = S.board = startBoard();
-  return `<div class="tool-page board-page ${first ? 'first' : ''}"><header class="wrap tool-head"><div><h1>GraphX It</h1><p>${arg === 'drawing' ? 'Turn your drawings into a masterpiece. Pick what you want it on, upload a photo, and we’ll cut it out of wood.' : 'Design your own and we’ll make it by hand. Tap anything to change it, or drag it to move it.'}</p></div>${modes('graphx-it/' + (arg === 'drawing' ? arg : 'scratch'))}</header>
+  return `<div class="tool-page board-page ${first ? 'first' : ''}"><header class="wrap tool-head"><div>${allItems}<h1>GraphX It</h1><p>${arg === 'drawing' ? 'Turn your drawings into a masterpiece. Pick what you want it on, upload a photo, and we’ll cut it out of wood.' : 'Design your own and we’ll make it by hand. Tap anything to change it, or drag it to move it.'}</p></div>${modes('graphx-it/' + (arg === 'drawing' ? arg : 'scratch'))}</header>
   <div class="wrap tool"><section class="tool-stage" aria-label="Your design"><div class="stage-wrap bd-stage"><div id="bd-stage" class="stage" role="application" aria-label="Design board. Drag pieces to move them. Arrow keys nudge the picked piece."></div><p class="stage-load" role="status">Loading…</p>
       <div class="stage-top"><button class="tool-btn" data-act="bd-undo" disabled aria-label="Undo">${icon('undo')}</button><button class="tool-btn" data-act="bd-redo" disabled aria-label="Redo">${icon('redo')}</button></div>
       <div class="stage-zoom"><button class="tool-btn" data-act="bd-zoom" data-v="1.2" aria-label="Zoom in">${icon('plus')}</button><button class="tool-btn" data-act="bd-zoom" data-v=".83" aria-label="Zoom out">${icon('minus')}</button></div><p class="stage-hint" id="bd-hint">Tap a piece to change it. Drag to move it.</p></div>
@@ -69,11 +83,11 @@ const boardInches = d => { if (!bd?.m || !GLYPHS) return ''; const [w, h] = bd.m
 const boardSay = d => { const z = boardInches(d); return `${esc(GX.blanks[d.blank].n)}${z ? `, about ${z}` : ', made to order'}`; };
 function boardMount(el, arg) {
   let dead = false; const box = $('#bd-stage'), wrap = box.closest('.stage-wrap');
-  bd = { d: S.board, past: [], next: [], tab: '', api: null, pen: { w: .22, fill: 'black', on: false, strokes: [] }, kind: 'Favorites', line: gxLine, trace: { mode: 'lines', level: .14, bold: .03 } }; gxLine = null; bd.last = JSON.stringify(bd.d);
+  bd = { d: S.board, past: [], next: [], tab: '', api: null, pen: { w: .22, fill: 'black', on: false, strokes: [] }, kind: 'Favorites', line: gxLine, trace: { mode: 'lines', level: .14, bold: .03 } }; gxLine = null; bd.last = JSON.stringify(bd.d); const from = openWith; openWith = null; if (from?.was) bd.past.push(from.was);
   if (arg.startsWith('d~')) { history.replaceState(null, '', '#/graphx-it/scratch'); save(); }
   boardTab(arg === 'drawing' ? 'photo' : 'make'); boardPiece(); const m0 = $('.modes'), on = $('[aria-current]', m0); m0.scrollLeft = on.offsetLeft - 20;
   load3d().then(m => {
-    if (dead) return; GLYPHS = m.fonts; bd.m = m; bd.api = m.createBoard(box, { lib: LIB(), stage: '#F1EAE2', sound, onPick: () => boardPiece(), onEdit: () => { boardKeep(); boardPiece(true); }, onStroke: s => { bd.pen.strokes.push(s); penLay(); } });
+    if (dead) return; GLYPHS = m.fonts; bd.m = m; if (from?.id && !bd.d.pieces.length) { bd.d = S.board = startFrom(from.id); bd.last = JSON.stringify(bd.d); if (bd.tab === 'make') boardTab('make'); } bd.api = m.createBoard(box, { lib: LIB(), stage: '#F1EAE2', sound, onPick: () => boardPiece(), onEdit: () => { boardKeep(); boardPiece(true); }, onStroke: s => { bd.pen.strokes.push(s); penLay(); } });
     bd.api.load(bd.d, true); boardBar(); if (bd.tab === 'words') boardTab('words'); bd.api.ready.then(() => dead || wrap.classList.add('ready'));
   }).catch(e => { console.error(e); if (!dead) $('.stage-load').textContent = 'The designer needs a newer browser or a better connection. Refresh to try again, or send us your idea on the Contact page.'; });
   const keys = e => { if (e.target.closest('input,textarea,select,[role=tab],dialog') || !bd.api?.picked) return; const k = { ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k) { e.preventDefault(); bd.api.nudge(...k); } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ACT['bd-del'](); } };

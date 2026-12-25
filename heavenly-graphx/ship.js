@@ -21,14 +21,24 @@ OWN_VIEWS.ship = no => {
     <p class="own-error" id="ship-error" role="alert"></p><div class="own-savebar"><button class="btn">${ships ? 'Print it' : 'Print the packing slip'}</button></div></form>
     <aside class="ship-peek"><h2>What will print</h2><div id="ship-peek">${sheets(o)}</div></aside></div>`, ships ? 'This is a practice label, so you can’t mail anything with it. On your real store, this is where you’d buy the postage.' : 'They’re picking this one up, so it only needs a packing slip.');
 };
-/* print just this, and nothing else on the page */
-async function printSheet(html, small) {
-  $('#printing')?.remove(); const box = document.createElement('div'); box.id = 'printing'; box.className = small ? 'on-label' : 'on-letter';
-  box.innerHTML = `<style>@page{size:${small ? '4in 6in' : 'letter'};margin:${small ? '0' : '.5in'}}</style>${html}`; document.body.append(box);
-  await Promise.all($$('img', box).map(i => i.decode().catch(() => {}))); print(); box.remove();
+/* Print just this, and nothing else on the page. Phones and Safari don't wait for the printer, so the sheet stays (hidden) until she goes somewhere else. */
+const SHEETS = {}; /* what the browser's own Print button should print on each screen */
+let sheetHeld = false;
+function setSheet(html, small) {
+  dropSheet(); const box = document.createElement('div'); box.id = 'printing'; box.className = small ? 'on-label' : 'on-letter';
+  box.innerHTML = `<style>@page{size:${small ? '4in 6in' : 'letter'};margin:${small ? '0' : '.5in'}}</style>${html}`; document.body.append(box); document.documentElement.classList.add('has-sheet'); return box;
 }
+function dropSheet() { $('#printing')?.remove(); document.documentElement.classList.remove('has-sheet'); sheetHeld = false; }
+async function printSheet(html, small) {
+  const box = setSheet(html, small); sheetHeld = true;
+  await Promise.all([document.fonts.ready, ...$$('img', box).map(i => i.decode().catch(() => {}))]);
+  if (!window.print) return toast('This browser can’t print. Open the page in Safari or Chrome.'); window.print();
+}
+addEventListener('hashchange', dropSheet);
+addEventListener('beforeprint', () => { if (sheetHeld) return; const f = ROUTE.page === 'owner' && SHEETS[ROUTE.arg.split('/')[0]], got = f && f(); if (got) setSheet(...got); else dropSheet(); });
+SHEETS.ship = () => { const f = $('[data-form="own-ship"]'); return f && [sheets(readShip(f)), S.settings.shipPaper === 'label']; };
 function readShip(f) { const o = orderNo(f.dataset.no), v = Object.fromEntries(new FormData(f)); if (o.how === 'ship') Object.assign(o.ship, { lb: Math.max(0, num(v.lb)), oz: Math.max(0, num(v.oz)), box: v.box, what: v.what }); S.settings.shipPaper = v.paper; S.settings.shipFrom = v.shipFrom.trim(); S.settings.slipNote = v.slipNote.trim(); return o; }
-INPUT['own-ship'] = el => { $('#ship-peek').innerHTML = sheets(readShip(el.form)); $('#ship-error').textContent = ''; };
+INPUT['own-ship'] = el => { dropSheet(); $('#ship-peek').innerHTML = sheets(readShip(el.form)); $('#ship-error').textContent = ''; };
 FORM['own-ship'] = async f => {
   const o = readShip(f); if (o.how === 'ship' && o.ship.what !== 'slip' && !(o.ship.lb + o.ship.oz)) { $('#ship-error').textContent = 'Type the weight first, so the postage is right.'; f.lb.focus(); return; }
   save(); dirty = false; await printSheet(sheets(o), S.settings.shipPaper === 'label');

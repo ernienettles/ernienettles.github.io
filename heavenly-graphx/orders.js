@@ -2,7 +2,9 @@
 /* What the shop is taking orders for: turning items on and off, order dates, limits, and the message people see when something is full. */
 
 const FIRST_BLANKS = copy(GX.blanks);
-const rule = k => (S.settings.items || {})[k] || {};
+/* how something starts out, until she changes it: acrylic waits until she has tried the new machine */
+const RULE_START = { 'pay-acrylic': { st: 'full', msg: 'soon' } };
+const rule = k => (S.settings.items || {})[k] || RULE_START[k] || {};
 /* her own names, sizes and extra items go on top of the ones the shop starts with */
 function syncItems() {
   for (const k in GX.blanks) if (!FIRST_BLANKS[k]) delete GX.blanks[k];
@@ -10,7 +12,9 @@ function syncItems() {
   for (const o of S.settings.mine || []) GX.blanks[o.id] = { g: 'gift', bases: [], fill: 'wood', ...o, ...(rule(o.id).n ? { n: rule(o.id).n } : {}), mine: 1 };
 }
 syncItems();
-const TOOLS_FOR_SALE = { 'name-clip': 'GraphX It name clip', 'wax-bar': 'Wax Melt Bar box', drawing: 'Drawings and handwriting' };
+const TOOLS_FOR_SALE = { 'name-clip': 'GraphX It name clip', 'logo-clip': 'Business logo hair clip', 'pay-wood': 'Scan to pay sign in wood', 'pay-acrylic': 'Scan to pay sign in acrylic', 'hanger-kit': 'Door hanger kit, their own design', 'wax-bar': 'Wax Melt Bar box', drawing: 'Drawings and handwriting' };
+/* starting prices for the newer ones. They are placeholders until she sets them. */
+const TOOL_PRICE = { 'logo-clip': 20, 'pay-wood': 30, 'pay-acrylic': 35, 'hanger-kit': 30 }, toolPrice = k => num((S.settings.toolPrices || {})[k], TOOL_PRICE[k]);
 const showItem = k => rule(k).st !== 'hide' && !GX.blanks[k]?.gone, blanksShown = () => Object.keys(GX.blanks).filter(showItem);
 
 /* ---------- dates ---------- */
@@ -23,8 +27,9 @@ function shopWindow(now = new Date()) {
   const from = isDay(w.from) ? startOf(w.from) : null, to = isDay(w.to) ? endOf(w.to) : null; if (from && now < from) return { ok: false, opens: from }; if (to && now > to) return { ok: false, opens: null }; return { ok: true, closes: to };
 }
 /* which item a cart line or an order is for */
-const kindsOf = l => l.board || l.custom?.board ? [(l.board || l.custom.board).blank, ...((l.board || l.custom.board).pieces.some(p => p.type === 'trace') ? ['drawing'] : [])] : l.clip || l.custom?.clip ? ['name-clip'] : l.wax || l.custom?.wax ? ['wax-bar'] : l.id ? ['p:' + l.id] : [];
-const working = k => S.orders.filter(o => !o.done).flatMap(o => o.items).filter(i => kindsOf(i).includes(k)).reduce((n, i) => n + num(i.qty, 1), 0);
+const kindOfBoard = b => b.kit && b.blank === 'hanger' ? 'hanger-kit' : b.blank;
+const kindsOf = l => l.logo || l.custom?.logo ? ['logo-clip'] : l.pay || l.custom?.pay ? ['pay-' + (l.pay || l.custom.pay).mat] : l.board || l.custom?.board ? [kindOfBoard(l.board || l.custom.board), ...((l.board || l.custom.board).pieces.some(p => p.type === 'trace') ? ['drawing'] : [])] : l.clip || l.custom?.clip ? ['name-clip'] : l.wax || l.custom?.wax ? ['wax-bar'] : l.id ? ['p:' + l.id] : [];
+const working = k => S.orders.filter(o => !o.done).flatMap(o => o.items).filter(i => kindsOf(i).includes(k)).reduce((n, i) => n + num(i.qty, 1) * num(i.logo?.count, 1), 0);
 /* can people order this right now? */
 function taking(k) {
   const r = rule(k), w = shopWindow(), now = new Date(), all = !k.startsWith('p:') || S.settings.open?.all && !prod(k.slice(2))?.digital;
@@ -39,7 +44,7 @@ const lineTaking = l => kindsOf(l).map(k => [k, taking(k)]).find(([, t]) => !t.o
 /* ---------- what people see ---------- */
 const itemName = k => GX.blanks[k]?.n || rule(k).n || TOOLS_FOR_SALE[k] || (k.startsWith('p:') ? prod(k.slice(2))?.name : '') || 'custom orders';
 const many = n => /s$/i.test(n) ? n : /(sh|ch|x)$/i.test(n) ? n + 'es' : n + 's';
-const saysItem = (k, t) => t?.shop || k === 'shop' ? 'custom orders' : k.startsWith('p:') ? `the ${itemName(k)}` : k === 'name-clip' ? 'name clips' : k === 'wax-bar' ? 'wax melt boxes' : k === 'drawing' ? 'drawings' : many(itemName(k).toLowerCase());
+const saysItem = (k, t) => t?.shop || k === 'shop' ? 'custom orders' : k.startsWith('p:') ? `the ${itemName(k)}` : k === 'name-clip' ? 'name clips' : k === 'logo-clip' ? 'logo clips' : k === 'pay-wood' ? 'wood scan to pay signs' : k === 'pay-acrylic' ? 'acrylic scan to pay signs' : k === 'hanger-kit' ? 'door hanger kits' : k === 'wax-bar' ? 'wax melt boxes' : k === 'drawing' ? 'drawings' : many(itemName(k).toLowerCase());
 const note = id => (S.settings.messages || []).find(m => m.id === id) || (S.settings.messages || [])[0] || START.settings.messages[0];
 const fillIn = (text, k, t) => text.replace(/\[item\]/gi, saysItem(k, t));
 const noteCard = (m, k, t, form) => `<h2 id="ask-title">${esc(fillIn(m.title, k, t)).replace('♡', '<span class="love" aria-hidden="true">♡</span>')}</h2>${paras(fillIn(m.body, k, t))}${t?.opens ? `<p class="note-when">Orders open again on <b>${sayDay(t.opens)}</b>.</p>` : ''}${form ? `<form class="notify" data-form="notify" data-k="${esc(t?.shop ? 'shop' : k)}"><label class="field">Your email<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><button class="btn btn-wide">${esc(m.button || 'Notify me when orders reopen')}</button></form>` : ''}`;
@@ -62,9 +67,10 @@ function openBar() {
 setInterval(() => { if (!document.hidden && ROUTE.page !== null) openBar(); }, 30000);
 
 /* the main button on each tool */
+const isSoon = k => rule(k).msg === 'soon' && rule(k).st === 'full';
 const orderWords = k => taking(k).ok ? 'Add to cart' : 'Notify me';
-const orderNote = k => { const t = taking(k), r = rule(k), spots = num(r.max) ? num(r.max) - working(k) : 0; return !t.ok ? `<p class="order-note">${t.opens ? `Orders open again on ${sayDay(t.opens)}.` : `We’re full on ${esc(saysItem(k, t))} right now.`} You can still design one and save it.</p>` : spots > 0 && spots <= 5 ? `<p class="order-note">${spots === 1 ? 'Only 1 spot' : `Only ${spots} spots`} left for ${esc(saysItem(k))}.</p>` : t.closes && t.closes - Date.now() < 12096e5 ? `<p class="order-note">Order by ${sayDay(t.closes)}.</p>` : ''; };
-const fullFlag = k => taking(k).ok ? '' : '<em class="full">Full right now</em>';
+const orderNote = k => { const t = taking(k), r = rule(k), spots = num(r.max) ? num(r.max) - working(k) : 0; return !t.ok ? `<p class="order-note">${t.opens ? `Orders open again on ${sayDay(t.opens)}.` : isSoon(k) ? k.startsWith('p:') ? 'Coming soon.' : `${esc(saysItem(k, t).replace(/^./, c => c.toUpperCase()))} are coming soon.` : `We’re full on ${esc(saysItem(k, t))} right now.`} You can still design one${TOOL_PRICE[k] && k !== 'hanger-kit' ? '' : ' and save it'}.</p>` : spots > 0 && spots <= 5 ? `<p class="order-note">${spots === 1 ? 'Only 1 spot' : `Only ${spots} spots`} left for ${esc(saysItem(k))}.</p>` : t.closes && t.closes - Date.now() < 12096e5 ? `<p class="order-note">Order by ${sayDay(t.closes)}.</p>` : ''; };
+const fullFlag = k => taking(k).ok ? '' : `<em class="full">${isSoon(k) ? 'Coming soon' : 'Full right now'}</em>`;
 /* nothing gets into the cart, or out of it, unless she is taking orders for it */
 const plainAdd = addLine; addLine = l => { const no = lineTaking(l); if (no) { closedNote(...no); return false; } return plainAdd(l); };
 const plainOrder = FORM.order; FORM.order = f => { const no = S.cart.map(lineTaking).find(Boolean); if (no) return closedNote(...no); plainOrder(f); };

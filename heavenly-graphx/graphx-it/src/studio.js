@@ -142,7 +142,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   function set(d) {
     const s = JSON.stringify(d); if (s === cur) return; const old = D || {}; cur = s; D = { ...d };
     if (d.claw !== old.claw) { claw.userData.m?.dispose(); const m = claw.userData.m = clawMat(d.claw); clawParts.forEach(p => { p.material = m; const see = d.claw === 'clear'; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); }
-    if (d.front !== old.front || d.own !== old.own) { const t = getTex('f' + d.front + (d.front === 'own' ? d.own : ''), () => { const f = d.front === 'own' ? { color: options.own() } : front(d.front); return { map: asTex(f.color), bump: f.cut ? asTex(f.height, false) : null }; }); faceMesh.material.dispose(); faceMesh.material = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
+    if (d.front !== old.front || d.own !== old.own) { let t; if (d.front === 'own') { tex.own?.map.dispose(); t = tex.own = { map: asTex(options.own()), bump: null }; } else t = getTex('f' + d.front, () => { const f = front(d.front); return { map: asTex(f.color), bump: f.cut ? asTex(f.height, false) : null }; }); faceMesh.material.dispose(); faceMesh.material = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
     art.traverse(o => o.geometry?.dispose()); art.clear(); mats.forEach(m => m.dispose()); mats = [];
     const has = d.extra !== 'none', text = d.name.trim(), font = fonts[d.font] || fonts.brush;
     if (text) {

@@ -160,7 +160,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
 
   /* ---- camera, drag and views ---- */
   const target = new T.Vector3(0, .1, -.7), ctl = new OrbitControls(cam, cv); ctl.target.copy(target); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minPolarAngle = .75; ctl.maxPolarAngle = 1.75; ctl.rotateSpeed = .75; ctl.enabled = interactive; cv.style.touchAction = 'pan-y';
-  let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0;
+  let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0, whip = null, sway = 0;
   const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
   const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
   place = () => { cam.position.set(target.x + dist() * Math.sin(po) * Math.sin(az), target.y + dist() * Math.cos(po), target.z + dist() * Math.sin(po) * Math.cos(az)); cam.lookAt(target); };
@@ -168,17 +168,20 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   tick = dt => {
     let more = false;
     if (goal) { let da = goal[0] - az; da = Math.atan2(Math.sin(da), Math.cos(da)); const k = 1 - Math.exp(-dt * 7), dz = goal[2] - zoom; az += da * k; po += (goal[1] - po) * k; zoom += dz * k; if (Math.abs(da) + Math.abs(goal[1] - po) + Math.abs(dz) < .002) goal = null; else more = true; place(); }
+    else if (whip) { /* one quick turn, trading designs while the back is showing */
+      whip.t = Math.min(1, whip.t + dt / 1.15); const e = whip.t < .5 ? 4 * whip.t ** 3 : 1 - (2 - 2 * whip.t) ** 3 / 2; az = whip.from + (whip.to - whip.from) * e; if (whip.d && e > .45) { const d = whip.d; whip.d = null; api.set(d); } if (whip.t === 1) { az = whip.to - 2 * Math.PI; whip = null; sway = 0; } place(); more = true; }
+    else if (spinning === 'sway') { sway += dt; az += (-.05 + .42 * Math.sin(sway * 1.1) - az) * Math.min(1, dt * 2.2); place(); more = true; }
     else if (spinning) { az += dt * .6; place(); more = true; }
     const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
     let part = false; if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = Math.max(-.02, drop.x * .9);
     if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = Math.max(-.02, jaws.x);
     return part ? 2 : more ? 1 : 0;
   };
-  ctl.addEventListener('start', () => { goal = null; spinning = false; el.dispatchEvent(new CustomEvent('gx-drag')); wake(); }); ctl.addEventListener('change', wake);
-  const go = g => { spinning = false; goal = g; if (still) { [az, po, zoom] = g; goal = null; place(); } wake(); };
+  ctl.addEventListener('start', () => { goal = null; whip = null; spinning = false; el.dispatchEvent(new CustomEvent('gx-drag')); wake(); }); ctl.addEventListener('change', wake);
+  const go = g => { spinning = false; whip = null; goal = g; if (still) { [az, po, zoom] = g; goal = null; place(); } wake(); };
   const api = {
     set, view: k => go([...VIEWS[k], zoom]), zoom: by => go([az, po, Math.min(1.9, Math.max(.8, zoom * by))]), turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
-    spin: on => { spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
+    twirl: d => { whip = { t: 0, from: az, to: 2 * Math.PI - .05, d }; wake(); }, spin: on => { spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
     snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; stage.size(); return c; },
     dispose() { ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
   };

@@ -4,7 +4,7 @@
 /* ---------- a present to unwrap ---------- */
 const GIFT = { name: 'Mom', font: 'brush', front: 'wildflower', color: 'white', back: 'walnut', claw: 'sage', extra: 'none' };
 /* once it is open, the clip shows off for a moment and then settles back on Mom */
-const GIFT_SHOW = [{ name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'walnut', claw: 'black', extra: 'none' }, { name: 'Mama', font: 'brush', front: 'gingham', color: 'white', back: 'walnut', claw: 'pink', extra: 'none' }, GIFT];
+const GIFT_SHOW = [{ name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'walnut', claw: 'pink', extra: 'none' }, { name: 'Mama', font: 'brush', front: 'gingham', color: 'white', back: 'walnut', claw: 'sage', extra: 'none' }, GIFT];
 const bulbs = Array.from({ length: 13 }, (_, i) => `<i style="--i:${i};--c:${['#F7C9A8', '#F2C3BB', '#CFE3D4', '#F6DE9B'][i % 4]}"></i>`).join('');
 PAGES.gift = () => `<section class="gift"><h1 class="sr">A present for you</h1><div class="lights" aria-hidden="true">${bulbs}</div><canvas class="snow" aria-hidden="true"></canvas>
   <div class="present-wrap"><p class="p-top">For the best mom there is</p><button class="present" data-act="unwrap" aria-label="Open your present"><span class="p-rays"></span><span class="p-glow"></span><span class="p-lid"><i class="p-bow"></i></span><span class="p-box"></span><span class="p-tag">To: Mom<br>From: Ernie</span></button><p class="p-hint" role="status">Tap to open</p></div>
@@ -34,8 +34,8 @@ ACT.unwrap = async el => {
   $('.present-wrap').hidden = true; const inn = $('.gift-in'); inn.hidden = false; scrollTo(0, 0); const box = $('#gift-stage'), wrap = box.parentElement; $('.gift-note h2').tabIndex = -1; $('.gift-note h2').focus({ preventScroll: true });
   try {
     giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#24392F', shade: 0 }, design: GIFT }); await giftApi.ready; if (!giftApi) return; wrap.classList.add('ready'); if (calm()) return;
-    const b = box.getBoundingClientRect(); sky?.burst(b.left + b.width / 2, b.top + b.height * .6, 40, .7); let held = false; box.addEventListener('gx-drag', () => { held = true; }, { once: true }); giftApi.spin(true);
-    GIFT_SHOW.forEach((d, i) => setTimeout(() => { if (!giftApi || held) return; giftApi.set({ ...d }); sound('sprinkle'); }, 4200 + i * 3000)); setTimeout(() => { if (giftApi && !held) giftApi.view('angle'); }, 12600);
+    const b = box.getBoundingClientRect(); sky?.burst(b.left + b.width / 2, b.top + b.height * .6, 40, .7); let held = false; box.addEventListener('gx-drag', () => { held = true; }, { once: true }); giftApi.spin('sway'); giftApi.twirl(GIFT);
+    GIFT_SHOW.forEach((d, i) => setTimeout(() => { if (!giftApi || held) return; giftApi.twirl({ ...d }); sound('sprinkle'); }, 4600 + i * 3400)); setTimeout(() => { if (giftApi && !held) giftApi.view('angle'); }, 15500);
   } catch (e) { console.error(e); box.innerHTML = '<img src="img/names.webp" alt="">'; wrap.classList.add('ready'); }
 };
 

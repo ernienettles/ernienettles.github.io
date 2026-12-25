@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635928'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635929'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -110,7 +110,7 @@ PAGES['graphx-it'] = arg => {
     <div class="tab-panel" id="gx-panel" role="tabpanel" aria-labelledby="tab-name">${panel('name')}</div>
     <div class="tool-links"><button class="link" data-act="gx-any">${icon('dice')} Surprise me</button><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-share">${icon('share')} Copy link</button><button class="link" data-act="gx-photo">${icon('down')} Save picture</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>Download the outlines at real size, ready to open in your laser software. Red lines are cuts.</p><button class="btn btn-line btn-small" data-act="gx-cut">${icon('down')} Get the cut file</button></div>` : ''}
     ${orderNote('name-clip')}<div class="tool-buy"><div><b>${money(S.settings.customClip)}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">${orderWords('name-clip')}</button></div>${mark}</section></div>
-  <section class="wrap sec made"><div class="made-pic">${img('img/market.webp', 'A pegboard full of finished wood name clips')}</div><div><h2>What happens after you order</h2><ol class="steps3 tall"><li><b>Cut</b>We cut the front and the letters out of thin wood with a laser.</li><li><b>Paint</b>We paint the letters by hand and glue them onto the front.</li><li><b>Set</b>Then it goes on the claw you picked, and we check it over before we mail it.</li></ol><p class="small">Your clip will look a lot like the picture, but it’s handmade, so expect small differences.</p></div></section></div>`;
+  <section class="wrap sec made"><div class="made-pic">${img('img/market.webp', 'A pegboard full of finished wood name clips')}</div><div><h2>What happens after you order</h2><ol class="steps3 tall"><li><b>Print and cut</b>Our laser prints your design and cuts it out of thin wood.</li><li><b>Put together</b>We glue the letters onto the front by hand.</li><li><b>Set</b>Then it goes on the claw you picked, and we check it over before we mail it.</li></ol><p class="small">Your clip will look a lot like the picture, but it’s handmade, so expect small differences.</p></div></section></div>`;
 };
 MOUNT['graphx-it'] = (el, arg) => {
   let dead = false; const box = $('#gx-stage'), wrap = box.closest('.stage-wrap'); gx = { past: [], next: [], tab: 'name', line: gxLine, api: null }; gxLine = null;

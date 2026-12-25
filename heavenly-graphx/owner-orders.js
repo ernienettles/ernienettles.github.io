@@ -107,5 +107,13 @@ ACT['own-ticks'] = el => { $$('[name="on"]', el.closest('details')).forEach(i =>
 FORM['own-starters'] = f => { const yes = new Set(new FormData(f).getAll('on')), here = $$('[name="on"]', f).map(i => i.value); for (const s of ['shapes', 'bases']) if (![...yes].some(v => v.startsWith(s))) return toast('Leave at least one shape checked.'); const before = copy(S); S.settings.off = [...S.settings.off.filter(v => !here.includes(v)), ...here.filter(v => !yes.has(v))]; keep(before, 'Your designs are updated', 'graphx-it/scratch'); };
 ACT['own-dropstart'] = async el => { const x = S.settings.starters.find(s => s.id === el.dataset.id); if (!await ask(`Remove ${x.name}?`, 'Customers won’t see it anymore.', 'Yes, remove it', 'No, keep it')) return; const before = copy(S); S.settings.starters = S.settings.starters.filter(s => s !== x); keep(before, 'It’s removed', ''); };
 
-addEventListener('hashchange', () => render());
+/* the browser's Back button asks about unsaved changes too, the same as the links do */
+let leaving = false;
+addEventListener('hashchange', async e => {
+  const step = u => /#\/owner\/add(\/|$)/.test(u);
+  if (leaving) return history.pushState(null, '', e.oldURL); if (!dirty || ROUTE.page !== 'owner' || (step(e.oldURL) && step(e.newURL))) return render();
+  leaving = true; history.pushState(null, '', e.oldURL); const stays = await ask('You haven’t saved yet', 'Do you want to stay and save your changes?', 'Stay here', 'Leave without saving'); leaving = false;
+  if (!stays) { dirty = false; draft = null; location.href = e.newURL; }
+});
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 render(true);

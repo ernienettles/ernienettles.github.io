@@ -297,3 +297,4 @@ details.biz-group{background:#fff;border:2px solid var(--line);border-radius:24p
 .tag-peek{display:flex;flex-wrap:wrap;gap:1rem;margin:0 0 1.6rem}.tag-peek .ptag{width:2.5in;height:2.4in;background:#fff}
 @media print{.tag-peek{display:none}}
 @media(max-width:620px){details.biz-group>.own-tiles{padding:0 .7rem .7rem}}
+.biz-today a{padding:.45rem 0;line-height:1.35}

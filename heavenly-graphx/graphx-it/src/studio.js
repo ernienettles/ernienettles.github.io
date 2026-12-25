@@ -37,8 +37,8 @@ function planar(g, w, h) { const P = g.attributes.position, u = []; for (let i =
 export function rrect(w, h, r) { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; }
 
 /* ---- lettering: join the letters into one piece, the way a laser file is welded ---- */
-const K = 1000;
-function flatten(font, text) {
+export const K = 1000;
+export function flatten(font, text) {
   const paths = []; let x = 0;
   for (const ch of text) {
     const g = font[ch]; if (!g) continue; let cur = null, px = 0, py = 0; const t = g.p.split(' ');
@@ -53,9 +53,9 @@ function flatten(font, text) {
   }
   return paths;
 }
-function weld(paths) { const c = new CL.Clipper(), out = new CL.Paths(); c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, out, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero); return CL.Clipper.CleanPolygons(out, 2); }
-function grow(paths, d) { const o = new CL.ClipperOffset(2, 4), out = new CL.Paths(); o.AddPaths(paths, CL.JoinType.jtRound, CL.EndType.etClosedPolygon); o.Execute(out, d * K); return out; }
-function shapes(paths, fill) {
+export function weld(paths) { const c = new CL.Clipper(), out = new CL.Paths(); c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, out, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero); return CL.Clipper.CleanPolygons(out, 2); }
+export function grow(paths, d) { const o = new CL.ClipperOffset(2, 4), out = new CL.Paths(); o.AddPaths(paths, CL.JoinType.jtRound, CL.EndType.etClosedPolygon); o.Execute(out, d * K); return out; }
+export function shapes(paths, fill) {
   const c = new CL.Clipper(), tree = new CL.PolyTree(), list = []; c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, tree, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero);
   const pts = p => p.map(q => new T.Vector2(q.X / K, q.Y / K));
   const walk = node => node.Childs().forEach(o => { if (o.Contour().length < 3) return; const s = new T.Shape(pts(o.Contour())); o.Childs().forEach(h => { if (h.Contour().length > 2 && (!fill || Math.abs(CL.Clipper.Area(h.Contour())) / K / K > fill)) s.holes.push(new T.Path(pts(h.Contour()))); walk(h); }); list.push(s); });
@@ -99,9 +99,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const burnt = std({ color: '#4A2C18', roughness: .85 }), gold = new T.MeshStandardMaterial({ color: '#D9B25C', metalness: 1, roughness: .28 });
   const clay = c => std({ color: c, roughness: .78 });
   function clawMat(id) {
-    const p = { clear: ['#DCE6E8', .4, .05], sage: ['#8A9E8F', 1, .42], blush: ['#DFA7A2', 1, .4], lavender: ['#B79DBB', 1, .36], cream: ['#EFE4C9', 1, .3], tortoise: ['#ffffff', 1, .1], black: ['#171514', 1, .16] }[id] || ['#fff', 1, .3];
-    if (id === 'clear') return new T.MeshPhysicalMaterial({ color: '#F4F8F8', transmission: 1, thickness: .35, ior: 1.42, roughness: .06, attenuationColor: '#E4EEEE', attenuationDistance: 6, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.7, specularIntensity: 1 });
-    return new T.MeshPhysicalMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], clearcoat: .8, clearcoatRoughness: .12, envMapIntensity: id === 'clear' ? 2.1 : 1, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: id === 'clear' ? T.DoubleSide : T.FrontSide, depthWrite: id !== 'clear' });
+    const p = { clear: ['#EAF1F1', .46, .06], sage: ['#8A9E8F', 1, .42], blush: ['#DFA7A2', 1, .4], lavender: ['#B79DBB', 1, .36], cream: ['#EFE4C9', 1, .3], tortoise: ['#ffffff', 1, .1], black: ['#171514', 1, .16] }[id] || ['#fff', 1, .3];
+    return new T.MeshStandardMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], envMapIntensity: id === 'clear' ? 1.9 : 1.15, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: id === 'clear' ? T.DoubleSide : T.FrontSide, depthWrite: id !== 'clear' });
   }
   const mesh = (g, m, parent = clip, o = {}) => { const x = new T.Mesh(g, m); x.castShadow = o.cast !== false; x.receiveShadow = true; parent.add(x); return x; };
 
@@ -156,7 +155,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
       }
     }
     if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); bendPoint(v.set(text ? -3.6 : 0, 0, .1)); g.position.x += v.x; g.position.y += v.y; g.position.z += v.z; g.rotation.y = v.x / RX; art.add(g); }
-    if (D && old.name !== undefined && !QUIET()) { drop.x = 1; drop.v = 0; } wake();
+    if (D && old.name !== undefined && !QUIET()) { drop.x = 1; drop.v = 0; } stage.touch();
   }
 
   /* ---- camera, drag and views ---- */
@@ -169,11 +168,11 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   tick = dt => {
     let more = false;
     if (goal) { let da = goal[0] - az; da = Math.atan2(Math.sin(da), Math.cos(da)); const k = 1 - Math.exp(-dt * 7), dz = goal[2] - zoom; az += da * k; po += (goal[1] - po) * k; zoom += dz * k; if (Math.abs(da) + Math.abs(goal[1] - po) + Math.abs(dz) < .002) goal = null; else more = true; place(); }
-    else if (spinning) { az += dt * .5; place(); more = true; }
+    else if (spinning) { az += dt * .6; place(); more = true; }
     const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
-    if (spring(drop, 0, dt, 260, 19)) more = true; art.position.z = Math.max(-.02, drop.x * .9);
-    if (grip > 0) { grip -= dt; more = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) more = true; hinge.rotation.x = Math.max(-.02, jaws.x);
-    return more;
+    let part = false; if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = Math.max(-.02, drop.x * .9);
+    if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = Math.max(-.02, jaws.x);
+    return part ? 2 : more ? 1 : 0;
   };
   ctl.addEventListener('start', () => { goal = null; spinning = false; el.dispatchEvent(new CustomEvent('gx-drag')); wake(); }); ctl.addEventListener('change', wake);
   const go = g => { spinning = false; goal = g; if (still) { [az, po, zoom] = g; goal = null; place(); } wake(); };
@@ -183,5 +182,5 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; stage.size(); return c; },
     dispose() { ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
   };
-  set(design); stage.size(); onReady?.(api); return api;
+  set(design); stage.size(); api.ready = stage.begin(); onReady?.(api); return api;
 }

@@ -69,15 +69,16 @@ MOUNT[''] = el => {
   let dead = false, asked = false; const box = $('#hero-stage'), wrap = box.closest('.hero-stage'), changed = JSON.stringify(DESIGN()) !== JSON.stringify(sane(GX.start));
   const start = () => { if (asked || dead) return; asked = true; Promise.all([load3d(), ownReady]).then(([m]) => {
     if (dead) return; heroApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F6DDD7', own: () => OWN.canvas }, design: DESIGN() });
-    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('ready')));
+    heroApi.ready.then(() => { if (!dead) { heroApi.set(DESIGN()); wrap.classList.add('ready'); } });
   }).catch(() => { asked = false; }); };
-  heroStart = start; const lite = navigator.connection?.saveData && !changed;
-  const t = lite ? 0 : setTimeout(start, 250);
+  /* the picture and the live clip look the same, so the 3D waits until somebody reaches for it */
+  heroStart = start; const form = $('.hero-form'), begin = () => start(); for (const [x, ev] of [[wrap, 'pointerenter'], [wrap, 'pointerdown'], [form, 'focusin'], [form, 'pointerenter']]) x.addEventListener(ev, begin, { once: true });
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1500)), t = setTimeout(() => { if (changed) start(); else if (!navigator.connection?.saveData) idle(() => { if (!dead) load3d().catch(() => {}); }); }, changed ? 300 : 2500);
   return () => { dead = true; clearTimeout(t); heroApi?.dispose(); heroApi = null; heroStart = null; };
 };
-let heroStart = null;
-INPUT.hero = el => { const v = tidy(el.value); if (v !== el.value) el.value = v; const d = setDesign({ ...DESIGN(), name: v }); heroStart?.(); heroApi?.set(d); };
-ACT['hero-front'] = el => { const d = setDesign({ ...DESIGN(), front: el.dataset.v }); $$('[data-act="hero-front"]').forEach(b => b.setAttribute('aria-pressed', b === el)); sound('tick'); heroStart?.(); heroApi?.set(d); };
+let heroStart = null, heroQ = 0; const heroSet = d => { cancelAnimationFrame(heroQ); heroQ = requestAnimationFrame(() => heroApi?.set(d)); }; /* fast typing redraws once per frame */
+INPUT.hero = el => { const v = tidy(el.value); if (v !== el.value) el.value = v; const d = setDesign({ ...DESIGN(), name: v }); heroStart?.(); heroSet(d); };
+ACT['hero-front'] = el => { const d = setDesign({ ...DESIGN(), front: el.dataset.v }); $$('[data-act="hero-front"]').forEach(b => b.setAttribute('aria-pressed', b === el)); sound('tick'); heroStart?.(); heroSet(d); };
 FORM.hero = () => { location.hash = gxLink(DESIGN()); };
 
 /* ---------- GraphX It ---------- */
@@ -111,7 +112,7 @@ MOUNT['graphx-it'] = (el, arg) => {
   let dead = false; const box = $('#gx-stage'), wrap = box.closest('.stage-wrap'); gx = { past: [], next: [], tab: 'name', line: gxLine, api: null }; gxLine = null;
   if (arg) { history.replaceState(null, '', '#/graphx-it'); save(); }
   glyphs().then(g => { GLYPHS = g; if (!dead && gx.tab === 'letters') $('#gx-fonts').innerHTML = fontButtons(); }).catch(() => {});
-  Promise.all([load3d(), ownReady]).then(([m]) => { if (dead) return; GLYPHS = m.fonts; gx.api = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F3EDE6', own: () => OWN.canvas }, design: DESIGN() }); box.addEventListener('gx-drag', () => { wrap.classList.add('touched'); $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', false)); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); }); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('ready'))); })
+  Promise.all([load3d(), ownReady]).then(([m]) => { if (dead) return; GLYPHS = m.fonts; gx.api = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F3EDE6', own: () => OWN.canvas }, design: DESIGN() }); box.addEventListener('gx-drag', () => { wrap.classList.add('touched'); $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', false)); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); }); gx.api.ready.then(() => dead || wrap.classList.add('ready')); })
     .catch(() => { if (dead) return; noGl(box); const draw = () => glyphs().then(f => { GLYPHS = f; box.innerHTML = flatClip(DESIGN(), f); wrap.classList.add('ready'); }).catch(() => { $('.stage-load').textContent = 'The preview couldn’t load. Check your connection and refresh the page.'; }); draw(); gx.api = { set: draw, view() {}, zoom() {}, spin() {}, squeeze() {}, dispose() {}, flat: true }; });
   return () => { dead = true; gx.api?.dispose(); gx = null; };
 };
@@ -121,8 +122,9 @@ function gxSet(d, quiet) {
   const old = DESIGN(), now = setDesign(d); if (JSON.stringify(old) === JSON.stringify(now)) return;
   if (gx) { const last = gx.typing && quiet; if (!last) { gx.past.push(old); gx.past.length > 60 && gx.past.shift(); } gx.typing = quiet; gx.next = []; } gxShow(now);
 }
+let gxQ = 0;
 function gxShow(d, redraw) {
-  gx?.api?.set(d); $('#gx-spell').textContent = spell(d);
+  cancelAnimationFrame(gxQ); gxQ = requestAnimationFrame(() => gx?.api?.set(d)); $('#gx-spell').textContent = spell(d);
   $('[data-act="gx-undo"]').disabled = !gx.past.length; $('[data-act="gx-redo"]').disabled = !gx.next.length;
   if (redraw) $('#gx-panel').innerHTML = panel(gx.tab); else $$('#gx-panel [data-act="gx"]').forEach(b => b.setAttribute('aria-pressed', d[b.dataset.part] === b.dataset.v));
 }
@@ -173,12 +175,12 @@ Object.assign(ACT, {
 });
 /* let the button show its pressed state before the picture is taken */
 const busyBtn = (el, f) => { const t = el.innerHTML; el.disabled = true; el.setAttribute('aria-busy', true); setTimeout(() => { try { f(); } finally { if (el.isConnected) { el.disabled = false; el.removeAttribute('aria-busy'); } } }, 40); return t; };
-const gxThumb = (w, h) => { try { return gx.api.snapshot(w * 2, h * 2, 'angle', 8).toDataURL('image/webp', .8); } catch { return DESIGN().front === 'own' ? 'img/hero-clip.webp' : `img/fronts/${DESIGN().front}.webp`; } };
+const gxThumb = (w, h) => { try { cancelAnimationFrame(gxQ); gx.api.set(DESIGN()); return gx.api.snapshot(w * 1.5, h * 1.5, 'angle', 10).toDataURL('image/webp', .8); } catch { return DESIGN().front === 'own' ? 'img/hero-clip.webp' : `img/fronts/${DESIGN().front}.webp`; } };
 document.addEventListener('keydown', e => {
   const t = e.target.closest?.('[role="tab"]');
   if (t && /^Arrow(Left|Right)$/.test(e.key)) { const all = $$('[role="tab"]', t.parentElement), n = all[(all.indexOf(t) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]; n.focus(); n.click(); }
   if (e.target.closest?.('input,textarea')) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { const k = gx ? (e.shiftKey ? 'gx-redo' : 'gx-undo') : wx ? 'wx-undo' : ''; if (k) { e.preventDefault(); ACT[k](); } }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { const k = gx ? (e.shiftKey ? 'gx-redo' : 'gx-undo') : wx ? 'wx-undo' : ''; if (k && !bd) { e.preventDefault(); ACT[k](); } }
 });
 
 /* ---------- Wax Melt Bar ---------- */
@@ -211,7 +213,7 @@ MOUNT['wax-melt-bar'] = () => {
   const over = e => wx?.api?.hover(e.type === 'pointerover' && e.target.dataset.i ? +e.target.dataset.i : -1); spots.addEventListener('pointerover', over); spots.addEventListener('pointerout', over);
   Promise.all([load3d(), document.fonts.load('40px Yeseva'), document.fonts.load('40px Pacifico')]).then(([m]) => {
     if (dead) return; wx.api = m.createWaxBar(box, { stage: '#DFE8E1', label: wxLabel, sound }); box.addEventListener('wax-poured', e => { const i = e.detail, c = wx.cubes[i], w = wx.wait[i]; c.pours = Math.max(0, (c.pours || 1) - 1); if (w && !c.pours) { delete wx.wait[i]; if (c.top === w) wx.api.top(i, w); } });
-    wxLoad(); lay(); requestAnimationFrame(() => requestAnimationFrame(() => { lay(); wrap.classList.add('ready'); }));
+    wxLoad(); lay(); wx.api.ready.then(() => { if (!dead) { lay(); wrap.classList.add('ready'); } });
   }).catch(() => { if (dead) return; noGl(box); wrap.classList.add('ready'); wx.api = { flat: true, pour(i) { wx.cubes[i].pours = 0; }, top() {}, pop() {}, hover() {}, lid() {}, load() {}, write() {}, busy: () => false, dispose() {} }; wxSay(); });
   return () => { dead = true; ro.disconnect(); wx.api?.dispose(); wx = null; };
 };

@@ -1,2 +1,4 @@
 export { createStudio, cutFile } from './studio.js';
 export { createWaxBar } from './wax.js';
+export { createBoard, boardFile, strokePiece } from './board.js';
+export { trace } from './trace.js';

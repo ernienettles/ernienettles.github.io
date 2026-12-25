@@ -7,7 +7,7 @@ PAGES.gift = () => `<section class="gift"><h1 class="sr">A present for you</h1>
   <button class="present" data-act="unwrap" aria-label="Open your present"><span class="p-lid"><i class="p-bow"></i></span><span class="p-box"></span><span class="p-tag">To: Mom<br>From: Ernie</span><span class="p-hint">Tap to open</span></button>
   <div class="gift-in" hidden><div class="gift-stage stage-wrap"><div id="gift-stage" class="stage" role="img" aria-label="A hair clip that says Mom. Drag to turn it."></div></div>
     <div class="gift-note"><h2>Merry Christmas, Mom.</h2><p>This is your new shop. There’s a workbench in it that nobody else has, because it was built just for you.</p><p>Type any name and you can see the clip before you cut it. When you like it, it hands you the file for your laser.</p><p class="sign">Love, Ernie</p>
-      <div class="gift-go"><a class="btn" href="#/graphx-it">Make your first clip</a><a class="btn btn-line" href="#/wax-melt-bar">Pour some wax melts</a><a class="btn btn-line" href="#/">See your shop</a><a class="btn btn-line" href="#/owner">Run your shop</a></div></div></div></section>`;
+      <div class="gift-go"><a class="btn" href="#/graphx-it">Make your first clip</a><a class="btn btn-line" href="#/graphx-it/drawing">Turn a drawing into wood</a><a class="btn btn-line" href="#/wax-melt-bar">Pour some wax melts</a><a class="btn btn-line" href="#/">See your shop</a><a class="btn btn-line" href="#/owner">Run your shop</a></div></div></div></section>`;
 let giftApi = null, giftEngine = null;
 MOUNT.gift = () => { giftEngine = load3d().catch(() => null); return () => { giftApi?.dispose(); giftApi = null; }; };
 ACT.unwrap = async el => {
@@ -15,7 +15,7 @@ ACT.unwrap = async el => {
   if (!calm()) { const c = ['#F2C3BB', '#ACBEB2', '#C7A2A0', '#99A8AD', '#EDB52B', '#FFFDFB']; for (let i = 0; i < 46; i++) { const b = document.createElement('i'); b.className = 'bit'; const a = Math.random() * Math.PI, r = 160 + Math.random() * 320; b.style.cssText = `--x:${Math.cos(a) * r}px;--y:${-Math.sin(a) * r}px;--r:${Math.random() * 900}deg;--d:${Math.random() * .15}s;background:${c[i % 6]}`; el.append(b); } }
   const [m] = await Promise.all([giftEngine, new Promise(r => setTimeout(r, calm() ? 50 : 1150))]); if (ROUTE.page !== 'gift') return;
   el.hidden = true; const inn = $('.gift-in'); inn.hidden = false; const box = $('#gift-stage'), wrap = box.parentElement; $('.gift-note h2').tabIndex = -1; $('.gift-note h2').focus({ preventScroll: true });
-  try { giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#EEF2EC' }, design: GIFT }); wrap.classList.add('ready'); if (!calm()) giftApi.spin(true); } catch { box.innerHTML = '<img src="img/names.webp" alt="">'; wrap.classList.add('ready'); }
+  try { giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#EEF2EC' }, design: GIFT }); await giftApi.ready; wrap.classList.add('ready'); if (!calm()) { giftApi.spin(true); setTimeout(() => giftApi?.spinning && giftApi.view('angle'), 10500); } } catch { box.innerHTML = '<img src="img/names.webp" alt="">'; wrap.classList.add('ready'); }
   sound('sprinkle');
 };
 

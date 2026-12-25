@@ -22,7 +22,7 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float fbm(vec3 p){return .55*n3(p)+.28*n3(p*2.1+3.)+.17*n3(p*4.3+7.);}`;
 function waxMaterial() {
   const u = { uA: { value: new T.Color('#fff') }, uB: { value: new T.Color('#fff') }, uMix: { value: 0 }, uTwist: { value: 0 }, uHeat: { value: 0 }, uRip: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 0 } };
-  const m = new T.MeshPhysicalMaterial({ roughness: .55, clearcoat: .15, clearcoatRoughness: .45, sheen: .25, sheenRoughness: .6, sheenColor: new T.Color('#fff') });
+  const m = new T.MeshStandardMaterial({ roughness: .5 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;vO=normal;');
@@ -38,12 +38,12 @@ function waxMaterial() {
   };
   m.userData.u = u; return m;
 }
-const enamel = () => new T.MeshPhysicalMaterial({ color: '#FFFBF6', roughness: .28, clearcoat: 1, clearcoatRoughness: .08, side: T.DoubleSide });
+const enamel = () => new T.MeshStandardMaterial({ color: '#FFFBF6', roughness: .16, side: T.DoubleSide });
 
 export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound = () => {} }) {
   const still = QUIET(), speed = still ? 6 : 1; let tick = () => false, place = () => {};
   const S = createStage(el, { bg, fov: 26, reach: 7.5, key: [-6, 11, 4], tick: d => tick(d), place: () => place() }), { scene, cam } = S;
-  const plastic = new T.MeshPhysicalMaterial({ color: '#F2F7F6', transparent: true, opacity: .13, roughness: .05, clearcoat: 1, envMapIntensity: 2.4, side: T.DoubleSide, depthWrite: false });
+  const plastic = new T.MeshStandardMaterial({ color: '#F2F7F6', transparent: true, opacity: .13, roughness: .05, envMapIntensity: 2.4, side: T.DoubleSide, depthWrite: false });
   const rimMat = plastic.clone(); rimMat.opacity = .24;
   const mesh = (g, m, p, soft) => { const x = new T.Mesh(g, m); x.receiveShadow = !soft; if (soft) S.soft.add(x); else x.castShadow = true; p.add(x); return x; };
   const root = new T.Group(); scene.add(root);
@@ -67,7 +67,7 @@ export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound 
   const jug = new T.Group(), body = new T.Group(); jug.add(body); scene.add(jug);
   { const g = new T.LatheGeometry([[0, 0], [.62, 0], [.7, .06], [.72, .2], [.68, 1.25], [.66, 1.62], [.7, 1.68]].map(p => new T.Vector2(...p)), 72), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, -x), k = Math.exp(-a * a * 9) * Math.max(0, (y - 1.05) / .63) ** 1.6; P.setX(i, x - k * .42); P.setZ(i, z * (1 - k * .35)); P.setY(i, y + k * .1); } g.computeVertexNormals(); mesh(g, enamel(), body);
     const c = new T.CatmullRomCurve3([[.66, 1.45, 0], [1.05, 1.5, 0], [1.25, 1.1, 0], [1.1, .6, 0], [.7, .42, 0]].map(p => new T.Vector3(...p))); mesh(new T.TubeGeometry(c, 40, .075, 10), enamel(), body); }
-  const melt = new T.MeshPhysicalMaterial({ color: '#fff', roughness: .1, clearcoat: 1 }), pool = mesh(new T.CircleGeometry(.655, 48), melt, body); pool.rotation.x = -Math.PI / 2; pool.position.y = 1.36; pool.castShadow = false;
+  const melt = new T.MeshStandardMaterial({ color: '#fff', roughness: .1 }), pool = mesh(new T.CircleGeometry(.655, 48), melt, body); pool.rotation.x = -Math.PI / 2; pool.position.y = 1.36; pool.castShadow = false;
   const stream = mesh(new T.CylinderGeometry(1, .72, 1, 18, 1), melt, scene); stream.visible = false;
   const LIP = new T.Vector3(-1.1, 1.72, 0), REST = new T.Vector3(5.6, .0, 1.4), jp = REST.clone(), lip = new T.Vector3(); let tilt = 0;
 
@@ -121,16 +121,16 @@ export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound 
   };
   let closeUp = 0;
   place = () => { const a = cam.aspect, f = Math.tan(cam.fov * Math.PI / 360), d = Math.max((a < 1.1 ? 6.3 : 8.2) / (2 * f * a), 5.7 / (2 * f)); const y = closeUp === 2 ? 1.25 : .9; cam.position.set(0, .7 + d * Math.sin(y), d * Math.cos(y)); cam.lookAt(0, .55, -.05); };
-  function write(name, scents) { const x = tag.getContext('2d'); label(x, tag.width, tag.height, name, scents); tagT.needsUpdate = true; S.wake(); }
+  function write(name, scents) { const x = tag.getContext('2d'); label(x, tag.width, tag.height, name, scents); tagT.needsUpdate = true; S.touch(); }
   const api = {
-    pour: (i, color) => { queue.push({ i, color }); S.wake(); }, busy: () => !!job || queue.length > 0,
-    top: (i, kind) => { sprinkle(cubes[i], kind); sound('sprinkle'); S.wake(); }, pop: i => { const c = cubes[i]; if (c.level && c.fly < 0) { c.fly = 0; sound('pop'); S.wake(); } },
-    hover: i => { if (i !== hover) { hover = i; S.wake(); } }, lid: on => { shut = on; if (on) lid.visible = true; click = false; S.wake(); }, write,
+    pour: (i, color) => { queue.push({ i, color }); S.touch(); }, busy: () => !!job || queue.length > 0,
+    top: (i, kind) => { sprinkle(cubes[i], kind); sound('sprinkle'); S.touch(); }, pop: i => { const c = cubes[i]; if (c.level && c.fly < 0) { c.fly = 0; sound('pop'); S.touch(); } },
+    hover: i => { if (i !== hover) { hover = i; S.touch(); } }, lid: on => { shut = on; if (on) lid.visible = true; click = false; S.touch(); }, write,
     /* jump straight to a finished box: [{colors:[a,b],top}] */
-    load(list) { queue.length = 0; job = null; stream.visible = false; cubes.forEach((c, i) => { const w = list[i]; c.fly = -1; c.g.rotation.set(0, 0, 0); c.g.scale.setScalar(1); clearTops(c); c.heat = 0; c.rip = 0; c.g.visible = !!w; c.level = w ? 1 : 0; c.c.scale.y = 1; c.mix = 0; if (w) { c.u.uA.value.set(w.colors[0]); if (w.colors[1]) { c.u.uB.value.set(w.colors[1]); c.mix = .5; c.u.uTwist.value = 1.9; } if (w.top) sprinkle(c, w.top, true); } c.u.uMix.value = c.mix; c.u.uHeat.value = 0; c.u.uRip.value = 0; c.m.roughness = .56; c.m.clearcoat = .15; c.m.clearcoatRoughness = .45; }); S.wake(); },
+    load(list) { queue.length = 0; job = null; stream.visible = false; cubes.forEach((c, i) => { const w = list[i]; c.fly = -1; c.g.rotation.set(0, 0, 0); c.g.scale.setScalar(1); clearTops(c); c.heat = 0; c.rip = 0; c.g.visible = !!w; c.level = w ? 1 : 0; c.c.scale.y = 1; c.mix = 0; if (w) { c.u.uA.value.set(w.colors[0]); if (w.colors[1]) { c.u.uB.value.set(w.colors[1]); c.mix = .5; c.u.uTwist.value = 1.9; } if (w.top) sprinkle(c, w.top, true); } c.u.uMix.value = c.mix; c.u.uHeat.value = 0; c.u.uRip.value = 0; c.m.roughness = .56; c.m.clearcoat = .15; c.m.clearcoatRoughness = .45; }); S.touch(); },
     /* where each cube sits on screen, as fractions of the stage */
     spots: () => cubes.map((_, i) => { const p = spot(i), xs = [], ys = []; for (const [a, b] of [[-.72, -.72], [.72, -.72], [.72, .72], [-.72, .72]]) for (const y of [.3, TOP]) { const q = new T.Vector3(p.x + a, y, p.z + b).project(cam); xs.push(q.x / 2 + .5); ys.push(.5 - q.y / 2); } const x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; }),
     snapshot(w, h, count = 20, up = 1) { const k = jug.visible; jug.visible = false; closeUp = up; const c = S.photo(w, h, count); closeUp = 0; jug.visible = k; S.size(); return c; }, size: S.size, dispose: S.dispose
   };
-  S.size(); onReady?.(api); return api;
+  S.size(); cubes.forEach(c => { c.g.visible = true; }); api.ready = S.begin(); cubes.forEach(c => { c.g.visible = c.level > 0; }); onReady?.(api); return api;
 }

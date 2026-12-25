@@ -9,7 +9,8 @@ const TRY = [
   ['dates', 'Open orders for just a few days', 'Pick a start day and a stop day. Customers see a countdown.', 'taking', () => S.settings.open?.mode === 'dates'],
   ['words', 'Change the “orders are full” message', 'Yours is already in there. Make it say whatever you want.', 'messages', () => JSON.stringify(S.settings.messages) !== JSON.stringify(START.settings.messages)],
   ['design', 'Make a design customers can start from', 'Design something, then press “Add to my starter designs”.', 'design', () => (S.settings.starters || []).length > 0],
-  ['price', 'Change a price', 'Press “Change this” next to any item.', 'taking', () => Object.keys(S.settings.blanks || {}).length > 0]
+  ['price', 'Change a price', 'Press “Change this” next to any item.', 'taking', () => Object.keys(S.settings.blanks || {}).length > 0],
+  ['label', 'Print a practice shipping label', 'Press “Make a practice order” if you don’t have one yet.', 'orders', () => !!S.printed]
 ];
 function tryFirst() {
   if (S.tried === 'hide') return ''; const done = TRY.filter(t => t[4]()).length;

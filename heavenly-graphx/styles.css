@@ -362,3 +362,10 @@ details.biz-group{background:#fff;border:2px solid var(--line);border-radius:24p
 @media(max-width:860px){.nm-grid{grid-template-columns:minmax(0,1fr);gap:1.2rem}.nm-stage{z-index:3;background:var(--own-bg,#F7F4EF);padding-bottom:.3rem;top:0;margin:0 -.4rem}#nm-view{height:30dvh;border-radius:20px;padding:.8rem}.nm-starts{grid-template-columns:repeat(2,1fr)}#nm-say{margin:.4rem 0}}
 
 #nm-colors .fins{margin:.9rem 0 0}
+
+/* design files */
+.dig-form{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:2.4rem;align-items:start;margin-bottom:1.6rem}.dig-peek{position:sticky;top:20px}.dig-peek img{width:100%;border-radius:24px;border:2px solid var(--line)}.dig-peek p{font-size:1rem;color:var(--soft);margin:.8rem 0 0}.dig-form .own-field>p{margin:.2rem 0 0;font-weight:400}.dig-names summary{cursor:pointer;padding:.6rem 0;text-decoration:underline}.dig-names ul,.dig-list{columns:2;padding-left:1.2rem;list-style:disc}.dig-list{margin:0 0 1em}
+.dig-get{background:var(--sage-pale);border-radius:24px;padding:1.6rem 1.4rem;margin:1.4rem auto 1.8rem;max-width:560px}.dig-get h2{font-size:1.6rem}.dig-get p{margin-inline:auto}
+@media(max-width:860px){.dig-form{grid-template-columns:minmax(0,1fr);gap:1.2rem}.dig-peek{position:static}.dig-peek img{max-width:340px;margin-inline:auto}.dig-peek p{text-align:center}}
+
+.home-pic{text-align:center}.home-pic a{display:block;color:inherit;text-decoration:none}.home-pic img{width:auto;max-width:100%;max-height:640px;border-radius:26px;margin-inline:auto}.home-pic span{display:block;margin-top:.9rem;font:400 clamp(1.2rem,1rem + .8vw,1.6rem)/1.3 var(--display);color:var(--deep)}.home-pic a:hover span{text-decoration:underline;text-underline-offset:.2em}

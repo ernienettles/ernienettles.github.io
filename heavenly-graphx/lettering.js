@@ -19,7 +19,7 @@ const fontWait = {};
 /* the outlines, for drawing and cutting. The first six styles are always there. */
 async function needFont(id) {
   const all = await glyphs(); GLYPHS = all; if (!id || all[id] || !STYLES.has(id)) return;
-  await (fontWait[id] ||= Promise.all([import('./graphx-it/letters.js?v=635933'), fontFile(id)]).then(([m, data]) => { all[id] = m.readFont(data).font; }).catch(e => { delete fontWait[id]; throw e; }));
+  await (fontWait[id] ||= Promise.all([import('./graphx-it/letters.js?v=635934'), fontFile(id)]).then(([m, data]) => { all[id] = m.readFont(data).font; }).catch(e => { delete fontWait[id]; throw e; }));
 }
 /* every style a design uses. One that won't load falls back to Brush instead of stopping everything. */
 const fontsIn = d => { const got = new Set(), look = v => { if (Array.isArray(v)) v.forEach(look); else if (v && typeof v === 'object') for (const k in v) k === 'font' && typeof v[k] === 'string' ? got.add(v[k]) : k !== 'paths' && look(v[k]); }; look(d); return [...got]; };
@@ -72,15 +72,15 @@ INPUT['fp-text'] = el => { fp.text = el.value; $$('.font-grid .sample').forEach(
 INPUT['fp-find'] = el => { clearTimeout(fp.t); fp.t = setTimeout(() => { fp.find = el.value; fontShow(); }, 120); };
 
 /* ---------- fonts she bought or downloaded, as they come: a font file, or the zip it was in ---------- */
-async function unzip(buf) {
+async function unzip(buf, want = /\.(ttf|otf|woff)$/i) {
   const v = new DataView(buf), b = new Uint8Array(buf), out = []; let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) return out;
   let n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true); for (; n > 0; n--) { if (v.getUint32(p, true) !== 0x02014b50) break; const way = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl)), at = v.getUint32(p + 42, true); p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-    if (!/\.(ttf|otf|woff)$/i.test(name) || /__MACOSX|\/\._/.test(name)) continue; const s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = b.slice(s, s + size); out.push({ name: name.split('/').pop(), data: way === 8 ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer() : raw.buffer }); }
+    if (!want.test(name) || /__MACOSX|\/\._/.test(name)) continue; const s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = b.slice(s, s + size); out.push({ name: name.split('/').pop(), data: way === 8 ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer() : raw.buffer }); }
   return out;
 }
 INPUT['fp-add'] = async el => {
   const files = []; let bad = 0, got = 0, have = 0; for (const f of el.files) { const buf = await f.arrayBuffer(); if (/\.zip$/i.test(f.name)) files.push(...await unzip(buf).catch(() => [])); else files.push({ name: f.name, data: buf }); }
-  el.value = ''; const m = await import('./graphx-it/letters.js?v=635933').catch(() => null); if (!m) return toast('That didn’t load. Check your connection and try again.');
+  el.value = ''; const m = await import('./graphx-it/letters.js?v=635934').catch(() => null); if (!m) return toast('That didn’t load. Check your connection and try again.');
   for (const f of files) try {
     /* the same font often comes twice, once as TTF and once as OTF */
     const x = m.readFont(f.data), n = f.name.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+regular$/i, '').trim().slice(0, 40) || x.name; if (!x.font.a && !x.font.A) throw Error('no letters'); if ((S.myFonts || []).some(q => q.n === n)) { have++; continue; }

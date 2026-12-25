@@ -1,0 +1,255 @@
+'use strict';
+/* GraphX It (design a name clip) and the Wax Melt Bar, plus the sounds they make. */
+
+/* ---------- loading the 3D engine, once, when a tool needs it ---------- */
+let engine;
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sounds, made in the browser ---------- */
+let ac;
+function sound(kind, len = .9) {
+  if (!S.sound) return;
+  try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { return; }
+  const t = ac.currentTime, out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination);
+  const tone = (f, to, at, d, v, type = 'sine') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); o.frequency.exponentialRampToValueAtTime(to, t + at + d); g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + .008); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + d + .02); };
+  const hiss = (at, d, f, q, v, type = 'bandpass') => { const n = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), w = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; w.type = type; w.frequency.value = f; w.Q.value = q; g.gain.setValueAtTime(.0001, t + at); g.gain.linearRampToValueAtTime(v, t + at + Math.min(.06, d / 3)); g.gain.linearRampToValueAtTime(.0001, t + at + d); s.connect(w).connect(g).connect(out); s.start(t + at); };
+  if (kind === 'pour') { hiss(0, len, 620, 1.2, .1); for (let i = 0; i < len * 9; i++) tone(260 + Math.random() * 240 + i * 16, 420 + Math.random() * 260 + i * 16, .05 + i / 9 + Math.random() * .05, .07, .045); }
+  else if (kind === 'plop') tone(420, 170, 0, .16, .16);
+  else if (kind === 'pop') { tone(190, 620, 0, .09, .22); hiss(0, .04, 1800, .7, .1); }
+  else if (kind === 'sprinkle') for (let i = 0; i < 8; i++) tone(1900 + Math.random() * 1500, 1500, i * .035 + Math.random() * .02, .05, .022, 'triangle');
+  else if (kind === 'snap') { hiss(0, .03, 2600, .8, .35); tone(170, 90, .005, .09, .25); }
+  else if (kind === 'click') { hiss(0, .018, 3200, .9, .16); tone(240, 160, 0, .03, .07); }
+  else if (kind === 'tick') tone(720, 560, 0, .035, .05, 'triangle');
+}
+const soundButton = () => `<button class="tool-btn" data-act="sound" aria-pressed="${S.sound}" aria-label="Sound">${icon(S.sound ? 'sound' : 'mute')}<span>Sound</span></button>`;
+ACT.sound = el => { S.sound = !S.sound; save(); el.outerHTML = soundButton(); sound('tick'); };
+/* the maker's mark under each tool */
+const mark = `<p class="mark"><img src="img/logo.png" alt="" width="54" height="36"><span><b>A Heavenly GraphX original.</b> Made just for this shop.</span></p>`;
+
+/* ---------- the current design ---------- */
+const PARTS = { front: 'fronts', font: 'fonts', color: 'colors', back: 'backs', claw: 'claws', extra: 'extras' };
+const on = (set, k) => !S.settings.off.includes(set + ':' + k);
+const tidy = n => [...String(n || '')].filter(c => /[A-Za-z0-9 &'\-.!#]/.test(c === '’' ? "'" : c)).map(c => c === '’' ? "'" : c).join('').slice(0, GX.max);
+/* a customer's own picture as the pattern, kept in this browser */
+let OWN = null;
+const ownReady = (async () => { const src = localStorage.getItem(KEY + '-own'); if (src) try { await useOwn(src); } catch { /* picture is gone */ } })();
+async function useOwn(src) {
+  const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = 2048; c.height = 656; const x = c.getContext('2d'), k = Math.max(c.width / im.width, c.height / im.height);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, (c.width - im.width * k) / 2, (c.height - im.height * k) / 2, im.width * k, im.height * k); OWN = { id: src.length + '-' + src.slice(-12), canvas: c, src };
+}
+const frontName = k => k === 'own' ? 'Own picture' : GX.fronts[k][0];
+function sane(d) { const o = { name: tidy(d.name) }; for (const k in PARTS) { const set = PARTS[k]; o[k] = GX[set][d[k]] && on(set, d[k]) ? d[k] : on(set, GX.start[k]) ? GX.start[k] : Object.keys(GX[set]).find(x => on(set, x)) || GX.start[k]; }
+  const near = (v, lo, hi, z) => { v = parseFloat(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : z; };
+  o.size = near(d.size, .5, 1.2, 1); o.x = near(d.x, -3, 3, 0); o.y = near(d.y, -.9, .9, 0);
+  if (d.front === 'own' && OWN) { o.front = 'own'; o.own = OWN.id; }
+  return o; }
+const DESIGN = () => sane(S.design || GX.start);
+const setDesign = d => { S.design = sane(d); save(); return S.design; };
+const gxLink = d => '#/graphx-it/' + [d.name || '', d.font, d.front === 'own' ? 'white' : d.front, d.color, d.back, d.claw, d.extra, ...(d.size !== 1 || d.x || d.y ? [d.size, d.x, d.y] : [])].map(encodeURIComponent).join('~');
+const readLink = a => { const v = a.split('~').map(x => { try { return decodeURIComponent(x); } catch { return ''; } }); return v.length === 7 || v.length === 10 ? sane({ name: v[0], font: v[1], front: v[2], color: v[3], back: v[4], claw: v[5], extra: v[6], size: v[7], x: v[8], y: v[9] }) : null; };
+const spell = d => `${frontName(d.front)} front, ${GX.colors[d.color][0].toLowerCase()} letters${d.back === 'none' ? '' : ` with ${GX.backs[d.back][0].toLowerCase()} edge`}, ${GX.claws[d.claw][0].toLowerCase()} claw${d.extra === 'none' ? '' : `, ${GX.extras[d.extra].toLowerCase()}`}`;
+
+/* lettering as a flat drawing, for the font buttons and for browsers without 3D */
+function letters(font, text, fill = 'currentColor') {
+  let x = 0, out = ''; for (const c of text || 'Abc') { const g = font[c]; if (!g) continue; if (g.p) out += `<path d="${g.p}" transform="translate(${x} 0)"/>`; x += g.a; }
+  return { w: x, g: `<g fill="${fill}">${out}</g>` };
+}
+const wordSvg = (font, text) => { const l = letters(font, text); return `<svg viewBox="-40 -900 ${l.w + 80} 1250" aria-hidden="true"><g transform="scale(1 -1)">${l.g}</g></svg>`; };
+function flatClip(d, fonts) {
+  const l = letters(fonts[d.font], d.name || ' ', GX.colors[d.color][1]), k = Math.min(.36, 760 / (l.w || 1)), back = GX.backs[d.back][1];
+  return `<svg viewBox="0 0 1000 620" role="img" aria-label="${esc(d.name)} clip"><defs><pattern id="fp" width="320" height="320" patternUnits="userSpaceOnUse"><image href="${d.front === 'own' ? OWN.src : `img/fronts/${d.front}.webp`}" width="320" height="320"/></pattern></defs><g fill="${GX.claws[d.claw][1]}" stroke="rgba(60,50,40,.25)" stroke-width="3"><rect x="360" y="60" width="280" height="150" rx="34"/>${[...Array(7)].map((_, i) => `<path d="M${130 + i * 112} 440c0 60 10 100 70 104l4-20c-30-10-36-40-34-84z"/>`).join('')}<rect x="60" y="150" width="880" height="310" rx="44"/></g><rect x="78" y="166" width="844" height="278" rx="32" fill="url(#fp)" stroke="#5b3a24" stroke-width="4"/><g transform="translate(${500 - l.w * k / 2} 345) scale(${k} ${-k})" ${back === 'transparent' ? '' : `stroke="${back}" stroke-width="90" stroke-linejoin="round" paint-order="stroke"`}>${l.g}</g></svg>`;
+}
+const noGl = el => { el.closest('.stage-wrap,.hero-stage')?.classList.add('flat'); };
+
+/* ---------- home page clip ---------- */
+let heroApi = null;
+MOUNT[''] = el => {
+  let dead = false, asked = false; const box = $('#hero-stage'), wrap = box.closest('.hero-stage'), changed = JSON.stringify(DESIGN()) !== JSON.stringify(sane(GX.start));
+  const start = () => { if (asked || dead) return; asked = true; Promise.all([load3d(), ownReady]).then(([m]) => {
+    if (dead) return; heroApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F6DDD7', own: () => OWN.canvas }, design: DESIGN() });
+    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('ready')));
+  }).catch(() => { asked = false; }); };
+  heroStart = start; const lite = navigator.connection?.saveData && !changed;
+  const t = lite ? 0 : setTimeout(start, 250);
+  return () => { dead = true; clearTimeout(t); heroApi?.dispose(); heroApi = null; heroStart = null; };
+};
+let heroStart = null;
+INPUT.hero = el => { const v = tidy(el.value); if (v !== el.value) el.value = v; const d = setDesign({ ...DESIGN(), name: v }); heroStart?.(); heroApi?.set(d); };
+ACT['hero-front'] = el => { const d = setDesign({ ...DESIGN(), front: el.dataset.v }); $$('[data-act="hero-front"]').forEach(b => b.setAttribute('aria-pressed', b === el)); sound('tick'); heroStart?.(); heroApi?.set(d); };
+FORM.hero = () => { location.hash = gxLink(DESIGN()); };
+
+/* ---------- GraphX It ---------- */
+let gx = null; /* {api, past, next, tab, line} while the page is open */
+const TABS = { name: 'Name', front: 'Pattern', letters: 'Letters', claw: 'Claw', extra: 'Extras' };
+const dots = (part, cls = '') => { const set = PARTS[part], d = DESIGN(); return `<div class="opts ${cls}" role="group" aria-label="${{ front: 'Pattern', color: 'Letter color', back: 'Edge color', claw: 'Claw color', extra: 'Extras' }[part]}">${Object.entries(GX[set]).filter(([k]) => on(set, k)).map(([k, v]) => { const n = Array.isArray(v) ? v[0] : v; return `<button data-act="gx" data-part="${part}" data-v="${k}" aria-pressed="${d[part] === k}">${part === 'front' ? `<img src="img/fronts/${k}.webp" alt="" width="160" height="160" loading="lazy">` : part === 'extra' ? '' : `<i class="dot ${k}" style="--c:${v[1]}"></i>`}<span>${n}</span></button>`; }).join('')}</div>`; };
+function panel(tab) {
+  const d = DESIGN();
+  if (tab === 'name') return `<label class="field big">Name or word<input id="gx-name" data-in="gx-name" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false" aria-describedby="gx-left"></label><p class="small" id="gx-left">Up to ${GX.max} letters. Capitals and lowercase both work.</p><h3>Start from an idea</h3><ul class="ideas">${GX.ideas.map(x => `<li><button data-act="gx-idea" data-v="${x.id}"><img src="img/idea-${x.id}.webp" alt="" width="280" height="210"><span>${x.title}</span></button></li>`).join('')}</ul>`;
+  if (tab === 'front') return `<h3>Pattern</h3>${dots('front', 'pics')}<h3>Or use your own</h3><p class="small">A drawing, fabric you love, a photo of handwriting. Wide pictures fit best.</p><div class="own">${OWN ? `<button class="own-now" data-act="gx" data-part="front" data-v="own" aria-pressed="${d.front === 'own'}"><img src="${OWN.src}" alt=""><span>Your picture</span></button>` : ''}<label class="btn btn-line btn-small">${OWN ? 'Choose a different picture' : 'Choose a picture'}<input class="sr" type="file" accept="image/*" data-in="gx-own"></label></div>`;
+  if (tab === 'letters') return `<h3>Lettering</h3><div class="fonts" role="group" aria-label="Lettering" id="gx-fonts">${fontButtons()}</div><h3>Letter color</h3>${dots('color')}<h3>Edge behind the letters</h3>${dots('back')}<h3>Size and place</h3><div class="slides">${[['size', 'Size', .5, 1.2, .05], ['x', 'Left and right', -3, 3, .1], ['y', 'Up and down', -.9, .9, .05]].map(([k, n, a, b, s]) => `<label>${n}<input type="range" data-in="gx-move" data-v="${k}" min="${a}" max="${b}" step="${s}" value="${d[k]}"></label>`).join('')}</div><button class="link" data-act="gx-center">Put it back in the middle</button>`;
+  if (tab === 'claw') return `<h3>Claw color</h3>${dots('claw')}<p class="small">Dark claws blend into dark hair. Clear and cream stand out.</p>`;
+  return `<h3>Something extra</h3>${dots('extra', 'text')}<p class="small">Bows and flowers are shaped from clay, so each one comes out a little different. Extras take up room, so short names look best with them.</p>`;
+}
+const fontButtons = () => { const d = DESIGN(); return Object.entries(GX.fonts).filter(([k]) => on('fonts', k)).map(([k, n]) => `<button data-act="gx" data-part="font" data-v="${k}" aria-pressed="${d.font === k}" aria-label="${n}">${GLYPHS ? wordSvg(GLYPHS[k], d.name || 'Name') : n}<span>${n}</span></button>`).join(''); };
+let GLYPHS = null;
+PAGES['graphx-it'] = arg => {
+  const d = arg && readLink(arg); if (d) S.design = d; const D = DESIGN();
+  return `<div class="tool-page gx-page"><header class="wrap tool-head"><div><h1>GraphX It</h1><p>Design a name clip, turn it around, and we make the real one by hand.</p></div></header>
+  <div class="wrap tool"><section class="tool-stage" aria-label="Your clip"><div class="stage-wrap gx-stage"><img class="poster" src="img/hero-clip.webp" alt="" width="1200" height="1000"><div id="gx-stage" class="stage" role="img" aria-label="3D view of your clip. Drag to turn it."></div><p class="stage-load" role="status">Setting up the workbench…</p>
+      <div class="stage-top"><button class="tool-btn" data-act="gx-undo" disabled aria-label="Undo">${icon('undo')}</button><button class="tool-btn" data-act="gx-redo" disabled aria-label="Redo">${icon('redo')}</button></div>
+      <div class="stage-zoom"><button class="tool-btn" data-act="gx-zoom" data-v="1.2" aria-label="Zoom in">${icon('plus')}</button><button class="tool-btn" data-act="gx-zoom" data-v=".83" aria-label="Zoom out">${icon('minus')}</button></div><p class="stage-hint">Drag to turn it</p></div>
+    <div class="stage-bar"><div class="seg" role="group" aria-label="View">${[['angle', 'Angle'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back']].map(([v, t]) => `<button data-act="gx-view" data-v="${v}" aria-pressed="${v === 'angle'}">${t}</button>`).join('')}</div><button class="tool-btn" data-act="gx-squeeze">${icon('pinch')}<span>Squeeze</span></button><button class="tool-btn" data-act="gx-spin" aria-pressed="false">${icon('spin')}<span>Spin</span></button>${soundButton()}</div></section>
+  <section class="tool-side" aria-label="Choices"><div class="tabs" role="tablist">${Object.entries(TABS).map(([k, t], i) => `<button role="tab" id="tab-${k}" data-act="gx-tab" data-v="${k}" aria-selected="${!i}" aria-controls="gx-panel" ${i ? 'tabindex="-1"' : ''}>${t}</button>`).join('')}</div>
+    <div class="tab-panel" id="gx-panel" role="tabpanel" aria-labelledby="tab-name">${panel('name')}</div>
+    <div class="tool-links"><button class="link" data-act="gx-any">${icon('dice')} Surprise me</button><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-share">${icon('share')} Copy link</button><button class="link" data-act="gx-photo">${icon('down')} Save picture</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>Download the outlines at real size, ready to open in your laser software. Red lines are cuts.</p><button class="btn btn-line btn-small" data-act="gx-cut">${icon('down')} Get the cut file</button></div>` : ''}
+    <div class="tool-buy"><div><b>${money(S.settings.customClip)}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">Add to cart</button></div>${mark}</section></div>
+  <section class="wrap sec made"><div class="made-pic">${img('img/market.webp', 'A pegboard full of finished wood name clips')}</div><div><h2>What happens after you order</h2><ol class="steps3 tall"><li><b>Cut</b>The front and every letter are laser cut from thin wood. That is what gives them the dark edge.</li><li><b>Paint</b>Letters are painted by hand, then layered on the front.</li><li><b>Set</b>The finished piece goes on the claw you picked and gets one last look before it ships.</li></ol><p class="small">Your clip will look like the picture, with the small differences you get when a person makes it.</p></div></section></div>`;
+};
+MOUNT['graphx-it'] = (el, arg) => {
+  let dead = false; const box = $('#gx-stage'), wrap = box.closest('.stage-wrap'); gx = { past: [], next: [], tab: 'name', line: gxLine, api: null }; gxLine = null;
+  if (arg) { history.replaceState(null, '', '#/graphx-it'); save(); }
+  glyphs().then(g => { GLYPHS = g; if (!dead && gx.tab === 'letters') $('#gx-fonts').innerHTML = fontButtons(); }).catch(() => {});
+  Promise.all([load3d(), ownReady]).then(([m]) => { if (dead) return; GLYPHS = m.fonts; gx.api = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F3EDE6', own: () => OWN.canvas }, design: DESIGN() }); box.addEventListener('gx-drag', () => { wrap.classList.add('touched'); $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', false)); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); }); requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('ready'))); })
+    .catch(() => { if (dead) return; noGl(box); const draw = () => glyphs().then(f => { GLYPHS = f; box.innerHTML = flatClip(DESIGN(), f); wrap.classList.add('ready'); }).catch(() => { $('.stage-load').textContent = 'The preview couldn’t load. Check your connection and refresh the page.'; }); draw(); gx.api = { set: draw, view() {}, zoom() {}, spin() {}, squeeze() {}, dispose() {}, flat: true }; });
+  return () => { dead = true; gx.api?.dispose(); gx = null; };
+};
+let gxLine = null; /* cart line being edited */
+ACT['edit-line'] = (el) => { const l = S.cart.find(x => x.key === el.dataset.k); gxLine = l?.key; $('#cart').open && $('#cart').close(); };
+function gxSet(d, quiet) {
+  const old = DESIGN(), now = setDesign(d); if (JSON.stringify(old) === JSON.stringify(now)) return;
+  if (gx) { const last = gx.typing && quiet; if (!last) { gx.past.push(old); gx.past.length > 60 && gx.past.shift(); } gx.typing = quiet; gx.next = []; } gxShow(now);
+}
+function gxShow(d, redraw) {
+  gx?.api?.set(d); $('#gx-spell').textContent = spell(d);
+  $('[data-act="gx-undo"]').disabled = !gx.past.length; $('[data-act="gx-redo"]').disabled = !gx.next.length;
+  if (redraw) $('#gx-panel').innerHTML = panel(gx.tab); else $$('#gx-panel [data-act="gx"]').forEach(b => b.setAttribute('aria-pressed', d[b.dataset.part] === b.dataset.v));
+}
+INPUT['gx-name'] = el => { const v = tidy(el.value); if (v !== el.value) { el.value = v; } $('#gx-left').textContent = v.length >= GX.max ? 'That is as long as a clip can go.' : `${plural(GX.max - v.length, 'letter')} left.`; gxSet({ ...DESIGN(), name: v }, true); };
+INPUT['gx-move'] = el => gxSet({ ...DESIGN(), [el.dataset.v]: +el.value }, true);
+INPUT['gx-own'] = async el => { const f = el.files[0]; if (!f) return; try { const src = await shrink(f, 1400); await useOwn(src); try { localStorage.setItem(KEY + '-own', src); } catch { /* fine, it lasts until the page closes */ } gxSet({ ...DESIGN(), front: 'own' }); gxShow(DESIGN(), true); sound('sprinkle'); } catch { toast('That picture wouldn’t open. Try a JPG or PNG.'); } };
+/* make an uploaded picture small enough to keep */
+async function shrink(file, max = 1000) {
+  const url = URL.createObjectURL(file), im = new Image(); im.src = url; try { await im.decode(); } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  const u = c.toDataURL('image/webp', .85); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/jpeg', .85);
+}
+/* laser-ready outlines for a design, at the real width of the clip front */
+const saveFile = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const fileName = d => `heavenly-graphx-${(d.name || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+async function cutFor(d, mm = S.settings.clipWidth || 100) { try { const m = await load3d(); saveFile(new Blob([m.cutFile(d, m.fonts, mm)], { type: 'image/svg+xml' }), `${fileName(d)}-cut-file.svg`); toast('Cut file saved to your downloads.'); } catch { toast('The cut file couldn’t be made. Refresh the page and try again.'); } }
+const setView = v => $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+Object.assign(ACT, {
+  gx(el) { sound('tick'); gxSet({ ...DESIGN(), [el.dataset.part]: el.dataset.v }); },
+  'gx-tab'(el) { gx.tab = el.dataset.v; $$('[role="tab"]').forEach(b => { const me = b === el; b.setAttribute('aria-selected', me); b.tabIndex = me ? 0 : -1; }); const p = $('#gx-panel'); p.setAttribute('aria-labelledby', el.id); p.innerHTML = panel(gx.tab); el.scrollIntoView({ block: 'nearest', inline: 'center' }); },
+  'gx-idea'(el) { sound('sprinkle'); const mine = DESIGN(), idea = GX.ideas.find(x => x.id === el.dataset.v).d, typed = mine.name && mine.name !== GX.start.name && !GX.ideas.some(x => x.d.name === mine.name); gxSet({ ...idea, name: typed ? mine.name : idea.name }); gxShow(DESIGN(), true); },
+  'gx-any'() { sound('sprinkle'); const pick = s => { const k = Object.keys(GX[s]).filter(x => on(s, x)); return k[Math.random() * k.length | 0]; }, d = { name: DESIGN().name || 'Yaya' }; const lum = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
+    for (const k in PARTS) d[k] = pick(PARTS[k]); d.size = 1; if (Math.random() < .6) d.extra = 'none';
+    /* keep the name readable: a plain front needs contrast, a busy one needs an edge */
+    const busy = !['white', 'blush', 'sage', 'wood', 'eucalyptus'].includes(d.front), L = k => lum(k[1]); if (busy && d.back === 'none') d.back = on('backs', 'black') ? 'black' : 'white';
+    if (d.back !== 'none' && Math.abs(L(GX.colors[d.color]) - L(GX.backs[d.back])) < 60) d.back = L(GX.colors[d.color]) > 128 ? 'black' : 'white'; if (d.back === 'none' && Math.abs(L(GX.colors[d.color]) - L(GX.fronts[d.front])) < 60) d.back = 'black';
+    gxSet(d); gxShow(DESIGN(), true); },
+  'gx-center'() { gxSet({ ...DESIGN(), size: 1, x: 0, y: 0 }); gxShow(DESIGN(), true); },
+  'gx-cut'() { if (!DESIGN().name.trim()) return toast('Type a name first.'); cutFor(DESIGN()); },
+  'gx-undo'() { if (!gx.past.length) return; gx.next.push(DESIGN()); const d = setDesign(gx.past.pop()); gx.typing = false; sound('tick'); gxShow(d, true); },
+  'gx-redo'() { if (!gx.next.length) return; gx.past.push(DESIGN()); const d = setDesign(gx.next.pop()); gx.typing = false; sound('tick'); gxShow(d, true); },
+  'gx-view'(el) { gx.api?.view(el.dataset.v); setView(el.dataset.v); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); },
+  'gx-zoom'(el) { gx.api?.zoom(+el.dataset.v); },
+  'gx-spin'(el) { const v = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', v); gx.api?.spin(v); if (v) setView(''); },
+  'gx-squeeze'() { sound('click'); gx.api?.squeeze(); setTimeout(() => sound('snap'), 420); },
+  async 'gx-share'() { const url = location.href.split('#')[0] + gxLink(DESIGN()); try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to anybody and they will see this clip.'); } catch { const p = $('#gx-panel'); p.insertAdjacentHTML('afterbegin', `<label class="field">Copy this link<input readonly value="${esc(url)}"></label>`); $('input', p).select(); } },
+  'gx-save'() { const d = DESIGN(); S.designs.unshift({ id: uid('d'), d, img: gxThumb(280, 210) }); S.designs.length = Math.min(12, S.designs.length); if (save()) toast('Saved. Find it under Your account.'); },
+  'gx-forget'(el) { S.designs = S.designs.filter(x => x.id !== el.dataset.id); save(); render(true); },
+  'gx-photo'(el) { if (!gx.api || gx.api.flat) return toast('This browser can’t save the picture. Try a newer one.'); busyBtn(el, () => gx.api.snapshot(1600, 1200, 'angle', 24).toBlob(b => { saveFile(b, fileName(DESIGN()) + '.png'); toast('Picture saved to your downloads.'); })); },
+  'gx-add'(el) {
+    const d = DESIGN(); if (!d.name.trim()) { toast('Type a name first.'); ACT['gx-tab']($('#tab-name')); return $('#gx-name').focus(); }
+    busyBtn(el, () => {
+      const l = { custom: { clip: d }, title: `“${d.name.trim()}” name clip`, note: spell(d), img: gxThumb(360, 270), price: S.settings.customClip, edit: gxLink(d) }, was = gx.line && S.cart.find(x => x.key === gx.line);
+      if (was) { Object.assign(was, l); gx.line = null; save(); header(); toast('Your clip is updated.'); } else addLine({ id: 'custom-clip', ...l });
+      sound('snap'); openCart();
+    });
+  }
+});
+/* let the button show its pressed state before the picture is taken */
+const busyBtn = (el, f) => { const t = el.innerHTML; el.disabled = true; el.setAttribute('aria-busy', true); setTimeout(() => { try { f(); } finally { if (el.isConnected) { el.disabled = false; el.removeAttribute('aria-busy'); } } }, 40); return t; };
+const gxThumb = (w, h) => { try { return gx.api.snapshot(w * 2, h * 2, 'angle', 8).toDataURL('image/webp', .8); } catch { return DESIGN().front === 'own' ? 'img/hero-clip.webp' : `img/fronts/${DESIGN().front}.webp`; } };
+document.addEventListener('keydown', e => {
+  const t = e.target.closest?.('[role="tab"]');
+  if (t && /^Arrow(Left|Right)$/.test(e.key)) { const all = $$('[role="tab"]', t.parentElement), n = all[(all.indexOf(t) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length]; n.focus(); n.click(); }
+  if (e.target.closest?.('input,textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { const k = gx ? (e.shiftKey ? 'gx-redo' : 'gx-undo') : wx ? 'wx-undo' : ''; if (k) { e.preventDefault(); ACT[k](); } }
+});
+
+/* ---------- Wax Melt Bar ---------- */
+const TOPPINGS = { petals: ['Rose petals', '#D98C93'], lavender: ['Lavender buds', '#7C68A6'], shimmer: ['Gold shimmer', '#D9B25C'] };
+let wx = null, wxLast = null; /* cubes: [{s:[scent names], top}] */
+const scent = n => S.scents.find(s => s.name === n) || { name: n, color: '#EFE0C2' };
+const full = () => wx.cubes.filter(c => c.s.length).length;
+const cubeSay = (c, i) => `Cube ${i + 1}: ${c.s.length ? c.s.join(' and ') + (c.top ? ` with ${TOPPINGS[c.top][0].toLowerCase()}` : '') : 'empty'}`;
+const blend = () => { const n = {}; wx.cubes.forEach(c => c.s.forEach(s => n[s] = (n[s] || 0) + 1 / c.s.length)); return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+PAGES['wax-melt-bar'] = () => `<div class="tool-page wax-page"><header class="wrap tool-head"><div><h1>Wax Melt Bar</h1><p>Pick a scent, then tap a cube to pour it. Pour a second scent on top and it swirls.</p></div></header>
+  <div class="wrap tool"><section class="tool-stage" aria-label="Your box of wax melts"><div class="stage-wrap wx-stage"><img class="poster dim" src="img/wax-band.webp" alt="" width="1200" height="900"><div id="wx-stage" class="stage"></div><p class="stage-load" role="status">Warming up the wax…</p><div id="wx-spots" class="spots" role="group" aria-label="Cubes">${[...Array(6)].map((_, i) => `<button data-act="wx-cube" data-i="${i}" aria-label="Cube ${i + 1}: empty"></button>`).join('')}</div>
+      <div class="stage-top"><button class="tool-btn" data-act="wx-undo" disabled aria-label="Undo">${icon('undo')}</button></div></div>
+    <div class="stage-bar"><button class="tool-btn" data-act="wx-tool" data-kind="pop" data-v="pop" aria-pressed="false">${icon('close')}<span>Pop one out</span></button><button class="tool-btn" data-act="wx-any">${icon('dice')}<span>Surprise me</span></button><button class="tool-btn" data-act="wx-clear">${icon('spin')}<span>Start over</span></button>${soundButton()}</div></section>
+  <section class="tool-side" aria-label="Scents and toppings"><h2 class="side-h">Scents</h2><div class="scents" role="group" aria-label="Scents">${S.scents.map((s, i) => `<button data-act="wx-tool" data-kind="scent" data-v="${esc(s.name)}" aria-pressed="${!i}"><i style="--c:${esc(s.color)}"></i><span><b>${esc(s.name)}</b>${esc(s.note || '')}</span></button>`).join('')}</div>
+    <button class="btn btn-line btn-small" data-act="wx-fill">Fill the empty cubes with <span id="wx-with">${esc(S.scents[0]?.name || '')}</span></button>
+    <h2 class="side-h">Toppings</h2><div class="opts" role="group" aria-label="Toppings">${Object.entries(TOPPINGS).map(([k, [n, c]]) => `<button data-act="wx-tool" data-kind="top" data-v="${k}" aria-pressed="false"><i class="dot" style="--c:${c}"></i><span>${n}</span></button>`).join('')}</div>
+    <label class="field">Name your blend<input id="wx-name" data-in="wx-name" maxlength="22" placeholder="Sunday porch" autocomplete="off"></label>
+    <div class="tool-buy"><div><b>${money(S.settings.waxBar)}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">Add to cart</button></div>${mark}</section></div>
+  <section class="wrap sec made"><div class="made-pic">${img('img/melt.webp', 'Six finished wax melts in a clear box', 1000)}</div><div><h2>How to use them</h2><ol class="steps3 tall"><li><b>Break one off</b>Pop a cube out of the box and set it in your wax warmer.</li><li><b>Let it melt</b>One cube scents most rooms for an evening.</li><li><b>Swap it</b>When the scent fades, let it cool, pop it out and pick another.</li></ol><p class="small">Use a warmer made for wax melts, and keep hot wax away from kids and pets.</p></div></section></div>`;
+function wxLabel(x, w, h, name, scents) {
+  x.fillStyle = '#FFFDFB'; x.fillRect(0, 0, w, h); x.strokeStyle = '#C7A2A0'; x.lineWidth = 6; x.strokeRect(34, 34, w - 68, h - 68);
+  x.fillStyle = '#46502D'; x.textAlign = 'center'; let s = 168; do { x.font = `${s}px Yeseva, serif`; s -= 6; } while (x.measureText(name).width > w - 190 && s > 60);
+  x.fillText(name, w / 2, h * .5); x.font = '600 52px Mulish, sans-serif'; const list = scents.slice(0, 3).join(', '); x.fillText(list, w / 2, h * .67); x.fillStyle = '#8A5F5C'; x.font = '44px Pacifico, cursive'; x.fillText('Heavenly GraphX', w / 2, h * .84);
+}
+MOUNT['wax-melt-bar'] = () => {
+  let dead = false; const box = $('#wx-stage'), wrap = box.closest('.stage-wrap'), spots = $('#wx-spots');
+  wx = { cubes: [...Array(6)].map(() => ({ s: [], top: '' })), past: [], tool: { kind: 'scent', v: S.scents[0]?.name }, api: null, wait: {}, closed: false };
+  const lay = () => { const r = wx?.api?.spots?.(); if (r) $$('button', spots).forEach((b, i) => { const q = r[i]; Object.assign(b.style, { left: q.x * 100 + '%', top: q.y * 100 + '%', width: q.w * 100 + '%', height: q.h * 100 + '%' }); }); };
+  const ro = new ResizeObserver(() => requestAnimationFrame(lay)); ro.observe(box);
+  const over = e => wx?.api?.hover(e.type === 'pointerover' && e.target.dataset.i ? +e.target.dataset.i : -1); spots.addEventListener('pointerover', over); spots.addEventListener('pointerout', over);
+  Promise.all([load3d(), document.fonts.load('40px Yeseva'), document.fonts.load('40px Pacifico')]).then(([m]) => {
+    if (dead) return; wx.api = m.createWaxBar(box, { stage: '#DFE8E1', label: wxLabel, sound }); box.addEventListener('wax-poured', e => { const i = e.detail, c = wx.cubes[i], w = wx.wait[i]; c.pours = Math.max(0, (c.pours || 1) - 1); if (w && !c.pours) { delete wx.wait[i]; if (c.top === w) wx.api.top(i, w); } });
+    wxLoad(); lay(); requestAnimationFrame(() => requestAnimationFrame(() => { lay(); wrap.classList.add('ready'); }));
+  }).catch(() => { if (dead) return; noGl(box); wrap.classList.add('ready'); wx.api = { flat: true, pour(i) { wx.cubes[i].pours = 0; }, top() {}, pop() {}, hover() {}, lid() {}, load() {}, write() {}, busy: () => false, dispose() {} }; wxSay(); });
+  return () => { dead = true; ro.disconnect(); wx.api?.dispose(); wx = null; };
+};
+/* put the whole box on the stage at once, finished */
+const wxLoad = () => { wx.cubes.forEach(c => c.pours = 0); wx.wait = {}; wx.api?.load(wxJobs()); };
+const wxJobs = () => wx.cubes.map(c => c.s.length ? { colors: c.s.map(n => scent(n).color), top: c.top } : null);
+function wxSay() {
+  const n = full(); $('#wx-say').textContent = n === 6 ? blend().slice(0, 3).join(', ') : `${plural(6 - n, 'cube')} to fill`; $('[data-act="wx-undo"]').disabled = !wx.past.length;
+  $$('#wx-spots button').forEach((b, i) => { const c = wx.cubes[i]; b.setAttribute('aria-label', cubeSay(c, i)); if (wx.api?.flat) b.style.background = c.s.length ? (c.s[1] ? `linear-gradient(135deg,${scent(c.s[0]).color} 50%,${scent(c.s[1]).color} 50%)` : scent(c.s[0]).color) : ''; });
+}
+const wxKeep = () => { wx.past.push(copy(wx.cubes.map(c => ({ s: c.s, top: c.top })))); if (wx.past.length > 40) wx.past.shift(); };
+const wxOpen = () => { if (wx.closed) { wx.closed = false; wx.api.lid(false); } };
+function pourOne(i, name) { const c = wx.cubes[i]; c.s.push(name); c.pours = (c.pours || 0) + 1; wx.api?.pour(i, scent(name).color); }
+/* a topping asked for while wax is still pouring waits for that cube to finish */
+function topOne(i, k) { const c = wx.cubes[i]; c.top = k; if (c.pours) wx.wait[i] = k; else wx.api?.top(i, k); }
+Object.assign(ACT, {
+  'wx-tool'(el) { const off = el.dataset.kind === 'pop' && wx.tool.kind === 'pop'; wx.tool = off ? { kind: 'scent', v: S.scents[0].name } : { kind: el.dataset.kind, v: el.dataset.v }; sound('tick'); $$('[data-act="wx-tool"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === wx.tool.kind && b.dataset.v === wx.tool.v)); if (wx.tool.kind === 'scent') $('#wx-with').textContent = wx.tool.v; $('#wx-spots').dataset.tool = wx.tool.kind; },
+  'wx-cube'(el) {
+    const i = +el.dataset.i, c = wx.cubes[i], { kind, v } = wx.tool; if (!wx.api) return; wxOpen();
+    if (kind === 'pop') { if (!c.s.length) return toast('That one is already empty.'); wxKeep(); wx.cubes[i] = { s: [], top: '' }; delete wx.wait[i]; if (wx.api.busy()) wxLoad(); else wx.api.pop(i); }
+    else if (kind === 'top') { if (!c.s.length) return toast('Pour a scent there first, then add the topping.'); if (c.top === v) return toast('That one already has it.'); wxKeep(); topOne(i, v); }
+    else { if (c.s.length === 2) return toast('Two scents is the most a cube can hold. Pop it out to start it over.'); if (c.s[0] === v) return toast(`That one is ${v} already. Pick a second scent to swirl in.`); wxKeep(); if (c.top) { const s = c.s; wx.cubes[i] = { s, top: '' }; wx.api.busy() || wxLoad(); } pourOne(i, v); }
+    wxSay();
+  },
+  'wx-undo'() { if (!wx?.past.length) return; wx.cubes = wx.past.pop(); wxOpen(); wxLoad(); sound('tick'); wxSay(); },
+  'wx-fill'() { const name = $('#wx-with').textContent; if (full() === 6) return toast('Every cube is full.'); wxKeep(); wxOpen(); wx.cubes.forEach((c, i) => c.s.length || pourOne(i, name)); wxSay(); },
+  'wx-clear'() { if (!full()) return; wxKeep(); wx.cubes.forEach((c, i) => c.s.length && wx.api?.pop(i)); wx.cubes = wx.cubes.map(() => ({ s: [], top: '' })); wx.wait = {}; wxOpen(); wxSay(); },
+  'wx-any'() {
+    wxKeep(); wxOpen(); wx.cubes = wx.cubes.map(() => ({ s: [], top: '' })); wx.wait = {}; wxLoad(); const a = [...S.scents].sort(() => Math.random() - .5).slice(0, 3).map(s => s.name), tops = Object.keys(TOPPINGS);
+    for (let i = 0; i < 6; i++) pourOne(i, a[i % a.length]); if (a.length > 1) for (const i of [1, 3]) pourOne(i, a[(i + 1) % a.length]);
+    [0, 4, 5].forEach((i, k) => { wx.cubes[i].top = tops[k]; wx.wait[i] = tops[k]; }); if (wx.api?.flat) wx.wait = {}; wxSay();
+  },
+  'wx-add'(el) {
+    const n = full(); if (n < 6) return toast(`Fill ${n ? `the last ${6 - n === 1 ? 'cube' : `${6 - n} cubes`}` : 'all six cubes'} first.`); if (wx.api.busy() || Object.keys(wx.wait).length) return toast('Almost there. Let the last one finish pouring.');
+    const name = $('#wx-name').value.trim() || 'My blend', b = blend(); el.disabled = true; let shot = 'img/melt.webp'; try { if (!wx.api.flat) shot = wx.api.snapshot(540, 540, 10, 1).toDataURL('image/webp', .82); } catch { /* keep the stand-in photo */ }
+    wx.api.write(name, b); wx.api.lid(true); wx.closed = true;
+    const line = { id: 'wax-bar', custom: { wax: 1 }, title: `“${name}” wax melts`, note: wx.cubes.map(c => c.s.join(' + ') + (c.top ? `, ${TOPPINGS[c.top][0].toLowerCase()}` : '')).join('; '), img: shot, price: S.settings.waxBar };
+    setTimeout(() => { addLine(line); if (el.isConnected) { el.disabled = false; openCart(); } }, calm() ? 300 : 1500);
+  }
+});
+INPUT['wx-name'] = () => { if (wx.closed) wxOpen(); };

@@ -1,0 +1,187 @@
+import * as T from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import CL from 'clipper-lib';
+import { front, woodTile, tortoise, paintGrain } from './textures.js';
+import { createStage, spring, QUIET } from './stage.js';
+
+/* ---- the clip is modelled flat, then every part is bent to the curve of a claw clip ---- */
+const RX = 17, RY = 6.2, PW = 9.7, PH = 3.1;
+const v = new T.Vector3(), n = new T.Vector3();
+function bendPoint(p) {
+  const a = p.y / RY, y = (RY + p.z) * Math.sin(a), z = (RY + p.z) * Math.cos(a) - RY, b = p.x / RX;
+  return p.set((RX + z) * Math.sin(b), y, (RX + z) * Math.cos(b) - RX);
+}
+function bend(g) {
+  const P = g.attributes.position, N = g.attributes.normal;
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
+    const a = v.y / RY, b = v.x / RX, ny = n.y * Math.cos(a) + n.z * Math.sin(a), nz = -n.y * Math.sin(a) + n.z * Math.cos(a);
+    N.setXYZ(i, n.x * Math.cos(b) + nz * Math.sin(b), ny, -n.x * Math.sin(b) + nz * Math.cos(b)); bendPoint(v); P.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeBoundingSphere(); return g;
+}
+const tess = new TessellateModifier(.6, 18);
+/* split an extrusion into its face and its laser-cut edge so they can be different materials */
+export function cut(shapes, depth, bevel = .03, z = 0, seg = 2, curve = 10) {
+  const g = new T.ExtrudeGeometry(shapes, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: seg, curveSegments: curve });
+  return [0, 1].map(m => {
+    const out = { position: [], normal: [], uv: [] };
+    g.groups.filter(k => k.materialIndex === m).forEach(k => { for (const a in out) { const at = g.attributes[a]; for (let i = k.start * at.itemSize, e = (k.start + k.count) * at.itemSize; i < e; i++) out[a].push(at.array[i]); } });
+    let b = new T.BufferGeometry(); for (const a in out) b.setAttribute(a, new T.Float32BufferAttribute(out[a], a === 'uv' ? 2 : 3));
+    b = tess.modify(b); b.translate(0, 0, z); g.dispose(); return b;
+  });
+}
+function planar(g, w, h) { const P = g.attributes.position, u = []; for (let i = 0; i < P.count; i++) u.push(P.getX(i) / w + .5, P.getY(i) / h + .5); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); return g; }
+export function rrect(w, h, r) { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; }
+
+/* ---- lettering: join the letters into one piece, the way a laser file is welded ---- */
+const K = 1000;
+function flatten(font, text) {
+  const paths = []; let x = 0;
+  for (const ch of text) {
+    const g = font[ch]; if (!g) continue; let cur = null, px = 0, py = 0; const t = g.p.split(' ');
+    for (let i = 0; i < t.length;) {
+      const op = t[i++], num = () => +t[i++];
+      if (op === 'M') { if (cur) paths.push(cur); px = num(); py = num(); cur = [[x + px, py]]; }
+      else if (op === 'L') { px = num(); py = num(); cur.push([x + px, py]); }
+      else if (op === 'Q' || op === 'C') { const a = num(), b = num(), c = num(), d = num(), cubic = op === 'C', e = cubic ? num() : 0, f = cubic ? num() : 0; for (let k = 1; k <= 7; k++) { const s = k / 7, q = 1 - s; cur.push(cubic ? [x + q ** 3 * px + 3 * q * q * s * a + 3 * q * s * s * c + s ** 3 * e, q ** 3 * py + 3 * q * q * s * b + 3 * q * s * s * d + s ** 3 * f] : [x + q * q * px + 2 * q * s * a + s * s * c, q * q * py + 2 * q * s * b + s * s * d]); } [px, py] = cubic ? [e, f] : [c, d]; }
+      else i++;
+    }
+    if (cur) paths.push(cur); x += g.a;
+  }
+  return paths;
+}
+function weld(paths) { const c = new CL.Clipper(), out = new CL.Paths(); c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, out, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero); return CL.Clipper.CleanPolygons(out, 2); }
+function grow(paths, d) { const o = new CL.ClipperOffset(2, 4), out = new CL.Paths(); o.AddPaths(paths, CL.JoinType.jtRound, CL.EndType.etClosedPolygon); o.Execute(out, d * K); return out; }
+function shapes(paths, fill) {
+  const c = new CL.Clipper(), tree = new CL.PolyTree(), list = []; c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, tree, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero);
+  const pts = p => p.map(q => new T.Vector2(q.X / K, q.Y / K));
+  const walk = node => node.Childs().forEach(o => { if (o.Contour().length < 3) return; const s = new T.Shape(pts(o.Contour())); o.Childs().forEach(h => { if (h.Contour().length > 2 && (!fill || Math.abs(CL.Clipper.Area(h.Contour())) / K / K > fill)) s.holes.push(new T.Path(pts(h.Contour()))); walk(h); }); list.push(s); });
+  walk(tree); return list;
+}
+
+/* the name as one welded outline, sized to the plate and nudged the way the design asks */
+function lettering(font, d) {
+  const has = d.extra !== 'none', room = has ? 6.5 : 8.9, cx = (has ? 1.08 : 0) + (d.x || 0), raw = flatten(font, d.name.trim()), xs = raw.flatMap(p => p.map(q => q[0])), ys = raw.flatMap(p => p.map(q => q[1]));
+  if (!xs.length) return null;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  const k = Math.min(Math.min((room - .3) / (x1 - x0), 2.32 / (y1 - y0), .0031) * (d.size || 1), (room + .3) / (x1 - x0), 2.8 / (y1 - y0));
+  /* stay on the plate */
+  const hw = (x1 - x0) * k / 2, hh = (y1 - y0) * k / 2, X = Math.max(-4.72 + hw, Math.min(4.72 - hw, cx)), Y = Math.max(-1.46 + hh, Math.min(1.46 - hh, d.y || 0));
+  return weld(raw.map(p => p.map(q => ({ X: Math.round(((q[0] - mx) * k + X) * K), Y: Math.round(((q[1] - my) * k + Y) * K) }))));
+}
+const heart = s => { const h = new T.Shape(); h.moveTo(0, -.62 * s); h.bezierCurveTo(-1.15 * s, .05 * s, -.62 * s, .92 * s, 0, .36 * s); h.bezierCurveTo(.62 * s, .92 * s, 1.15 * s, .05 * s, 0, -.62 * s); return h; };
+
+/* A cut file at real size: the plate, the edge layer and the letters, one above the other.
+   Red hairlines are cuts, which is what most laser software expects. */
+export function cutFile(d, fonts, mm = 100) {
+  const k = mm / PW, gap = 6, h = PH * k, font = fonts[d.font] || fonts.brush, P = d.name.trim() ? lettering(font, d) : null, rows = [['Front', [rrect(PW, PH, .36)]]];
+  if (P && d.back !== 'none') rows.push(['Edge', shapes(grow(P, .125), .03)]);
+  if (P) rows.push(['Letters', shapes(P)]);
+  if (d.extra === 'heart') rows.push(['Heart', [heart(1.02)]]);
+  const f = n => +n.toFixed(3), ring = p => 'M' + p.map(q => `${f((q.x + PW / 2) * k)} ${f((PH / 2 - q.y) * k)}`).join('L') + 'Z', H = rows.length * (h + gap) + gap, w = mm + gap * 2;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(H)}mm" viewBox="0 0 ${f(w)} ${f(H)}">\n${rows.map(([n, list], i) => `<g id="${n}" transform="translate(${gap} ${f(gap + i * (h + gap))})" fill="none" stroke="#FF0000" stroke-width="0.1"><title>${n}</title>${list.map(s => `<path d="${ring(s.getPoints(24))}${s.holes.map(o => ring(o.getPoints(24))).join('')}"/>`).join('')}</g>`).join('\n')}\n</svg>\n`;
+}
+
+export function createStudio(el, { fonts, options, design, onReady, spin = false, interactive = true }) {
+  let tick = () => false, place = () => {};
+  const stage = createStage(el, { bg: options.stage || '#F3EDE6', floor: -2.86, reach: 9, key: [-7, 11, 10], tick: dt => tick(dt), place: () => place() });
+  const { scene, cam, renderer, cv } = stage, clip = new T.Group(); clip.position.y = .25; scene.add(clip);
+
+  const tex = {}, aniso = renderer.capabilities.getMaxAnisotropy();
+  const asTex = (c, srgb = true, wrap) => { const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  const getTex = (k, f) => tex[k] ||= f();
+  const std = o => new T.MeshStandardMaterial({ roughness: .62, metalness: 0, envMapIntensity: .8, ...o });
+  const wood = k => std({ map: getTex('w' + k, () => { const t = asTex(woodTile(k), true, true); return t; }), roughness: .72 });
+  const paint = (id, table) => id === 'wood' ? wood('light') : id === 'walnut' ? wood('walnut') : std({ color: table[id]?.[1] || '#fff', map: getTex('pg', () => asTex(paintGrain(), true, true)), bumpMap: getTex('pb', () => asTex(paintGrain(), false, true)), bumpScale: .5, roughness: .52 });
+  const burnt = std({ color: '#4A2C18', roughness: .85 }), gold = new T.MeshStandardMaterial({ color: '#D9B25C', metalness: 1, roughness: .28 });
+  const clay = c => std({ color: c, roughness: .78 });
+  function clawMat(id) {
+    const p = { clear: ['#DCE6E8', .4, .05], sage: ['#8A9E8F', 1, .42], blush: ['#DFA7A2', 1, .4], lavender: ['#B79DBB', 1, .36], cream: ['#EFE4C9', 1, .3], tortoise: ['#ffffff', 1, .1], black: ['#171514', 1, .16] }[id] || ['#fff', 1, .3];
+    if (id === 'clear') return new T.MeshPhysicalMaterial({ color: '#F4F8F8', transmission: 1, thickness: .35, ior: 1.42, roughness: .06, attenuationColor: '#E4EEEE', attenuationDistance: 6, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.7, specularIntensity: 1 });
+    return new T.MeshPhysicalMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], clearcoat: .8, clearcoatRoughness: .12, envMapIntensity: id === 'clear' ? 2.1 : 1, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: id === 'clear' ? T.DoubleSide : T.FrontSide, depthWrite: id !== 'clear' });
+  }
+  const mesh = (g, m, parent = clip, o = {}) => { const x = new T.Mesh(g, m); x.castShadow = o.cast !== false; x.receiveShadow = true; parent.add(x); return x; };
+
+  /* ---- the claw itself, built once ---- */
+  const claw = new T.Group(), clawParts = []; clip.add(claw);
+  const cm = g => { const m = mesh(g, null, claw); clawParts.push(m); return m; };
+  function jaw(group, shift) {
+    cut(rrect(10.35, 3.62, .5), .2, .09, -.34, 4).forEach(g => { bend(g); planar(g, 7, 3.5); group.add(cm(g)); });
+    const s = new T.Shape(); s.moveTo(.12, 0); s.bezierCurveTo(.16, -.62, -.18, -1.2, -1.42, -1.36); s.quadraticCurveTo(-1.62, -1.36, -1.52, -1.2); s.bezierCurveTo(-.62, -1.02, -.34, -.55, -.3, 0); s.closePath();
+    for (let i = 0; i < 8; i++) { const x = (i - 3.5) * 1.22 + shift; if (Math.abs(x) > 4.8) continue; const g = new T.ExtrudeGeometry(s, { depth: .42, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 3, curveSegments: 14 }); g.translate(0, 0, -.21); g.rotateY(-Math.PI / 2); g.scale(-1, 1, 1); const ix = g.index; if (!ix) { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let k = 0; k < P.length; k += 9) for (const A of [P, N]) for (let j = 0; j < 3; j++) { const t = A[k + 3 + j]; A[k + 3 + j] = A[k + 6 + j]; A[k + 6 + j] = t; } } const sm = toCreasedNormals(g, .7); const m = cm(sm); bendPoint(v.set(x, -1.62, -.24)); m.position.copy(v); m.rotation.y = x / RX; group.add(m); }
+    const tab = new T.Group(); cut(rrect(3, 1.75, .42), .16, .07, 0, 3).forEach(g => { planar(g, 7, 3.5); tab.add(cm(g)); }); tab.position.set(0, 2.32, -.72); tab.rotation.x = .2; group.add(tab);
+    for (const x of [-.95, .95]) { const g = new T.CapsuleGeometry(.15, .5, 6, 12); g.rotateX(Math.PI / 2); const m = cm(g); m.position.set(x, 1.62, -.98); group.add(m); }
+  }
+  const A = new T.Group(), B = new T.Group(); const hinge = new T.Group(); hinge.position.set(0, 1.62, -1.375); claw.add(A, hinge); hinge.add(B); jaw(A, 0); jaw(B, .61); B.rotation.y = Math.PI; B.position.set(0, -1.62, -1.375);
+  { const pts = []; for (let i = 0; i <= 220; i++) { const t = i / 220; pts.push(new T.Vector3(-.6 + 1.2 * t, 1.62 + .2 * Math.sin(t * 56), -1.375 + .2 * Math.cos(t * 56))); } mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 330, .035, 6), gold); const pin = mesh(new T.CylinderGeometry(.05, .05, 2.3, 12), gold); pin.rotation.z = Math.PI / 2; pin.position.set(0, 1.62, -1.375); }
+
+  /* ---- wood front ---- */
+  const [face, edge] = cut(rrect(PW, PH, .36), .1, .025, -.01).map(bend); planar(face, 1, 1);
+  { const P = face.attributes.position, u = []; for (let i = 0; i < P.count; i++) { const b = Math.atan2(P.getX(i), RX + P.getZ(i)), r = Math.hypot(P.getX(i), RX + P.getZ(i)) - RX, a = Math.atan2(P.getY(i), RY + r); u.push(b * RX / PW + .5, a * RY / PH + .5); } face.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); }
+  const faceMesh = mesh(face, std({})), edgeMesh = mesh(edge, burnt); edgeMesh.castShadow = false;
+  const art = new T.Group(); clip.add(art);
+  let mats = [];
+
+  function extras(kind, tone) {
+    const g = new T.Group(); if (kind === 'none') return g; const soft = (s, d, b) => { const x = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b * .5, bevelSegments: 7, curveSegments: 20 }); return x; };
+    if (kind === 'bow') {
+      const m = clay('#E09A93'); mats.push(m);
+      for (const s of [-1, 1]) { const l = new T.Shape(); l.moveTo(0, 0); l.bezierCurveTo(.25 * s, .5, .95 * s, .78, 1.12 * s, .5); l.quadraticCurveTo(1.22 * s, 0, 1.12 * s, -.5); l.bezierCurveTo(.95 * s, -.78, .25 * s, -.5, 0, 0); const a = mesh(soft(l, .06, .15), m, g); a.position.z = .14; const t = new T.Shape(); t.moveTo(0, 0); t.bezierCurveTo(.1 * s, -.5, .32 * s, -.9, .5 * s, -1.22); t.lineTo(.66 * s, -.98); t.lineTo(.92 * s, -1.02); t.bezierCurveTo(.66 * s, -.6, .4 * s, -.25, .1 * s, .05); const b = mesh(soft(t, .03, .08), m, g); b.position.z = .06; }
+      const k = mesh(new T.SphereGeometry(.24, 28, 20), m, g); k.scale.set(1, 1.15, .85); k.position.z = .32; g.scale.setScalar(.92); g.position.y = .2;
+    } else if (kind === 'flowers') {
+      const fl = (x, y, r, col, mid, N) => { const m = clay(col), c = clay(mid); mats.push(m, c); for (let k = 0; k < 2; k++) for (let i = 0; i < N; i++) { const a = (i + k * .5) * 6.283 / N, p = mesh(new T.SphereGeometry(r * .36, 18, 12), m, g), d = r * (k ? .38 : .62); p.scale.set(1.25, .8, .34); p.rotation.z = a; p.position.set(x + Math.cos(a) * d, y + Math.sin(a) * d, .08 + k * .09); } const o = mesh(new T.SphereGeometry(r * .24, 18, 12), c, g); o.position.set(x, y, .22); o.scale.z = .6; };
+      const gm = clay('#7E9A7C'); mats.push(gm); for (const [x, y, a] of [[-.78, -.62, 3.9], [.82, -.5, -.5], [.1, .98, 1.5], [-.88, .5, 2.6]]) { const p = mesh(new T.SphereGeometry(.3, 16, 12), gm, g); p.scale.set(1.35, .55, .22); p.rotation.z = a; p.position.set(x, y, .05); }
+      fl(-.36, .3, .62, '#D9707F', '#F0C04E', 7); fl(.48, .22, .48, '#FFF9F0', '#E9B23C', 8); fl(.05, -.6, .5, '#B49CCB', '#F6E3A6', 7);
+    } else { const [f, e] = cut(heart(1.02), .12, .03, .1), m = std({ color: tone, roughness: .4 }); mats.push(m); mesh(f, m, g); mesh(e, burnt, g); }
+    return g;
+  }
+
+  let cur = '', D = null;
+  function set(d) {
+    const s = JSON.stringify(d); if (s === cur) return; const old = D || {}; cur = s; D = { ...d };
+    if (d.claw !== old.claw) { claw.userData.m?.dispose(); const m = claw.userData.m = clawMat(d.claw); clawParts.forEach(p => { p.material = m; const see = d.claw === 'clear'; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); }
+    if (d.front !== old.front || d.own !== old.own) { const t = getTex('f' + d.front + (d.front === 'own' ? d.own : ''), () => { const f = d.front === 'own' ? { color: options.own() } : front(d.front); return { map: asTex(f.color), bump: f.cut ? asTex(f.height, false) : null }; }); faceMesh.material.dispose(); faceMesh.material = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
+    art.traverse(o => o.geometry?.dispose()); art.clear(); mats.forEach(m => m.dispose()); mats = [];
+    const has = d.extra !== 'none', text = d.name.trim(), font = fonts[d.font] || fonts.brush;
+    if (text) {
+      const P = lettering(font, d);
+      if (P) {
+        const lift = d.back === 'none' ? .11 : .21;
+        const put = (paths, depth, z, mat, fill) => { const [f, e] = cut(shapes(paths, fill), depth, .022, z); planar(f, 6, 3); bend(f); bend(e); mats.push(mat); mesh(f, mat, art); mesh(e, burnt, art); };
+        if (d.back !== 'none') put(grow(P, .125), .085, .11, paint(d.back, options.backs), .03);
+        put(P, .11, lift, paint(d.color, options.colors));
+      }
+    }
+    if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); bendPoint(v.set(text ? -3.6 : 0, 0, .1)); g.position.x += v.x; g.position.y += v.y; g.position.z += v.z; g.rotation.y = v.x / RX; art.add(g); }
+    if (D && old.name !== undefined && !QUIET()) { drop.x = 1; drop.v = 0; } wake();
+  }
+
+  /* ---- camera, drag and views ---- */
+  const target = new T.Vector3(0, .1, -.7), ctl = new OrbitControls(cam, cv); ctl.target.copy(target); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minPolarAngle = .75; ctl.maxPolarAngle = 1.75; ctl.rotateSpeed = .75; ctl.enabled = interactive; cv.style.touchAction = 'pan-y';
+  let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0;
+  const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
+  const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
+  place = () => { cam.position.set(target.x + dist() * Math.sin(po) * Math.sin(az), target.y + dist() * Math.cos(po), target.z + dist() * Math.sin(po) * Math.cos(az)); cam.lookAt(target); };
+  const VIEWS = { front: [0, 1.5], angle: [-.34, 1.4], side: [-1.12, 1.36], back: [Math.PI - .25, 1.32], top: [-.1, .85] };
+  tick = dt => {
+    let more = false;
+    if (goal) { let da = goal[0] - az; da = Math.atan2(Math.sin(da), Math.cos(da)); const k = 1 - Math.exp(-dt * 7), dz = goal[2] - zoom; az += da * k; po += (goal[1] - po) * k; zoom += dz * k; if (Math.abs(da) + Math.abs(goal[1] - po) + Math.abs(dz) < .002) goal = null; else more = true; place(); }
+    else if (spinning) { az += dt * .5; place(); more = true; }
+    const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
+    if (spring(drop, 0, dt, 260, 19)) more = true; art.position.z = Math.max(-.02, drop.x * .9);
+    if (grip > 0) { grip -= dt; more = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) more = true; hinge.rotation.x = Math.max(-.02, jaws.x);
+    return more;
+  };
+  ctl.addEventListener('start', () => { goal = null; spinning = false; el.dispatchEvent(new CustomEvent('gx-drag')); wake(); }); ctl.addEventListener('change', wake);
+  const go = g => { spinning = false; goal = g; if (still) { [az, po, zoom] = g; goal = null; place(); } wake(); };
+  const api = {
+    set, view: k => go([...VIEWS[k], zoom]), zoom: by => go([az, po, Math.min(1.9, Math.max(.8, zoom * by))]), turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
+    spin: on => { spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
+    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; stage.size(); return c; },
+    dispose() { ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
+  };
+  set(design); stage.size(); onReady?.(api); return api;
+}

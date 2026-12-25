@@ -1,13 +1,16 @@
 'use strict';
+/* Heavenly GraphX preview: shop pages, cart and routing.
+   tools.js holds GraphX It and the Wax Melt Bar, pages.js the blog and store pages, owner.js the dashboard. */
+
 /* ---------- saved state (this browser only) ---------- */
-const KEY = 'heavenly-graphx-preview-1';
-const fresh = () => JSON.parse(JSON.stringify({ ...START, cart: [], wish: [], orders: [], account: null }));
+const KEY = 'heavenly-graphx-preview-2';
+const copy = v => JSON.parse(JSON.stringify(v));
+const fresh = () => copy({ ...START, cart: [], wish: [], orders: [], designs: [], seen: [], account: '', code: '', ship: 'ship', gift: '', sound: true });
 let S = fresh();
-try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* start fresh */ }
-S.reels = START.reels;
+try { const old = JSON.parse(localStorage.getItem(KEY) || '{}'); S = { ...S, ...old, settings: { ...S.settings, ...old.settings } }; } catch { /* start fresh */ }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-  catch { toast('This browser is out of room. Use a smaller photo.'); return false; }
+  catch { toast('This browser is out of room. Try a smaller photo.'); return false; }
 }
 
 /* ---------- helpers ---------- */
@@ -17,305 +20,284 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const money = n => '$' + (Number(n) || 0).toFixed(2).replace(/\.00$/, '');
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : d; };
 const uid = p => p + '-' + Math.random().toString(36).slice(2, 8);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const prod = id => S.products.find(p => p.id === id);
 const cat = id => S.categories.find(c => c.id === id);
 const shown = () => S.products.filter(p => !p.hidden);
 const inCat = id => shown().filter(p => p.cat === id);
 const soldOut = p => !p.digital && num(p.stock) < 1;
+const price = p => p.gift ? p.price : Math.round(p.price * (100 - num(S.settings.sale))) / 100;
+const priceTag = p => price(p) < p.price ? `<span class="price"><s>${money(p.price)}</s> ${money(price(p))}</span>` : `<span class="price">${money(p.price)}</span>`;
+const paras = t => String(t || '').split(/\n{2,}/).map(x => `<p>${esc(x)}</p>`).join('');
+const go = to => { location.hash = '#/' + to; };
 let toastTimer;
 function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600);
+  const t = $('#toast'); t.textContent = msg; if (t.showPopover) { t.matches(':popover-open') && t.hidePopover(); t.showPopover(); } t.classList.add('on'); /* a popover sits above open drawers */
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('on'); t.hidePopover?.(); }, 3400);
+}
+/* a plain yes or no question, used in place of browser pop-ups */
+function ask(title, text, yes, no) {
+  const d = $('#ask'); d.innerHTML = `<h2 id="ask-title">${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="btn" value="yes">${esc(yes)}</button><button class="btn btn-line" value="no">${esc(no)}</button></div>`;
+  d.showModal();
+  return new Promise(done => { let r = false; $$('button', d).forEach(b => b.onclick = () => { r = b.value === 'yes'; d.close(); }); d.onclose = () => done(r); });
 }
 const ICON = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
   bag: '<path d="M5 8.5h14l1 12H4z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>'
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  undo: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>', redo: '<path d="m16 5 4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/>',
+  share: '<path d="M12 15V4M8 7.5 12 4l4 3.5"/><path d="M6 11H5v9h14v-9h-1"/>', down: '<path d="M12 4v11M8 11.5l4 3.5 4-3.5M5 20h14"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/><circle cx="12" cy="12" r=".8"/>',
+  spin: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5V8h-4.5"/>', sound: '<path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', mute: '<path d="M4 10v4h3l5 4V6L7 10z"/><path d="m16 10 4 4M20 10l-4 4"/>',
+  play: '<path d="M8 5.5v13l11-6.5z"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', pinch: '<path d="M7 4c0 5 2 6 5 8M17 4c0 5-2 6-5 8M12 12v8"/>', gift: '<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M12 10v10M3 7h18v3H3zM12 7C9 2 5 4 7.5 7M12 7c3-5 7-3 4.5 0"/>',
+  tag: '<path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.3"/>', pen: '<path d="m5 19 1-4L16 5l3 3L9 18z"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="m4 8 8 4 8-4M12 12v8"/>', words: '<path d="M4 6h16M4 11h16M4 16h9"/>', truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>', shelf: '<path d="M4 4v16M20 4v16M4 10h16M4 17h16"/>', help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.5v.1"/>', wand: '<path d="m5 19 10-10M17 4v4M15 6h4M19 12v3M17.5 13.5h3"/>'
 };
-const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const img = (src, alt = '', w = 852, h = w, eager) => `<img src="${esc(src)}" alt="${esc(alt)}" width="${w}" height="${h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 
-/* ---------- drawings for sample items ---------- */
-const petal = (cx, cy, r, n, f) => Array.from({ length: n }, (_, i) => `<ellipse cx="${cx}" cy="${cy - r}" rx="${r * .42}" ry="${r * .75}" fill="${f}" transform="rotate(${i * 360 / n} ${cx} ${cy})"/>`).join('');
-const sprig = (x, y, rot, s = 1, f = '#777F72') => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M0 0V-92" stroke="${f}" stroke-width="3" fill="none"/>${[0, 1, 2, 3].map(i => `<ellipse cx="-13" cy="${-18 - i * 21}" rx="13" ry="7" fill="${f}" transform="rotate(32 -13 ${-18 - i * 21})"/><ellipse cx="13" cy="${-26 - i * 21}" rx="13" ry="7" fill="${f}" transform="rotate(-32 13 ${-26 - i * 21})"/>`).join('')}</g>`;
-const hook = x => `<path d="M${x} 118c-2-34 26-40 26-18" fill="none" stroke="#8b8478" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="124" r="6" fill="none" stroke="#8b8478" stroke-width="4"/>`;
-const ART = {
-  leaf: ['#EAF0EB', [140, 260].map(x => hook(x) + `<path d="M${x} 132c52 48 52 118 0 172-52-54-52-124 0-172z" fill="#ACBEB2"/><path d="M${x} 150v140M${x} 190l24-20M${x} 190l-24-20M${x} 228l28-22M${x} 228l-28-22" stroke="#5E6F60" stroke-width="4" fill="none"/>`).join('')],
-  daisy: ['#FBECE8', [130, 270].map(x => hook(x) + petal(x, 205, 44, 9, '#fff') + `<circle cx="${x}" cy="205" r="22" fill="#E2B75A"/>`).join('')],
-  candle: ['#F5F1EC', `<ellipse cx="200" cy="322" rx="120" ry="14" fill="#D9D2CA"/><rect x="110" y="140" width="180" height="180" rx="18" fill="#C7A2A0"/><rect x="110" y="140" width="180" height="34" rx="12" fill="#FFF6EE"/><path d="M200 146v-24" stroke="#46502D" stroke-width="5"/><path d="M200 66c26 30 18 56 0 56s-26-26 0-56z" fill="#E9B55D"/><rect x="138" y="205" width="124" height="80" rx="8" fill="#FFFDFB"/>${sprig(200, 278, 0, .62)}`],
-  melt: ['#EAF0EB', `<rect x="70" y="80" width="260" height="240" rx="26" fill="#fff" stroke="#D9D2CA" stroke-width="5"/>${['#F2C3BB', '#ACBEB2', '#EFE0C2', '#C7A2A0', '#99A8AD', '#F2C3BB'].map((c, i) => `<rect x="${92 + (i % 2) * 112}" y="${100 + (i / 2 | 0) * 70}" width="104" height="60" rx="13" fill="${c}"/>`).join('')}`],
-  soap: ['#F5F1EC', `<rect x="70" y="190" width="260" height="110" rx="26" fill="#ACBEB2"/><rect x="70" y="180" width="260" height="96" rx="26" fill="#DCE6DE"/><path d="M96 224c34-22 62 22 98 0s66 20 110-4" stroke="#F2C3BB" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="122" cy="140" r="17" fill="none" stroke="#99A8AD" stroke-width="4"/><circle cx="162" cy="112" r="10" fill="none" stroke="#99A8AD" stroke-width="4"/>`],
-  stand: ['#F5F1EC', `<g fill="none" stroke="#46502D" stroke-width="4">${Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i * Math.PI / 8; return `<circle cx="${200 + 98 * Math.cos(a)}" cy="${180 + 98 * Math.sin(a)}" r="19"/>`; }).join('')}<path d="M102 180a98 98 0 0 1 196 0v130H102z" fill="#fff"/><path d="M232 190c-14-22-34 2 0 24 34-22 14-46 0-24zM226 214v96"/><rect x="76" y="310" width="248" height="24" rx="12"/></g>`],
-  laurel: ['#F5F1EC', `<g fill="#46502D"><text x="200" y="245" text-anchor="middle" font-family="Yeseva,serif" font-size="130">H</text></g>${sprig(110, 286, -14, 1.7, '#46502D')}${sprig(290, 286, 14, 1.7, '#46502D')}`],
-  bunny: ['#F5F1EC', `<g fill="none" stroke="#46502D" stroke-width="4"><path d="M160 190C120 90 160 60 188 170h24c28-110 68-80 28 20 50 40 30 130-40 130s-90-90-40-130z"/><circle cx="200" cy="140" r="7"/><path d="M150 262h100"/><path d="M200 246c-20-18-36 12 0 12s20-30 0-12z"/></g>`],
-  gift: ['#FBECE8', `<rect x="60" y="115" width="280" height="180" rx="22" fill="#F2C3BB"/><path d="M60 205h280" stroke="#FFFDFB" stroke-width="20"/><path d="M200 205c-22-54-86-60-82-18s54 26 82 18c28 8 78 24 82-18s-60-36-82 18z" fill="#FFFDFB" stroke="#C7A2A0" stroke-width="5"/><path d="M196 208l-32 58M204 208l32 58" stroke="#FFFDFB" stroke-width="17"/>`]
-};
-const art = (k, label = '') => { const [bg, g] = ART[k] || ART.gift; return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><rect width="400" height="400" fill="${bg}"/>${g}</svg>`; };
-const pic = (p, decor) => p.img ? `<img src="${esc(p.img)}" alt="${decor ? '' : esc(p.alt || p.name)}" loading="lazy" width="520" height="520">` : p.clip ? clipSvg(p.clip) : art(p.art, decor ? '' : p.name + ' drawing');
-
-/* The scalloped arch copies the wooden stand her clips are photographed on. */
-function arch(inner, tone = '#F2C3BB', base = '#D9D2CA') {
-  const c = [];
-  for (let i = 0; i <= 13; i++) { const a = Math.PI + i * Math.PI / 13; c.push([240 + 198 * Math.cos(a), 240 + 198 * Math.sin(a)]); }
-  for (let y = 288; y < 590; y += 47.5) c.push([42, y], [438, y]);
-  return `<svg viewBox="0 0 480 640" role="presentation"><defs><clipPath id="archclip"><path d="M44 240a196 196 0 0 1 392 0v360H44z"/></clipPath></defs>${c.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="${tone}"/>`).join('')}<g clip-path="url(#archclip)"><rect x="40" y="40" width="400" height="570" fill="#FBECE8"/>${inner}</g><rect x="4" y="594" width="472" height="34" rx="17" fill="${base}"/></svg>`;
-}
-
-/* ---------- name clip maker ---------- */
-const FRONTS = { Leopard: '#E9D3B8', Eucalyptus: '#F8FAF6', Daisies: '#F2C3BB', Plain: '#FFFDFB' };
-const LETTERS = { Pink: '#EE9AA6', Sage: '#8FAE8E', White: '#FFFFFF', Wood: '#C08B4E' };
-const CLAWS = { Clear: '#E3E6E6', Blush: '#E3B1AD', Sage: '#9DB3A2', Black: '#35322F' };
-const SWATCH = { Leopard: 'radial-gradient(circle at 35% 35%,#6b4a30 22%,#E9D3B8 24%)', Eucalyptus: '#ACBEB2', Daisies: '#F2C3BB', Plain: '#FFFDFB' };
-let maker = { name: 'Yaya', front: 'Leopard', letters: 'Pink', claw: 'Clear' };
-function clipSvg(m) {
-  const spots = [[14, 16, 0], [52, 10, 40], [34, 42, 80], [70, 48, 15], [10, 66, 120], [50, 74, 60]].map(([x, y, r]) => `<path d="M${x - 8} ${y}a8 7 0 1 1 9 7" transform="rotate(${r} ${x} ${y})" fill="#C99C6B" stroke="#5B3F2A" stroke-width="4.5" stroke-linecap="round"/>`).join('');
-  const defs = {
-    Leopard: `<pattern id="pt" width="82" height="86" patternUnits="userSpaceOnUse"><rect width="82" height="86" fill="#F1DFC8"/>${spots}</pattern>`,
-    Eucalyptus: `<pattern id="pt" width="150" height="160" patternUnits="userSpaceOnUse"><rect width="150" height="160" fill="#F8FAF6"/>${sprig(30, 130, 24, 1, '#9DB5A4')}${sprig(118, 150, -30, .9, '#B9CABD')}</pattern>`,
-    Daisies: `<pattern id="pt" width="120" height="110" patternUnits="userSpaceOnUse"><rect width="120" height="110" fill="#F2C3BB"/>${petal(30, 32, 14, 8, '#fff')}<circle cx="30" cy="32" r="7" fill="#E2B75A"/>${petal(90, 82, 14, 8, '#fff')}<circle cx="90" cy="82" r="7" fill="#E2B75A"/></pattern>`,
-    Plain: `<pattern id="pt" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#FFFDFB"/></pattern>`
-  };
-  const name = (m.name || 'Name').slice(0, 10), size = Math.min(112, 760 / Math.max(name.length, 4));
-  const claw = CLAWS[m.claw] || CLAWS.Clear, edge = m.claw === 'Black' ? '#1f1d1b' : '#a9a39b';
-  const t = (attrs, dy) => `<text font-family="Pacifico,cursive" font-size="${size}" text-anchor="middle" ${attrs}><textPath href="#curve" startOffset="50%"><tspan dy="${dy}">${esc(name)}</tspan></textPath></text>`;
-  return `<svg viewBox="0 0 640 320" role="img" aria-label="${esc(`${m.claw} claw clip, ${m.front.toLowerCase()} front, ${name} in ${m.letters.toLowerCase()} letters`)}"><defs>${defs[m.front] || defs.Plain}<path id="curve" d="M50 196Q320 156 590 196"/></defs>
-  <path d="M250 74q0-46 28-46h84q28 0 28 46v20H250z" fill="${claw}" stroke="${edge}" stroke-width="3"/>
-  ${Array.from({ length: 9 }, (_, i) => `<path d="M${78 + i * 56} 232l10 56q14 12 26 0l8-56z" fill="${claw}" stroke="${edge}" stroke-width="2.5"/>`).join('')}
-  <path d="M46 92Q320 48 594 92q18 4 18 22l4 112q0 20-18 17Q320 200 42 243q-18 3-18-17l4-112q0-18 18-22z" fill="${claw}" stroke="${edge}" stroke-width="3"/>
-  <path d="M60 106Q320 66 580 106q12 2 13 14l3 92q0 14-13 12Q320 186 57 224q-13 2-13-12l3-92q1-12 13-14z" fill="url(#pt)" stroke="#8A6A4A" stroke-width="2.5"/>
-  ${t('fill="#5B4028" stroke="#5B4028" stroke-width="15" stroke-linejoin="round"', size * .22 - 12)}${t(`fill="${LETTERS[m.letters]}"`, size * .22 - 14)}</svg>`;
-}
-const swatches = (legend, key, opts, css = {}) => `<fieldset><legend class="legend">${legend}</legend><div class="swatches">${Object.keys(opts).map(o => `<label class="swatch"><input type="radio" name="${key}" value="${o}" ${maker[key] === o ? 'checked' : ''}><span><i style="background:${css[o] || opts[o]}"></i>${o}</span></label>`).join('')}</div></fieldset>`;
-const makerBlock = () => `<div class="maker"><div class="maker-stage" id="stage">${clipSvg(maker)}</div>
-  <form data-form="maker"><label class="field"><span>Name on the clip</span><input name="name" maxlength="10" autocomplete="off" value="${esc(maker.name)}"><small class="hint">Up to 10 letters</small></label>
-  ${swatches('Front', 'front', FRONTS, SWATCH)}${swatches('Letters', 'letters', LETTERS)}${swatches('Claw', 'claw', CLAWS)}
-  <div><button class="btn">Add to cart, ${money(S.settings.customClip)}</button></div><p class="hint">The drawing shows the layout. The real clip is cut and painted by hand. Price is a placeholder.</p></form></div>`;
+/* pages, page start-up code, and what buttons and forms do. The other files add to these. */
+const PAGES = {}, MOUNT = {}, ACT = {}, FORM = {}, INPUT = {}, TITLE = {};
 
 /* ---------- cart ---------- */
-const lineProduct = l => l.custom || prod(l.id);
-const lineTotal = l => l.price * l.qty;
-const cartCount = () => S.cart.reduce((n, l) => n + l.qty, 0);
-function addLine(id, qty = 1, note = '', custom = null, price = null) {
-  const p = custom || prod(id); if (!p) return false;
-  const have = S.cart.filter(l => l.id === id && !l.custom).reduce((n, l) => n + l.qty, 0);
-  if (!custom && !p.digital && have + qty > num(p.stock)) { toast(`Only ${num(p.stock)} in stock`); return false; }
-  const price2 = price ?? num(p.price);
-  const same = S.cart.find(l => l.id === id && l.note === note && l.price === price2 && !custom && !l.custom);
-  same ? same.qty += qty : S.cart.push({ key: uid('line'), id, qty, note, custom, price: price2 });
-  save(); header(); openCart(); return true;
+function addLine(l) {
+  const p = prod(l.id), same = !l.custom && S.cart.find(x => x.id === l.id && (x.note || '') === (l.note || '') && x.price === l.price);
+  if (p && !p.digital) {
+    const have = S.cart.filter(x => x.id === l.id).reduce((n, x) => n + x.qty, 0), left = num(p.stock) - have;
+    if (left < 1) { toast(have ? 'You already have every one we made in your cart.' : 'That one is sold out right now.'); return false; }
+    if (l.qty > left) { l.qty = left; toast(`We only have ${left} more, so we added ${left}.`); }
+  }
+  if (same) same.qty += l.qty; else S.cart.push({ key: uid('line'), qty: 1, ...l });
+  save(); header(); return true;
 }
-function totals(opts = {}) {
-  const sub = S.cart.reduce((n, l) => n + lineTotal(l), 0);
-  const physical = S.cart.some(l => !lineProduct(l)?.digital);
-  const c = S.codes.find(x => x.code === opts.code);
-  const pct = c?.type === 'percent' ? Math.min(sub, sub * num(c.value) / 100) : 0;
-  const ship = !physical || opts.pickup || sub - pct >= num(S.settings.freeOver) ? 0 : num(S.settings.shipping);
-  const gift = c?.type === 'gift' ? Math.min(num(c.value), sub + ship) : 0;
-  return { sub, pct, ship, gift, physical, total: sub - pct + ship - gift };
+const count = () => S.cart.reduce((n, l) => n + l.qty, 0);
+const lineName = l => l.title || prod(l.id)?.name || 'Item no longer sold';
+const lineImg = l => l.img || prod(l.id)?.img || 'img/logo.png';
+const shipsOut = () => S.cart.some(l => l.custom || !prod(l.id)?.digital);
+function totals() {
+  const sub = S.cart.reduce((n, l) => n + l.price * l.qty, 0), c = S.codes.find(x => x.code === S.code), T = S.settings;
+  const off = c && c.type !== 'gift' ? Math.min(sub, c.type === 'percent' ? sub * c.value / 100 : c.value) : 0;
+  const ship = !S.cart.length || !shipsOut() || S.ship === 'pickup' || sub - off >= T.freeOver ? 0 : num(T.shipping);
+  const card = c?.type === 'gift' ? Math.min(c.value, sub + ship) : 0;
+  return { sub, off, ship, card, total: sub - off + ship - card, code: c };
 }
-function cartView() {
+const stepper = (key, q, name) => `<span class="stepper"><button data-act="qty" data-k="${key}" data-by="-1" aria-label="One less ${esc(name)}">${icon('minus')}</button><b aria-live="polite">${q}</b><button data-act="qty" data-k="${key}" data-by="1" aria-label="One more ${esc(name)}">${icon('plus')}</button></span>`;
+const lineView = l => `<li class="line"><img src="${esc(lineImg(l))}" alt="" width="84" height="84"><div><h3>${esc(lineName(l))}</h3>${l.note ? `<p class="small">${esc(l.note)}</p>` : ''}${l.edit ? `<a class="small" href="${esc(l.edit)}" data-act="edit-line" data-k="${l.key}">Edit design</a>` : ''}<div class="line-foot">${stepper(l.key, l.qty, lineName(l))}<button class="link small" data-act="drop" data-k="${l.key}">Remove</button></div></div><b>${money(l.price * l.qty)}</b></li>`;
+function sums() {
   const t = totals();
-  $('#cart').innerHTML = `<div class="drawer-head"><h2 id="cart-title">Cart</h2><button class="icon" data-act="close" aria-label="Close cart">${icon('close')}</button></div>` + (S.cart.length ? S.cart.map(l => {
-    const p = lineProduct(l); if (!p) return '';
-    return `<div class="line"><div class="pic">${pic(p, true)}</div><div><strong>${esc(p.name)}</strong>${l.note ? `<span class="hint">${esc(l.note)}</span><br>` : ''}<div class="qty"><button data-act="qty" data-key="${l.key}" data-by="-1" aria-label="One less ${esc(p.name)}">&minus;</button><span>${l.qty}</span><button data-act="qty" data-key="${l.key}" data-by="1" aria-label="One more ${esc(p.name)}">+</button></div></div><b>${money(lineTotal(l))}</b></div>`;
-  }).join('') + `<div class="totals"><div class="grand"><span>Subtotal</span><span>${money(t.sub)}</span></div></div><a class="btn" href="#/checkout" data-act="close">Go to checkout</a><p class="hint" style="margin-top:.8rem">Shipping, pickup and discount codes come next.</p>`
-    : `<p>Your cart is empty.</p><p style="margin-top:1.2rem"><a class="btn" href="#/shop/hair-clips" data-act="close">Shop hair clips</a></p>`);
+  return `<dl class="sums"><div><dt>Subtotal</dt><dd>${money(t.sub)}</dd></div>${t.off ? `<div><dt>Discount ${esc(t.code.code)}</dt><dd>-${money(t.off)}</dd></div>` : ''}<div><dt>${S.ship === 'pickup' ? 'Pickup in Macclenny' : 'Shipping'}</dt><dd>${t.ship ? money(t.ship) : 'Free'}</dd></div>${t.card ? `<div><dt>Gift card</dt><dd>-${money(t.card)}</dd></div>` : ''}<div class="total"><dt>Total</dt><dd>${money(t.total)}</dd></div></dl>`;
+}
+const codeForm = () => S.code && totals().code ? `<p class="code-on">${icon('tag')} ${esc(S.code)} is on <button class="link" data-act="uncode">Remove</button></p>` : `<form class="inline" data-form="code"><label class="sr" for="code">Discount code or gift card</label><input id="code" name="code" placeholder="Discount code or gift card" autocomplete="off" required><button class="btn btn-line">Apply</button></form>`;
+function cartView() {
+  const d = $('#cart'), t = totals(), left = S.settings.freeOver - (t.sub - t.off), pct = Math.min(100, (t.sub - t.off) / (S.settings.freeOver || 1) * 100);
+  d.innerHTML = `<header><h2 id="cart-title">Your cart</h2><button class="ico" data-act="close" aria-label="Close cart">${icon('close')}</button></header>` + (S.cart.length ? `
+    ${shipsOut() ? `<div class="meter"><p>${left > 0 ? `${money(left)} more and shipping is free.` : 'Your order ships free.'}</p><div><i style="width:${pct}%"></i></div></div>` : ''}
+    <ul class="lines">${S.cart.map(lineView).join('')}</ul>
+    <footer>${codeForm()}${sums()}<a class="btn btn-wide" href="#/checkout" data-act="close">Check out</a><button class="link center" data-act="close">Keep shopping</button></footer>` : `
+    <div class="empty"><p>Nothing in here yet.</p><a class="btn" href="#/shop/hair-clips" data-act="close">See the hair clips</a><a class="btn btn-line" href="#/graphx-it" data-act="close">Design your own</a></div>`);
 }
 function openCart() { cartView(); const d = $('#cart'); if (!d.open) d.showModal(); }
+const cartChanged = () => { save(); header(); if ($('#cart').open) cartView(); if (ROUTE.page === 'checkout') $('#summary') && ($('#summary').innerHTML = summary()); };
+Object.assign(ACT, {
+  cart: openCart,
+  close: el => el.closest('dialog')?.close(),
+  qty(el) {
+    const l = S.cart.find(x => x.key === el.dataset.k), p = prod(l.id), by = +el.dataset.by;
+    if (by > 0 && p && !p.digital && S.cart.filter(x => x.id === l.id).reduce((n, x) => n + x.qty, 0) >= num(p.stock)) return toast('That is every one we have.');
+    l.qty += by; if (l.qty < 1) S.cart = S.cart.filter(x => x !== l); cartChanged();
+    $(`[data-k="${el.dataset.k}"][data-by="${by}"]`)?.focus();
+  },
+  drop(el) { S.cart = S.cart.filter(x => x.key !== el.dataset.k); cartChanged(); },
+  uncode() { S.code = ''; cartChanged(); },
+  add(el) {
+    const p = prod(el.dataset.id); if (p.personal || p.gift) return go('product/' + p.id);
+    if (addLine({ id: p.id, qty: 1, price: price(p) })) openCart();
+  },
+  wish(el) {
+    const id = el.dataset.id, on = !S.wish.includes(id); S.wish = on ? [...S.wish, id] : S.wish.filter(x => x !== id); save(); header();
+    $$(`[data-act="wish"][data-id="${id}"]`).forEach(b => b.setAttribute('aria-pressed', on)); toast(on ? 'Saved to your wishlist.' : 'Taken off your wishlist.');
+    if (ROUTE.page === 'wishlist') render(true);
+  },
+  menu() { const d = $('#menu'); d.innerHTML = `<header><img src="img/logo.png" alt="Heavenly GraphX" width="96" height="64"><button class="ico" data-act="close" aria-label="Close menu">${icon('close')}</button></header><nav aria-label="Menu">${NAV.map(([h, t]) => `<a href="#/${h}" data-act="close">${t}</a>`).join('')}<hr>${S.categories.filter(c => inCat(c.id).length).map(c => `<a class="sub" href="#/shop/${c.id}" data-act="close">${esc(c.name)}</a>`).join('')}<hr><a class="sub" href="#/account" data-act="close">Your account</a><a class="sub" href="#/faq" data-act="close">Questions and answers</a></nav>`; d.showModal(); }
+});
+FORM.code = f => {
+  const c = f.code.value.trim().toUpperCase(), hit = S.codes.find(x => x.code === c);
+  if (!hit) { f.code.setAttribute('aria-invalid', 'true'); return toast(`We don’t have a code called ${c}. Check the spelling and try again.`); }
+  S.code = c; cartChanged(); toast(hit.type === 'gift' ? `Gift card added. It covers up to ${money(hit.value)}.` : 'Your discount is on.');
+};
 
-/* ---------- shared pieces ---------- */
-const NAV = [['#/', 'Home'], ['#/shop', 'Shop'], ['#/wax-melt-bar', 'Wax Melt Bar'], ['#/shop/laser-files', 'Digital Downloads'], ['#/vlog', 'Vlog'], ['#/about', 'About Me'], ['#/contact', 'Contact']];
-const activeNav = h => { const r = location.hash || '#/'; return h === '#/' ? r === '#/' : h === '#/shop' ? /^#\/(shop(?!\/laser-files)|product)/.test(r) : r.startsWith(h); };
-let searching = false;
+/* ---------- header, footer, search ---------- */
+const NAV = [['', 'Home'], ['shop', 'Shop'], ['graphx-it', 'GraphX It'], ['wax-melt-bar', 'Wax Melt Bar'], ['shop/laser-files', 'Digital Downloads'], ['blog', 'Blog'], ['about', 'About Me'], ['contact', 'Contact']];
 function header() {
-  const n = cartCount();
-  $('#header').innerHTML = `<div class="wrap"><div class="head-in"><button class="icon menu-btn" data-act="menu" aria-label="Open menu">${icon('menu')}</button><a class="brand" href="#/"><img src="img/logo.png" width="118" height="78" alt="Heavenly GraphX home"></a>
-  <nav class="nav" aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}" ${activeNav(h) ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-  <div class="tools"><button class="icon hide-s" data-act="search" aria-label="Search" aria-expanded="${searching}">${icon('search')}</button><a class="icon hide-s" href="#/account" aria-label="Account">${icon('user')}</a><a class="icon hide-s" href="#/wishlist" aria-label="Wishlist, ${S.wish.length} saved">${icon('heart')}${S.wish.length ? `<span class="count">${S.wish.length}</span>` : ''}</a><button class="icon" data-act="cart" aria-label="Cart, ${n} items">${icon('bag')}${n ? `<span class="count">${n}</span>` : ''}</button></div></div>
-  ${searching ? `<div class="search-row"><form data-form="search" role="search"><label class="vh" for="q">Search the shop</label><input id="q" name="q" type="search" placeholder="Search clips, earrings, signs"><button class="btn btn-small">Search</button></form></div>` : ''}</div>`;
+  const here = location.hash.replace(/^#\/?/, ''), n = count(), top = h => h === '' ? here === '' : h === 'shop' ? /^(shop|product)/.test(here) && here !== 'shop/laser-files' : here.startsWith(h);
+  $('#header').innerHTML = `<div class="head wrap"><button class="ico only-small" data-act="menu" aria-label="Open menu">${icon('menu')}</button>
+    <a class="logo" href="#/"><img src="img/logo.png" alt="Heavenly GraphX, home" width="90" height="60"></a>
+    <nav class="nav" aria-label="Main">${NAV.map(([h, t]) => `<a href="#/${h}" ${h === 'graphx-it' ? 'class="nav-pill"' : ''} ${top(h) ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    <div class="icons"><button class="ico" data-act="search" aria-label="Search">${icon('search')}</button><a class="ico not-tiny" href="#/account" aria-label="Your account">${icon('user')}</a><a class="ico" href="#/wishlist" aria-label="Wishlist, ${plural(S.wish.length, 'item')}">${icon('heart')}${S.wish.length ? `<b>${S.wish.length}</b>` : ''}</a><button class="ico" data-act="cart" aria-label="Cart, ${plural(n, 'item')}">${icon('bag')}${n ? `<b>${n}</b>` : ''}</button></div></div>`;
 }
 function footer() {
-  $('#footer').className = 'site-foot scallop';
-  $('#footer').innerHTML = `<div class="wrap foot-in"><div><img src="img/logo.png" width="170" height="113" alt="Heavenly GraphX" loading="lazy"><p>Handmade in Macclenny, Florida.</p></div>
-  <div><h3>Shop</h3><ul>${S.categories.slice(0, 6).map(c => `<li><a href="#/shop/${c.id}">${esc(c.name)}</a></li>`).join('')}<li><a href="#/product/gift-card">Gift cards</a></li></ul></div>
-  <div><h3>More</h3><ul><li><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Facebook</a></li><li><a href="https://heavenlygraphxrents.rentalsetup.com/" target="_blank" rel="noopener">Party rentals</a></li><li><a href="#/contact">Contact</a></li><li><a href="#/owner">Owner dashboard</a></li></ul></div></div>`;
+  $('#footer').innerHTML = `<div class="wrap foot"><div class="foot-news"><h2>New clips, straight to your inbox</h2><p>One email when something new comes off the laser. Take 10% off your first order with WELCOME10.</p><form class="inline" data-form="news"><label class="sr" for="news">Email address</label><input id="news" type="email" placeholder="Email address" required><button class="btn">Sign up</button></form></div>
+    <nav aria-label="Shop"><h3>Shop</h3>${S.categories.slice(0, 7).map(c => `<a href="#/shop/${c.id}">${esc(c.name)}</a>`).join('')}</nav>
+    <nav aria-label="Make your own"><h3>Make your own</h3><a href="#/graphx-it">GraphX It</a><a href="#/wax-melt-bar">Wax Melt Bar</a><a href="#/product/wildflower-kit">Wildflower paint kit</a><a href="#/product/gift-card">Gift cards</a></nav>
+    <nav aria-label="Help"><h3>Help</h3><a href="#/faq">Questions and answers</a><a href="#/shipping">Shipping and pickup</a><a href="#/returns">Returns</a><a href="#/care">Care</a><a href="#/contact">Contact</a></nav>
+    <nav aria-label="More"><h3>More</h3><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Facebook</a><a href="https://heavenlygraphxrents.rentalsetup.com" target="_blank" rel="noopener">Party rentals</a><a href="#/blog">Blog</a><a href="#/privacy">Privacy</a><a href="#/owner">Owner dashboard</a></nav></div>
+    <p class="wrap foot-end">© ${new Date().getFullYear()} Heavenly GraphX. Made by hand in Macclenny, Florida.</p>`;
 }
-const card = p => `<li class="card"><div class="pic">${pic(p)}</div>${soldOut(p) ? '<span class="flag">Sold out</span>' : p.sample ? '<span class="flag">Sample item</span>' : ''}
-  <button class="icon heart" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${icon('heart')}</button>
-  <h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3><p class="price">${p.gift ? 'From ' : ''}${money(p.price)}</p></li>`;
+FORM.news = f => { f.reset(); toast('This is a preview, so nothing was sent. On the real site this joins the email list.'); };
+ACT.search = () => {
+  const d = $('#search'); d.innerHTML = `<form data-form="search" role="search"><label class="sr" for="q">Search the shop</label>${icon('search')}<input id="q" type="search" data-in="search" placeholder="Try leopard, earrings or Easter" autocomplete="off"><button type="button" class="ico" data-act="close" aria-label="Close search">${icon('close')}</button></form><div id="hits" aria-live="polite"></div>`;
+  d.showModal(); hits('');
+};
+const words = p => `${p.name} ${p.desc || ''} ${p.alt || ''} ${cat(p.cat)?.name || ''}`.toLowerCase();
+const find = q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean).map(x => x.length > 3 ? x.replace(/s$/, '') : x); return shown().filter(p => w.every(x => words(p).includes(x))).sort((a, b) => w.some(x => b.name.toLowerCase().includes(x)) - w.some(x => a.name.toLowerCase().includes(x))); };
+function hits(q) {
+  const list = q ? find(q) : [], posts = q ? S.posts.filter(p => (p.title + p.body).toLowerCase().includes(q.toLowerCase())).slice(0, 2) : [];
+  $('#hits').innerHTML = !q ? `<p class="small">Popular</p><div class="chips">${['Mama', 'Leopard', 'Earrings', 'Sunflower', 'Easter', 'Noodle board'].map(t => `<button class="chip" data-act="hint">${t}</button>`).join('')}</div>`
+    : `${list.length ? `<ul class="hits">${list.slice(0, 6).map(p => `<li><a href="#/product/${p.id}" data-act="close"><img src="${esc(p.img)}" alt="" width="64" height="64"><span>${esc(p.name)}</span><b>${money(price(p))}</b></a></li>`).join('')}</ul>${list.length > 6 ? `<a class="more" href="#/search/${encodeURIComponent(q)}" data-act="close">See all ${list.length}</a>` : ''}` : `<p>Nothing in the shop matches “${esc(q)}”.</p>`}
+      ${q.length <= GX.max ? `<a class="hit-gx" href="${gxLink({ ...GX.start, name: q })}" data-act="close"><b>GraphX it</b><span>Put “${esc(q)}” on a hair clip</span></a>` : ''}${posts.map(p => `<a class="more" href="#/blog/${p.id}" data-act="close">From the blog: ${esc(p.title)}</a>`).join('')}`;
+}
+ACT.hint = el => { $('#q').value = el.textContent; hits(el.textContent); $('#q').focus(); };
+INPUT.search = el => hits(el.value.trim());
+FORM.search = f => { const q = $('#q', f).value.trim(); $('#search').close(); if (q) go('search/' + encodeURIComponent(q)); };
+
+/* ---------- shared pieces ---------- */
+const FLAT = p => (p.more || []).find(x => x.includes('/flat-'));
+const card = p => `<li class="card ${soldOut(p) ? 'out' : ''}"><a class="card-pic" href="#/product/${p.id}">${img(p.img, p.alt || p.name)}${FLAT(p) ? `<img class="alt" src="${esc(FLAT(p))}" alt="" loading="lazy" width="852" height="852">` : ''}${soldOut(p) ? '<span class="flag">Sold out</span>' : p.sample ? '<span class="flag">Sample item</span>' : price(p) < p.price ? '<span class="flag">On sale</span>' : ''}</a>
+  <button class="ico wish" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${icon('heart')}</button>
+  <div class="card-text"><h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>${priceTag(p)}</div>
+  ${soldOut(p) ? '' : `<button class="btn btn-line btn-small" data-act="add" data-id="${p.id}" aria-label="${p.personal || p.gift ? 'Choose options for' : 'Add'} ${esc(p.name)}${p.personal || p.gift ? '' : ' to cart'}">${p.personal || p.gift ? 'Choose options' : 'Add to cart'}</button>`}</li>`;
 const grid = list => `<ul class="grid">${list.map(card).join('')}</ul>`;
+const crumbs = (...c) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${[['', 'Home'], ...c].map(([h, t], i, a) => `<li>${i === a.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="#/${h}">${esc(t)}</a>`}</li>`).join('')}</ol></nav>`;
 
-/* ---------- wax bar ---------- */
-let wax = Array(6).fill(null);
-function waxBlock() {
-  const full = wax.every(Boolean);
-  return `<div class="wax"><div class="clam" role="group" aria-label="Your clamshell">${wax.map((s, i) => `<button class="cell ${s ? 'full' : ''}" data-act="wax-clear" data-i="${i}" ${s ? `style="background:${s.color}" aria-label="Remove ${s.name}"` : `disabled aria-label="Empty cube ${i + 1}"`}>${s ? s.name : ''}</button>`).join('')}</div>
-  <div class="stack"><fieldset><legend class="legend">Pick a scent for each cube</legend><div class="swatches">${S.scents.map((s, i) => `<button class="swatch" style="border:0;background:none;padding:0" data-act="wax-add" data-i="${i}" ${full ? 'disabled' : ''}><span><i style="background:${s.color}"></i>${s.name}</span></button>`).join('')}</div></fieldset>
-  <p aria-live="polite">${full ? 'Your clamshell is full. Tap a cube to swap it.' : `${wax.filter(Boolean).length} of 6 cubes filled. Repeat a scent as often as you like.`}</p>
-  <div class="actions"><button class="btn" data-act="wax-cart" ${full ? '' : 'disabled'}>Add to cart, ${money(S.settings.waxBar)}</button><button class="btn btn-line" data-act="wax-reset">Start over</button></div><p class="hint">Scents and price are placeholders until the real list is ready.</p></div></div>`;
+/* ---------- home ---------- */
+const SHOW = [['leopard-clip', 'leopard', '#F2C3BB'], ['sage-clip', 'sage', '#ACBEB2'], ['wildflower-clip', 'wildflower', '#E6DCE8'], ['sunflower-clip', 'sunflower', '#D9D2CA'], ['twins-clip', 'twins', '#C7A2A0'], ['praying-clip', 'praying', '#99A8AD']];
+PAGES[''] = () => {
+  const T = S.settings, d = DESIGN(), five = ['Mama', 'Gigi', 'Nana', 'Yaya', 'Mimi'], show = SHOW.filter(([id]) => prod(id) && !prod(id).hidden);
+  return `<section class="hero"><div class="wrap hero-in"><div class="hero-text"><h1>${esc(T.headline)}</h1><p>${esc(T.intro)}</p>
+      <form class="hero-form" data-form="hero"><label for="hero-name">Whose name goes on it?</label><div><input id="hero-name" data-in="hero" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false"><button class="btn">GraphX it</button></div></form>
+      <div class="swatches" role="group" aria-label="Pattern">${['leopard', 'cow', 'eucalyptus', 'wildflower', 'sunflower', 'gingham'].filter(k => on('fronts', k)).map(k => `<button type="button" class="sw" data-act="hero-front" data-v="${k}" aria-pressed="${d.front === k}" aria-label="${GX.fronts[k][0]}"><img src="img/fronts/${k}.webp" alt="" width="44" height="44"></button>`).join('')}</div>
+      <a class="hero-link" href="#/shop/hair-clips">Or shop the ready-made clips</a></div>
+    <div class="hero-stage"><img class="poster" src="img/hero-clip.webp" alt="A clear claw clip with a leopard front and the name Yaya in pink" width="1200" height="1000" fetchpriority="high"><div id="hero-stage" class="stage"></div></div></div></section>
+
+  <section class="wrap sec"><div class="sec-head"><h2>Already made, ready to wear</h2><a class="more" href="#/shop/hair-clips">All ${inCat('hair-clips').length} hair clips</a></div>
+    <ul class="tray">${show.map(([id, f, c]) => { const p = prod(id); return `<li style="--c:${c}"><a href="#/product/${id}"><img src="img/cut-${f}.webp" alt="${esc(p.alt || p.name)}" width="900" height="520" loading="lazy"><span>${esc(p.name)}</span>${priceTag(p)}</a></li>`; }).join('')}</ul></section>
+
+  <section class="names"><div class="wrap names-in"><div class="names-pic">${img('img/names.webp', 'Five cowhide print claw clips that say Mama, Gigi, Nana, Yaya and Mimi')}</div><div><h2>Every grandma has her own name. Hers should be on a clip.</h2><p>Pick the one your family uses, or type the one the grandkids made up.</p><div class="name-list">${five.map(n => `<a href="${gxLink({ ...GX.ideas[2].d, name: n.toUpperCase(), claw: 'black' })}">${n}</a>`).join('')}<a href="#/graphx-it">Something else</a></div></div></div></section>
+
+  <section class="wrap sec ears"><div class="ears-text"><h2>Earrings, five dollars a pair</h2><p>Laser cut, painted by hand, and light enough to forget you have them on.</p><a class="btn" href="#/shop/earrings">Shop earrings</a></div>
+    ${[['ribbon-earrings', 'ear-ribbon'], ['bow-earrings', 'ear-bow'], ['state-earrings', 'ear-florida'], ['cross-earrings', 'ear-cross']].filter(([id]) => prod(id)).map(([id, f], i) => `<a class="ears-${i}" href="#/product/${id}">${img(`img/${f}.webp`, prod(id).alt)}</a>`).join('')}</section>
+
+  <section class="band"><div class="wrap band-in"><div><h2>Pour your own wax melts</h2><p>Six little cubes, eight scents. Pour one, swirl in another, drop rose petals on top, then name the whole box.</p><a class="btn" href="#/wax-melt-bar">Open the Wax Melt Bar</a></div><a class="band-pic" href="#/wax-melt-bar" tabindex="-1" aria-hidden="true">${img('img/wax-band.webp', '', 1200, 900)}</a></div></section>
+
+  <section class="wrap sec kit"><div class="kit-a">${img('img/kit-box.webp', 'Gift box with plain wood flowers, six paints and a glass bottle')}</div><div class="kit-b">${img('img/kit-vase.webp', 'The painted wood wildflowers standing in a glass bottle')}</div><div class="kit-text"><h2>Comes in a box. Ends up in a vase.</h2><p>The wildflower kit has the wood flowers, the paint, the bottle and a color mixing chart. All it needs is an evening and somebody to paint with.</p><p class="kit-price">${prod('wildflower-kit') ? money(price(prod('wildflower-kit'))) : ''}</p><a class="btn" href="#/product/wildflower-kit">See the kit</a></div></section>
+
+  <section class="wrap sec"><div class="sec-head"><h2>Find something for somebody</h2><a class="more" href="#/shop">Shop everything</a></div><ul class="cats">${S.categories.filter(c => inCat(c.id).length).map(c => `<li><a href="#/shop/${c.id}">${img(c.img || inCat(c.id)[0].img, '')}<span>${esc(c.name)}</span></a></li>`).join('')}</ul></section>
+
+  <section class="wrap sec last"><div class="sec-head"><h2>From the workbench</h2><a class="more" href="#/blog">Read the blog</a></div><ul class="posts">${S.posts.slice(0, 3).map(postCard).join('')}</ul></section>`;
+};
+
+/* ---------- shop ---------- */
+let sort = 'featured', filter = new Set();
+const FILTERS = { personal: ['Can be personalized', p => p.personal], under: ['$10 and under', p => price(p) <= 10], stock: ['In stock', p => !soldOut(p)] };
+function listing(list) {
+  const f = list.filter(p => [...filter].every(k => FILTERS[k][1](p))), by = { featured: (a, b) => (b.featured || 0) - (a.featured || 0), low: (a, b) => price(a) - price(b), high: (a, b) => price(b) - price(a), name: (a, b) => a.name.localeCompare(b.name) }[sort];
+  return `<div class="tools"><div class="chips" role="group" aria-label="Filters">${Object.entries(FILTERS).map(([k, [t]]) => `<button class="chip" data-act="filter" data-v="${k}" aria-pressed="${filter.has(k)}">${t}</button>`).join('')}</div><p class="small" role="status">${plural(f.length, 'item')}</p><label class="sort">Sort by <select data-in="sort">${[['featured', 'Favorites first'], ['low', 'Price, low to high'], ['high', 'Price, high to low'], ['name', 'Name']].map(([v, t]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>` + (f.length ? grid([...f].sort(by)) : `<div class="empty"><p>Nothing fits all of those filters.</p><button class="btn btn-line" data-act="clear">Clear the filters</button></div>`);
 }
-
-/* ---------- pages ---------- */
-const PAGES = {
-  '': () => {
-    const clips = inCat('hair-clips').slice(0, 4), ear = shown().find(p => p.id === 'state-earrings'), rest = shown().filter(p => p.featured && !['hair-clips', 'earrings'].includes(p.cat)).concat(inCat('other')).filter((p, i, a) => a.indexOf(p) === i && !p.gift).slice(0, 4);
-    return `<section class="wrap hero"><div><h1>${esc(S.settings.headline)}</h1><p>${esc(S.settings.intro)}</p><div class="actions"><a class="btn" href="#/shop/hair-clips">Shop hair clips</a><a class="btn btn-line" href="#/shop/earrings">Shop earrings</a></div></div>
-    <div class="hero-art">${arch('<image href="img/hero.jpg" x="8" y="36" width="464" height="598" preserveAspectRatio="xMidYMid slice"/>')}${prod('bow-clip') && !prod('bow-clip').hidden ? `<a class="hero-tag" href="#/product/bow-clip">${esc(prod('bow-clip').name)}<span>${money(prod('bow-clip').price)}</span></a>` : ''}</div></section>
-    <section class="wrap" style="padding-bottom:clamp(3rem,6vw,5rem)"><div class="head-row"><h2>Made by Yaya hair clips</h2><a href="#/shop/hair-clips">See all ${inCat('hair-clips').length} clips</a></div>${grid(clips)}</section>
-    <section class="section scallop band-blush"><div class="wrap"><div class="head-row"><div><h2>Put a name on it</h2><p>Mama, Nanny, Coach, your best friend. Type a name and see it on a clip.</p></div></div>${makerBlock()}</div></section>
-    ${ear ? `<section class="section"><div class="wrap feature"><div class="pic">${pic(ear)}</div><div><h2>${esc(ear.name)}</h2><p>${esc(ear.desc)}</p><p class="price">${money(ear.price)}</p><div class="actions"><a class="btn" href="#/product/${ear.id}">Choose your state</a><a class="btn btn-line" href="#/shop/earrings">See all earrings</a></div></div></div></section>` : ''}
-    <section class="wrap" style="padding-bottom:clamp(3rem,6vw,5rem)"><div class="head-row"><h2>For the porch, the stove and the Easter basket</h2><a href="#/shop">See the whole shop</a></div>${grid(rest)}</section>
-    <section class="section scallop band-sage"><div class="wrap feature"><div><h2>Build a clamshell at the Wax Melt Bar</h2><p>Six cubes, any mix of scents. Keep it simple with one favorite or fill every cube with something different.</p><a class="btn" href="#/wax-melt-bar">Start mixing</a></div><div class="clam" aria-hidden="true">${[0, 4, 5, 6, 7, 2].map(i => `<div class="cell full" style="background:${S.scents[i].color}">${S.scents[i].name}</div>`).join('')}</div></div></section>
-    <section class="section"><div class="wrap"><div class="head-row"><h2>Everything in the shop</h2></div><ul class="cats">${S.categories.map(c => `<li><a href="#/shop/${c.id}"><strong>${esc(c.name)}</strong><span>${esc(c.blurb)}</span><span class="n">${inCat(c.id).length}</span></a></li>`).join('')}</ul></div></section>`;
-  },
-  shop: (id, qs) => {
-    const c = cat(id), q = (qs.get('q') || '').trim().toLowerCase(), sort = qs.get('sort') || 'featured';
-    let list = c ? inCat(c.id) : shown();
-    if (q) list = list.filter(p => [p.name, p.desc, p.alt, cat(p.cat)?.name].join(' ').toLowerCase().includes(q));
-    if (sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
-    if (sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
-    if (sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-    return `<div class="wrap"><div class="page-head"><h1>${q ? `Results for “${esc(q)}”` : c ? esc(c.name) : 'Shop'}</h1><p>${c ? esc(c.blurb) : q ? '' : 'Hair clips and earrings first, then everything else that comes off the workbench.'}</p></div>
-    <ul class="chips"><li><a href="#/shop" ${!c && !q ? 'aria-current="page"' : ''}>All</a></li>${S.categories.map(x => `<li><a href="#/shop/${x.id}" ${x === c ? 'aria-current="page"' : ''}>${esc(x.name)}</a></li>`).join('')}</ul>
-    <div class="shop-bar"><span>${list.length} ${list.length === 1 ? 'item' : 'items'}</span><label>Sort by <select data-act-change="sort"><option value="featured">Featured</option>${[['low', 'Price, low to high'], ['high', 'Price, high to low'], ['name', 'Name']].map(([v, t]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-    ${list.length ? grid(list) : `<div class="empty"><p>${q ? 'Nothing matches that search. Try a shorter word, like “clip” or “sign”.' : 'Nothing here yet. Add a product to this category on the owner dashboard.'}</p><a class="btn" href="#/shop">See everything</a></div>`}
-    ${c?.id === 'hair-clips' ? `<section class="section"><div class="head-row"><h2>Or make your own</h2></div>${makerBlock()}</section>` : ''}${c?.id === 'wax-melts' ? '<p style="margin-top:2.5rem"><a class="btn" href="#/wax-melt-bar">Mix your own at the Wax Melt Bar</a></p>' : ''}</div>`;
-  },
-  product: id => {
-    const p = prod(id); if (!p || p.hidden) return PAGES.missing();
-    const out = soldOut(p), more = inCat(p.cat).filter(x => x !== p).slice(0, 4);
-    return `<div class="wrap"><div class="pdp"><div class="pic">${pic(p)}</div><div class="pdp-info"><p class="crumbs"><a href="#/shop/${p.cat}">${esc(cat(p.cat)?.name || 'Shop')}</a></p><h1>${esc(p.name)}</h1><p class="price">${p.gift ? 'Choose an amount' : money(p.price)}${p.priceTBD ? ' <small>placeholder price</small>' : ''}</p>
-    <p>${esc(p.desc || 'A sample listing that shows how this category will look. The real photo and description go here.')}</p>
-    <form class="stack" data-form="buy" data-id="${p.id}">${p.gift ? `<fieldset><legend class="legend">Amount</legend><div class="swatches">${[10, 25, 50, 100].map(a => `<label class="swatch"><input type="radio" name="amount" value="${a}" ${a === 25 ? 'checked' : ''}><span style="padding-left:.9rem">$${a}</span></label>`).join('')}</div></fieldset>` : ''}
-    ${p.personal ? `<label class="field"><span>${esc(p.personalLabel || 'Name to put on it')} (optional)</span><input name="note" maxlength="40" autocomplete="off"></label>` : ''}
-    <div class="buy"><label class="field"><span>Quantity</span><input name="qty" type="number" min="1" max="${p.digital ? 20 : Math.max(1, num(p.stock))}" value="1" inputmode="numeric"></label><button class="btn" ${out ? 'disabled' : ''}>${out ? 'Sold out' : 'Add to cart'}</button><button type="button" class="btn btn-line" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}">${S.wish.includes(p.id) ? 'Saved' : 'Save'}</button></div></form>
-    <div class="facts">${p.digital ? `<p>${p.gift ? 'Arrives by email.' : 'Comes as SVG, DXF and PNG files, ready to download after checkout.'}</p>` : `<p>${out ? 'More on the way.' : num(p.stock) < 4 ? `Only ${num(p.stock)} left.` : 'In stock.'}</p><p>Ships for ${money(S.settings.shipping)}, free over ${money(S.settings.freeOver)}, or pick up in Macclenny.</p>`}</div></div></div>
-    ${more.length ? `<section><div class="head-row"><h2>More ${esc(cat(p.cat)?.name.toLowerCase())}</h2></div>${grid(more)}</section>` : ''}</div>`;
-  },
-  'wax-melt-bar': () => `<div class="wrap"><div class="page-head"><h1>Wax Melt Bar</h1><p>Fill six cubes with any scents you like. We pour it, let it set and send it your way.</p></div></div><section class="section scallop band-sage" style="margin-top:2rem"><div class="wrap" id="wax">${waxBlock()}</div></section>`,
-  vlog: () => `<div class="wrap"><div class="page-head"><h1>Vlog</h1><p>Short videos from the workbench and the market table. These open on Facebook for now.</p></div><ul class="reels">${S.reels.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener"><span class="pic"><img src="${r.img}" alt="" loading="lazy"></span><strong>${r.title}</strong></a></li>`).join('')}</ul></div>`,
-  about: () => `<div class="wrap feature" style="padding-top:clamp(2rem,5vw,4rem)"><div class="about-art">${arch('<image href="img/wildflower-large.jpg" x="8" y="36" width="464" height="598" preserveAspectRatio="xMidYMid slice"/>', '#ACBEB2')}</div><div><h1>About Me</h1><p style="font-size:1.12rem">${esc(S.settings.about)}</p><p class="note">This page is waiting on a photo and a few words in your own voice. The text can be changed on the <a href="#/owner">owner dashboard</a>.</p><div class="actions"><a class="btn" href="#/shop">Visit the shop</a><a class="btn btn-line" href="#/contact">Say hello</a></div></div></div>`,
-  contact: () => `<div class="wrap"><div class="page-head"><h1>Contact</h1><p>Ask about a custom order, a market date or something you saw on Facebook.</p></div><div class="two"><form class="stack" data-form="contact"><label class="field"><span>Your name</span><input name="name" autocomplete="name" required></label><label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label><label class="field"><span>What is it about?</span><select name="topic"><option>A custom order</option><option>An order I placed</option><option>Local pickup</option><option>Something else</option></select></label><label class="field"><span>Message</span><textarea name="msg" required></textarea></label><div><button class="btn">Send message</button></div></form>
-    <div class="panel stack"><h2 style="font-size:1.5rem">Other ways to reach us</h2><p>Email<br><a href="mailto:heavenlygraphx@gmail.com">heavenlygraphx@gmail.com</a></p><p>Facebook<br><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Heavenly GraphX</a></p><p>Local pickup<br>Macclenny, Florida, by arrangement</p></div></div></div>`,
-  wishlist: () => { const l = S.wish.map(prod).filter(p => p && !p.hidden); return `<div class="wrap"><div class="page-head"><h1>Wishlist</h1></div>${l.length ? grid(l) : '<div class="empty"><p>Tap the heart on anything you like and it will wait for you here.</p><a class="btn" href="#/shop">Browse the shop</a></div>'}</div>`; },
-  account: () => S.account ? `<div class="wrap"><div class="page-head"><h1>Hello, ${esc(S.account.name)}</h1><p>Your orders and saved items live here.</p></div><h2 style="font-size:1.5rem;margin-bottom:.8rem">Orders</h2>${ordersTable(S.orders)}<p style="margin:1.5rem 0"><a href="#/wishlist">Wishlist (${S.wish.length})</a></p><button class="btn btn-line" data-act="sign-out">Sign out</button></div>`
-    : `<div class="wrap"><div class="page-head"><h1>Account</h1><p>The real shop will have secure sign in. For the preview, a first name is enough, and it stays in this browser.</p></div><form class="stack" data-form="account" style="max-width:420px"><label class="field"><span>First name</span><input name="name" autocomplete="given-name" required maxlength="30"></label><div><button class="btn">Open my account</button></div></form></div>`,
-  checkout: () => {
-    if (!S.cart.length) return `<div class="wrap"><div class="page-head"><h1>Checkout</h1></div><div class="empty"><p>Your cart is empty.</p><a class="btn" href="#/shop">Go to the shop</a></div></div>`;
-    const phys = totals().physical;
-    return `<div class="wrap"><div class="page-head"><h1>Checkout</h1></div><div class="two"><form class="stack" data-form="order" id="order"><p class="note">This is a practice checkout. No payment is taken and nothing leaves this browser.</p><label class="field"><span>First name (optional)</span><input name="name" autocomplete="off" maxlength="30"></label>
-    ${phys ? `<fieldset><legend class="legend" style="margin-bottom:.5rem">How should it get to you?</legend><label class="radio"><input type="radio" name="how" value="ship" checked>Ship it<b id="ship-cost"></b></label><label class="radio"><input type="radio" name="how" value="pickup">Local pickup in Macclenny<b>Free</b></label></fieldset>` : '<p>Digital items are sent by email, so there is no shipping.</p>'}
-    <div class="field"><label for="code"><span class="legend">Discount code or gift card</span></label><div class="code"><input id="code" name="code" autocomplete="off" autocapitalize="characters"><button type="button" class="btn btn-line" data-act="apply">Apply</button></div><p class="hint" id="code-msg" role="status">Try WELCOME10 or GIFT25.</p></div>
-    <div><button class="btn">Place practice order</button></div></form><aside class="panel" id="summary"></aside></div></div>`;
-  },
-  thanks: id => { const o = S.orders.find(x => x.id === id); return o ? `<div class="wrap"><div class="page-head"><h1>Thank you${o.name ? ', ' + esc(o.name) : ''}!</h1><p>Practice order ${o.id} is in, for ${money(o.total)}. ${o.how === 'pickup' ? 'In the real shop, we would message you to set a pickup time.' : o.how === 'digital' ? 'In the real shop, your files would be on their way to your email.' : 'In the real shop, you would get an email when it ships.'}</p></div><div class="actions"><a class="btn" href="#/shop">Keep shopping</a><a class="btn btn-line" href="#/owner/orders">See it on the owner dashboard</a></div></div>` : PAGES.missing(); },
-  owner: (tab = 'products') => {
-    const tabs = [['products', 'Products'], ['orders', 'Orders'], ['discounts', 'Discounts'], ['words', 'Words and shipping'], ['categories', 'Categories']];
-    if (!tabs.some(t => t[0] === tab)) tab = 'products';
-    return `<div class="wrap"><div class="page-head"><h1>Owner dashboard</h1><p>A working model of the page that runs the shop. Change something, then look at the shop to see it. Changes save by themselves and stay in this browser.</p></div>
-    <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-act="tab" data-tab="${k}">${t}</button>`).join('')}</div><div role="tabpanel">${OWNER[tab]()}</div><p style="margin-top:2.5rem"><button class="text-btn" data-act="reset">Put everything back to how it started</button></p></div>`;
-  },
-  missing: () => `<div class="wrap"><div class="page-head"><h1>That page is not here</h1><p>It may have been moved or hidden.</p></div><a class="btn" href="#/shop">Go to the shop</a></div>`
+ACT.filter = el => { const v = el.dataset.v; filter.has(v) ? filter.delete(v) : filter.add(v); render(true); $(`[data-act="filter"][data-v="${v}"]`)?.focus(); };
+ACT.clear = () => { filter.clear(); render(true); };
+INPUT.sort = el => { sort = el.value; render(true); $('[data-in="sort"]').focus(); };
+PAGES.shop = id => {
+  const c = id && cat(id); if (id && !c) return PAGES.missing();
+  const tabs = `<nav class="shop-cats" aria-label="Categories"><a href="#/shop" ${id ? '' : 'aria-current="page"'}>Everything</a>${S.categories.filter(k => inCat(k.id).length || k.id === id).map(k => `<a href="#/shop/${k.id}" ${k.id === id ? 'aria-current="page"' : ''}>${esc(k.name)}</a>`).join('')}</nav>`;
+  const promo = id === 'hair-clips' ? `<a class="promo" href="#/graphx-it"><img src="img/idea-nana.webp" alt="" width="560" height="420"><span><b>Don’t see the name you need?</b>GraphX it. Type a name and design the clip yourself, from ${money(S.settings.customClip)}.</span></a>` : id === 'wax-melts' ? `<a class="promo" href="#/wax-melt-bar"><img src="img/wax-band.webp" alt="" width="560" height="420"><span><b>Rather mix your own?</b>Pour six cubes at the Wax Melt Bar, ${money(S.settings.waxBar)} a box.</span></a>` : id === 'laser-files' ? `<ol class="steps3"><li><b>Buy the file</b>Pay once and it is yours.</li><li><b>Download it</b>The link comes by email in seconds.</li><li><b>Cut and paint</b>Works with the software most laser owners use.</li></ol>` : '';
+  return `<div class="wrap page">${crumbs(...(c ? [['shop', 'Shop'], ['', c.name]] : [['', 'Shop']]))}<header class="page-head"><h1>${esc(c ? c.name : 'Shop everything')}</h1><p>${esc(c ? c.blurb : 'Hair clips, earrings, signs and gifts, made one at a time.')}</p></header>${tabs}${promo}${listing(id ? inCat(id) : shown())}</div>`;
 };
-const ordersTable = l => l.length ? `<div class="scroll"><table><thead><tr><th>Order</th><th>Items</th><th>Delivery</th><th>Total</th><th>Status</th></tr></thead><tbody>${l.map(o => `<tr><td>${o.id}</td><td>${esc(o.items)}</td><td>${{ ship: 'Ship', pickup: 'Pickup', digital: 'Email' }[o.how]}</td><td>${money(o.total)}</td><td>${o.done ? 'Complete' : 'New'}</td></tr>`).join('')}</tbody></table></div>` : '<p>No orders yet. Place a practice order to see one here.</p>';
-const catOptions = sel => S.categories.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-const OWNER = {
-  products: () => `<form class="add" data-form="add-product"><label class="field"><span>New product</span><input name="name" required maxlength="60" placeholder="Name"></label><label class="field"><span>Category</span><select name="cat">${catOptions()}</select></label><label class="field"><span>Price</span><input name="price" type="number" min="0" step="0.01" required></label><button class="btn">Add product</button></form>
-    <div class="owner-list">${S.products.map(p => `<div class="owner-row" data-id="${p.id}"><label class="thumb">${pic(p, true)}<b>Photo</b><input type="file" accept="image/*" data-edit="photo" aria-label="Change photo of ${esc(p.name)}"></label><label class="field name"><span>Name</span><input data-edit="name" value="${esc(p.name)}" maxlength="60"></label><label class="field"><span>Price</span><input data-edit="price" type="number" min="0" step="0.01" value="${num(p.price)}"></label>${p.digital ? '<div class="field"><span>In stock</span><span class="check">No limit</span></div>' : `<label class="field"><span>In stock</span><input data-edit="stock" type="number" min="0" step="1" value="${num(p.stock)}"></label>`}<label class="check"><input type="checkbox" data-edit="show" ${p.hidden ? '' : 'checked'}>In shop</label><button class="text-btn" data-act="delete" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button></div>`).join('')}</div>`,
-  orders: () => S.orders.length ? `<div class="owner-list">${S.orders.map(o => `<div class="panel"><strong>${o.id}${o.name ? ', ' + esc(o.name) : ''}</strong><p>${esc(o.items)}</p><p>${{ ship: 'Ship', pickup: 'Local pickup', digital: 'Email' }[o.how]}, ${money(o.total)}</p><label class="check"><input type="checkbox" data-edit="done" data-id="${o.id}" ${o.done ? 'checked' : ''}>Complete</label></div>`).join('')}</div>` : '<p>No orders yet. Add something to the cart and place a practice order.</p>',
-  discounts: () => `<form class="add" data-form="add-code"><label class="field"><span>Code</span><input name="code" required maxlength="20" pattern="[A-Za-z0-9]+" title="Letters and numbers only"></label><label class="field"><span>Type</span><select name="type"><option value="percent">Percent off</option><option value="gift">Gift card, dollars</option></select></label><label class="field"><span>Amount</span><input name="value" type="number" min="1" required></label><button class="btn">Add code</button></form><table><thead><tr><th>Code</th><th>What it does</th><th><span class="vh">Remove</span></th></tr></thead><tbody>${S.codes.map(c => `<tr><td><strong>${esc(c.code)}</strong></td><td>${c.type === 'percent' ? num(c.value) + '% off' : money(c.value) + ' gift card'}</td><td><button class="text-btn" data-act="del-code" data-code="${esc(c.code)}">Remove</button></td></tr>`).join('')}</tbody></table>`,
-  words: () => `<div class="stack" style="max-width:700px"><label class="field"><span>Home page headline</span><input data-set="headline" value="${esc(S.settings.headline)}" maxlength="90"></label><label class="field"><span>Home page introduction</span><textarea data-set="intro">${esc(S.settings.intro)}</textarea></label><label class="field"><span>About Me</span><textarea data-set="about" style="min-height:170px">${esc(S.settings.about)}</textarea></label><div class="actions">${[['shipping', 'Shipping price'], ['freeOver', 'Free shipping over'], ['customClip', 'Name clip price'], ['waxBar', 'Wax Melt Bar price']].map(([k, t]) => `<label class="field" style="width:160px"><span>${t}</span><input data-set="${k}" type="number" min="0" step="0.01" value="${num(S.settings[k])}"></label>`).join('')}</div></div>`,
-  categories: () => `<form class="add" data-form="add-cat"><label class="field"><span>New category</span><input name="name" required maxlength="40" placeholder="Bracelets"></label><label class="field" style="grid-column:span 2"><span>Short description</span><input name="blurb" maxlength="100"></label><button class="btn">Add category</button></form><ul class="cats">${S.categories.map(c => `<li><a href="#/shop/${c.id}"><strong>${esc(c.name)}</strong><span>${esc(c.blurb)}</span><span class="n">${inCat(c.id).length}</span></a></li>`).join('')}</ul>`
+PAGES.search = q => { q = decodeURIComponent(q || ''); return `<div class="wrap page">${crumbs(['', 'Search'])}<header class="page-head"><h1>Results for “${esc(q)}”</h1></header>${find(q).length ? listing(find(q)) : `<div class="empty"><p>Nothing matches yet. Try a shorter word, or make it yourself.</p><a class="btn" href="#/graphx-it">Open GraphX It</a></div>`}</div>`; };
+
+/* ---------- product ---------- */
+const acc = (t, h, open) => `<details class="acc" ${open ? 'open' : ''}><summary>${t}${icon('plus')}</summary><div>${h}</div></details>`;
+PAGES.product = id => {
+  const p = prod(id); if (!p || p.hidden) return PAGES.missing();
+  const c = cat(p.cat), pics = [p.img, ...(p.more || [])], out = soldOut(p), like = inCat(p.cat).filter(x => x.id !== id).slice(0, 4), seen = S.seen.filter(x => x !== id && prod(x) && !prod(x).hidden).slice(0, 4).map(prod);
+  const care = { 'hair-clips': 'Wipe with a soft dry cloth. Keep it out of water, and take it out before you swim or shower.', earrings: 'Wipe with a soft dry cloth and keep them away from water and hairspray.' }[p.cat] || (p.digital ? '' : 'Dust with a soft dry cloth. Keep painted wood out of rain and direct sun when you can.');
+  return `<div class="wrap page">${crumbs(['shop', 'Shop'], ['shop/' + p.cat, c?.name || 'Shop'], ['', p.name])}<div class="prod"><div class="gallery"><button class="main-pic" data-act="zoom" aria-label="See a larger photo">${img(pics[0], p.alt || p.name, 852, 852, 1)}</button>${pics.length > 1 ? `<div class="thumbs" role="group" aria-label="Photos">${pics.map((s, i) => `<button data-act="thumb" data-v="${esc(s)}" aria-pressed="${!i}" aria-label="Photo ${i + 1}">${img(s, '', 96)}</button>`).join('')}</div>` : ''}</div>
+  <div class="buy"><h1>${esc(p.name)}</h1><p class="buy-price">${priceTag(p)}${p.tbd ? '<span class="small">Preview price</span>' : ''}</p>${paras(p.desc || 'This is a sample item. The real one will get its own photos and description.')}
+    <form data-form="buy" data-id="${p.id}">${p.gift ? `<fieldset class="amounts"><legend>Amount</legend>${[10, 25, 50, 75].map((v, i) => `<label><input type="radio" name="amount" value="${v}" ${i === 1 ? 'checked' : ''}><span>${money(v)}</span></label>`).join('')}</fieldset>` : ''}${p.personal ? `<label class="field">${esc(p.personalLabel || 'Name or word (optional)')}<input name="note" maxlength="40" ${p.personalLabel ? 'required' : 'placeholder="Leave blank to get it as shown"'}></label>` : ''}
+    ${out ? '<p class="notice">Sold out right now. Save it to your wishlist, or ask us to make another.</p>' : `<div class="buy-row">${p.digital ? '' : `<label class="qty">Quantity<select name="qty">${Array.from({ length: Math.min(10, num(p.stock)) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>`}<button class="btn btn-wide">Add to cart</button></div>`}</form>
+    <button class="link wish-link" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}">${icon('heart')} Save to wishlist</button>
+    ${!p.digital && !out && num(p.stock) < 4 ? `<p class="small">Only ${p.stock} made.</p>` : ''}
+    ${p.cat === 'hair-clips' ? `<p class="buy-gx"><a href="#/graphx-it">Want a different name or pattern? GraphX it.</a></p>` : ''}
+    <div class="accs">${p.digital ? acc('How you get it', p.gift ? '<p>By email, with a code to type in at checkout.</p>' : '<p>A download link comes by email as soon as you pay. The file is for your own projects.</p>', 1) : acc('Shipping and pickup', `<p>${money(S.settings.shipping)} to ship, and free over ${money(S.settings.freeOver)}. Or pick it up in Macclenny at no charge.</p><p><a href="#/shipping">More about shipping</a></p>`, 1)}${care ? acc('Care', `<p>${care}</p>`) : ''}${acc('Something wrong?', '<p>Send us a photo and we will make it right. <a href="#/returns">How returns work</a></p>')}</div></div></div>
+  ${like.length ? `<section class="sec"><div class="sec-head"><h2>More ${esc((c?.name || 'like this').toLowerCase())}</h2></div>${grid(like)}</section>` : ''}${seen.length > 1 ? `<section class="sec"><div class="sec-head"><h2>You looked at these</h2></div>${grid(seen)}</section>` : ''}</div>${out ? '' : `<div class="stick"><span><b>${esc(p.name)}</b>${priceTag(p)}</span><button class="btn" data-act="buy-now">Add to cart</button></div>`}`;
+};
+MOUNT.product = (el, id) => {
+  if (prod(id)) { S.seen = [id, ...S.seen.filter(x => x !== id)].slice(0, 8); save(); }
+  const b = $('.buy .btn-wide'), s = $('.stick'); if (!b || !s) return;
+  const io = new IntersectionObserver(([e]) => s.classList.toggle('on', !e.isIntersecting)); io.observe(b); return () => io.disconnect();
+};
+ACT.thumb = el => { const m = $('.main-pic img'); m.src = el.dataset.v; $$('.thumbs button').forEach(b => b.setAttribute('aria-pressed', b === el)); };
+ACT.zoom = el => { const d = $('#zoom'); d.innerHTML = `<button class="ico" data-act="close" aria-label="Close photo">${icon('close')}</button><img src="${esc($('img', el).src)}" alt="${esc($('img', el).alt)}">`; d.showModal(); };
+ACT['buy-now'] = () => { const f = $('[data-form="buy"]'); if (f.reportValidity()) f.requestSubmit(); };
+FORM.buy = f => {
+  const p = prod(f.dataset.id), g = p.gift && +new FormData(f).get('amount');
+  if (addLine({ id: p.id, qty: +(f.qty?.value || 1), note: f.note?.value.trim() || '', price: g || price(p) })) { f.reset(); openCart(); }
 };
 
-/* ---------- router ---------- */
-let codeUsed = '';
-function route() { const [path, q = ''] = (location.hash.slice(2) || '').split('?'); const [page = '', arg] = path.split('/'); return { page, arg, qs: new URLSearchParams(q) }; }
+/* ---------- wishlist, account, checkout ---------- */
+PAGES.wishlist = () => { const w = S.wish.map(prod).filter(p => p && !p.hidden); return `<div class="wrap page">${crumbs(['', 'Wishlist'])}<header class="page-head"><h1>Your wishlist</h1></header>${w.length ? grid(w) : `<div class="empty"><p>Tap the heart on anything you like and it will wait for you here.</p><a class="btn" href="#/shop">Start looking</a></div>`}</div>`; };
+PAGES.account = () => {
+  const mine = S.designs.length ? `<ul class="saved">${S.designs.map(x => `<li><a href="${gxLink(x.d)}"><img src="${x.img}" alt="" width="280" height="210"><span>${esc(x.d.name || 'No name')}</span></a><button class="link small" data-act="gx-forget" data-id="${x.id}">Remove</button></li>`).join('')}</ul>` : '<p>Designs you save in GraphX It show up here. <a href="#/graphx-it">Make one</a></p>';
+  return `<div class="wrap page narrow">${crumbs(['', 'Your account'])}<header class="page-head"><h1>${S.account ? `Hi, ${esc(S.account)}` : 'Your account'}</h1></header>
+  ${S.account ? '' : `<form class="panel" data-form="signin"><p>In this preview, a first name is all you need. The real site will use a secure sign-in.</p><label class="field">First name<input name="first" autocomplete="given-name" required maxlength="30"></label><button class="btn">Sign in</button></form>`}
+  <section class="panel"><h2>Orders</h2>${S.orders.length ? `<ul class="olist">${S.orders.map(o => `<li><b>Order ${o.no}</b><span>${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(', ')}</span><span>${money(o.total)}</span><span>${o.done ? 'Sent' : 'Being made'}</span></li>`).join('')}</ul>` : '<p>Nothing ordered yet.</p>'}</section>
+  <section class="panel"><h2>Saved designs</h2>${mine}</section>${S.account ? '<button class="link" data-act="signout">Sign out</button>' : ''}</div>`;
+};
+FORM.signin = f => { S.account = f.first.value.trim(); save(); render(true); };
+ACT.signout = () => { S.account = ''; save(); render(true); };
+const summary = () => `<h2>Your order</h2><ul class="lines">${S.cart.map(lineView).join('')}</ul>${codeForm()}${sums()}`;
+PAGES.checkout = () => {
+  if (!S.cart.length) return `<div class="wrap page">${crumbs(['', 'Checkout'])}<div class="empty"><h1>Your cart is empty</h1><a class="btn" href="#/shop">Find something</a></div></div>`;
+  const T = S.settings, ships = shipsOut();
+  return `<div class="wrap page">${crumbs(['', 'Checkout'])}<header class="page-head"><h1>Check out</h1></header><div class="check"><form data-form="order"><p class="notice">Preview only. Nothing is charged, and what you type here isn’t saved or sent. <button type="button" class="link" data-act="sample">Fill in sample details</button></p>
+    <fieldset class="panel"><legend>1. Who is it from?</legend><label class="field">Full name<input name="name" autocomplete="off" required></label><label class="field">Email, for the receipt<input name="email" type="email" autocomplete="off" required></label></fieldset>
+    ${ships ? `<fieldset class="panel"><legend>2. How should it get there?</legend><div class="choice">${[['ship', 'Ship it', `${totals().sub - totals().off >= T.freeOver ? 'Free' : money(T.shipping)}, by USPS`], ['pickup', 'Pick it up', 'Free, in Macclenny']].map(([v, t, s]) => `<label><input type="radio" name="ship" value="${v}" data-in="ship" ${S.ship === v ? 'checked' : ''}><span><b>${t}</b>${s}</span></label>`).join('')}</div><div id="addr" ${S.ship === 'pickup' ? 'hidden' : ''}><label class="field">Street address<input name="street" autocomplete="off" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><div class="three"><label class="field">City<input name="city" autocomplete="off" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><label class="field">State<input name="state" autocomplete="off" maxlength="2" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><label class="field">ZIP<input name="zip" inputmode="numeric" autocomplete="off" pattern="[0-9]{5}" title="Five numbers" ${S.ship === 'pickup' ? 'disabled' : ''} required></label></div></div></fieldset>` : ''}
+    <fieldset class="panel"><legend>${ships ? 3 : 2}. A note for the box</legend><label class="field">Gift note or special instructions (optional)<textarea name="note" rows="2" maxlength="200"></textarea></label></fieldset>
+    <fieldset class="panel"><legend>${ships ? 4 : 3}. Payment</legend><p class="pay">Card, Apple Pay and Google Pay appear here on the real shop, handled by the store platform so card numbers never touch this site.</p></fieldset>
+    <button class="btn btn-wide">Place a practice order</button></form><aside class="panel" id="summary">${summary()}</aside></div></div>`;
+};
+INPUT.ship = el => { S.ship = el.value; const off = S.ship === 'pickup'; $('#addr').hidden = off; $$('#addr input').forEach(i => i.disabled = off); cartChanged(); };
+ACT.sample = () => { const f = $('[data-form="order"]'); Object.entries({ name: 'Sample Customer', email: 'sample@example.com', street: '123 Sample Street', city: 'Macclenny', state: 'FL', zip: '32063' }).forEach(([k, v]) => f[k] && (f[k].value = v)); };
+function placeOrder(items, total, how, note) {
+  const o = { no: 1001 + S.orders.length, at: Date.now(), items, total, how, note, done: false }; S.orders.unshift(o); return o;
+}
+FORM.order = f => {
+  const t = totals(); S.cart.forEach(l => { const p = prod(l.id); if (p && !p.digital) p.stock = Math.max(0, num(p.stock) - l.qty); });
+  const o = placeOrder(S.cart.map(l => ({ name: lineName(l), qty: l.qty, note: l.note || '', img: lineImg(l), clip: l.custom?.clip })), t.total, shipsOut() ? S.ship : 'email', f.note.value.trim());
+  S.cart = []; S.code = ''; save(); go('thanks/' + o.no);
+};
+PAGES.thanks = no => `<div class="wrap page narrow center-text"><div class="empty"><h1>Thank you!</h1><p>Practice order ${esc(no)} is in. On the real shop a receipt would be on its way, and the order would be waiting on the dashboard.</p><div class="row"><a class="btn" href="#/owner/orders">See it on the dashboard</a><a class="btn btn-line" href="#/shop">Keep shopping</a></div></div></div>`;
+PAGES.missing = () => `<div class="wrap page"><div class="empty"><h1>That page isn’t here</h1><p>It may have sold out or moved.</p><a class="btn" href="#/shop">Go to the shop</a></div></div>`;
+
+/* ---------- routing ---------- */
+let ROUTE = { page: null, arg: '' }, cleanup = null;
+const parse = () => { const [page = '', ...rest] = location.hash.replace(/^#\/?/, '').split('/'); return { page: page === 'vlog' ? 'blog' : page, arg: rest.join('/') }; };
 function render(keep) {
-  const { page, arg, qs } = route(), fn = Object.hasOwn(PAGES, page) ? PAGES[page] : PAGES.missing;
-  $('#main').innerHTML = fn(arg, qs); header(); footer();
-  if (page === 'checkout') { codeUsed = ''; summary(); }
-  document.title = (page ? ($('h1')?.textContent || 'Shop') + ' | ' : '') + 'Heavenly GraphX' + (page ? '' : ' | Handmade hair clips and earrings');
-  if (!keep) { window.scrollTo({ top: 0, behavior: 'instant' }); $('#main').focus({ preventScroll: true }); }
+  const was = ROUTE, y = scrollY; ROUTE = parse(); cleanup?.(); cleanup = null;
+  const { page, arg } = ROUTE, make = PAGES[page] || PAGES.missing, main = $('#main');
+  document.body.classList.toggle('is-owner', page === 'owner'); document.body.classList.toggle('is-gift', page === 'gift'); document.body.dataset.page = page || 'home';
+  main.innerHTML = make(arg); header(); if (page !== 'owner') footer();
+  $('#preview').innerHTML = S.settings.notice && page !== 'owner' ? esc(S.settings.notice) : `This is a preview. <span class="long">Most prices are placeholders and nothing can be bought yet.</span> ${page === 'owner' ? '' : '<a href="#/owner">Try the owner dashboard</a>'}`;
+  document.title = (page ? ($('h1', main)?.textContent || 'Shop') + ' | ' : '') + 'Heavenly GraphX' + (page ? '' : ' | Handmade hair clips and earrings');
+  if (keep) scrollTo({ top: y, behavior: 'instant' }); else { scrollTo({ top: 0, behavior: 'instant' }); if (was.page !== null) main.focus({ preventScroll: true }); if (page === 'shop') $('.shop-cats [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); }
+  cleanup = MOUNT[page]?.(main, arg) || null;
 }
-function summary() {
-  const f = $('#order'); if (!f) return;
-  const pickup = f.elements.how?.value === 'pickup', t = totals({ pickup, code: codeUsed });
-  if ($('#ship-cost')) { const s = totals({ code: codeUsed }).ship; $('#ship-cost').textContent = s ? money(s) : 'Free'; }
-  $('#summary').innerHTML = `<h2 style="font-size:1.5rem">Your order</h2>${S.cart.map(l => `<p style="display:flex;justify-content:space-between;gap:1rem;margin-top:.7rem"><span>${l.qty} × ${esc(lineProduct(l)?.name)}</span><span>${money(lineTotal(l))}</span></p>`).join('')}<div class="totals"><div><span>Subtotal</span><span>${money(t.sub)}</span></div>${t.pct ? `<div><span>${esc(codeUsed)}</span><span>−${money(t.pct)}</span></div>` : ''}${t.physical ? `<div><span>${pickup ? 'Pickup' : 'Shipping'}</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` : ''}${t.gift ? `<div><span>Gift card</span><span>−${money(t.gift)}</span></div>` : ''}<div class="grand"><span>Total</span><span>${money(t.total)}</span></div></div>`;
-}
-function setMaker(f) { maker = { name: f.elements.name.value.trim(), front: f.elements.front.value, letters: f.elements.letters.value, claw: f.elements.claw.value }; $('#stage').innerHTML = clipSvg(maker); }
-
-/* ---------- events ---------- */
 document.addEventListener('click', e => {
-  if (e.target.matches('dialog')) return e.target.close();
-  if (e.target.closest('#menu a')) $('#menu').close();
-  const b = e.target.closest('[data-act]'); if (!b) return;
-  const d = b.dataset;
-  const refocus = sel => $(sel)?.focus();
-  ({
-    cart: openCart, close: () => b.closest('dialog').close(),
-    menu: () => { $('#menu').innerHTML = `<div class="drawer-head"><img src="img/logo.png" width="110" height="73" alt="Heavenly GraphX"><button class="icon" data-act="close" aria-label="Close menu">${icon('close')}</button></div><form data-form="search" role="search" class="code" style="margin-bottom:.8rem"><label class="vh" for="mq">Search the shop</label><input id="mq" name="q" type="search" placeholder="Search the shop"></form><nav aria-label="Menu">${NAV.concat([['#/wishlist', `Wishlist (${S.wish.length})`], ['#/account', 'Account']]).map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>`; $('#menu').showModal(); },
-    search: () => { searching = !searching; header(); searching ? $('#q').focus() : refocus('[data-act=search]'); },
-    wish: () => { const on = S.wish.includes(d.id); S.wish = on ? S.wish.filter(x => x !== d.id) : [...S.wish, d.id]; save(); header(); toast(on ? 'Removed from wishlist' : 'Saved to wishlist'); if (route().page === 'wishlist') return render(true); $$(`[data-act=wish][data-id="${d.id}"]`).forEach(x => { x.setAttribute('aria-pressed', !on); if (x.classList.contains('btn')) x.textContent = on ? 'Save' : 'Saved'; }); },
-    qty: () => { const l = S.cart.find(x => x.key === d.key), by = +d.by, p = lineProduct(l); const all = S.cart.filter(x => x.id === l.id && !x.custom).reduce((n, x) => n + x.qty, 0); if (by > 0 && !l.custom && !p.digital && all >= num(p.stock)) return toast(`Only ${num(p.stock)} in stock`); l.qty += by; if (l.qty < 1) S.cart = S.cart.filter(x => x !== l); save(); header(); cartView(); ($(`[data-key="${d.key}"][data-by="${d.by}"]`) || $('#cart [data-act=close]')).focus(); if (route().page === 'checkout') S.cart.length ? summary() : render(true); },
-    'wax-add': () => { wax[wax.indexOf(null)] = S.scents[+d.i]; $('#wax').innerHTML = waxBlock(); (wax.includes(null) ? $(`[data-act=wax-add][data-i="${d.i}"]`) : $('[data-act=wax-cart]')).focus({ preventScroll: true }); },
-    'wax-clear': () => { wax[+d.i] = null; $('#wax').innerHTML = waxBlock(); refocus('[data-act=wax-add]'); },
-    'wax-reset': () => { wax = Array(6).fill(null); $('#wax').innerHTML = waxBlock(); refocus('[data-act=wax-add]'); },
-    'wax-cart': () => { const n = {}; wax.forEach(s => n[s.name] = (n[s.name] || 0) + 1); addLine('wax-bar', 1, Object.entries(n).map(([k, v]) => v > 1 ? `${k} x${v}` : k).join(', '), { name: 'Wax Melt Bar clamshell', art: 'melt' }, num(S.settings.waxBar)); },
-    apply: () => { const v = $('#code').value.trim().toUpperCase(), c = S.codes.find(x => x.code === v), m = $('#code-msg'); codeUsed = c ? v : ''; m.className = c ? 'hint' : 'error'; m.textContent = c ? `${v} applied.` : v ? 'That code is not active. Check the spelling and try again.' : 'Type a code first.'; summary(); },
-    'sign-out': () => { S.account = null; save(); render(); },
-    tab: () => { location.hash = '#/owner/' + d.tab; },
-    delete: () => { const p = prod(d.id); if (d.sure) { S.products = S.products.filter(x => x !== p); S.wish = S.wish.filter(x => x !== p.id); S.cart = S.cart.filter(l => l.custom || l.id !== p.id); save(); render(true); toast(`${p.name} deleted`); } else { b.dataset.sure = 1; b.textContent = 'Really delete?'; } },
-    'del-code': () => { S.codes = S.codes.filter(c => c.code !== d.code); save(); render(true); },
-    reset: () => { if (d.sure) { S = fresh(); save(); render(); toast('Everything is back to how it started'); } else { b.dataset.sure = 1; b.textContent = 'This clears your changes. Tap again to go ahead.'; } }
-  }[d.act] || (() => {}))();
+  const el = e.target.closest('[data-act]'); if (el) { const f = ACT[el.dataset.act]; f?.(el, e); }
+  if (e.target.matches('dialog[open]')) e.target.close();
 });
-document.addEventListener('input', e => { const f = e.target.closest('[data-form=maker]'); if (f) setMaker(f); });
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.actChange === 'sort') { const r = route(); r.qs.set('sort', t.value); location.hash = `#/shop${r.arg ? '/' + r.arg : ''}?${r.qs}`; return; }
-  if (t.name === 'how') return summary();
-  if (t.dataset.set) { const k = t.dataset.set, v = t.type === 'number' ? num(t.value, S.settings[k]) : t.value.trim(); if (v === '') { t.value = S.settings[k]; return toast('That cannot be empty'); } S.settings[k] = v; if (save()) toast('Saved'); return; }
-  const k = t.dataset.edit; if (!k) return;
-  if (k === 'done') { S.orders.find(o => o.id === t.dataset.id).done = t.checked; if (save()) toast('Saved'); return; }
-  const p = prod(t.closest('[data-id]').dataset.id);
-  if (k === 'photo') return usePhoto(t.files[0], p);
-  if (k === 'name') { if (!t.value.trim()) { t.value = p.name; return toast('A product needs a name'); } p.name = t.value.trim(); }
-  if (k === 'price') { p.price = num(t.value, p.price); t.value = p.price; delete p.priceTBD; }
-  if (k === 'stock') { p.stock = Math.floor(num(t.value, p.stock)); t.value = p.stock; }
-  if (k === 'show') p.hidden = !t.checked;
-  if (save()) toast('Saved');
-});
-async function usePhoto(file, p) {
-  if (!file) return;
-  try {
-    const bmp = await createImageBitmap(file), side = Math.min(bmp.width, bmp.height), c = document.createElement('canvas'); c.width = c.height = 640;
-    c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 640, 640);
-    const before = p.img; p.img = c.toDataURL('image/jpeg', .82); p.alt = p.name;
-    if (save()) { render(true); toast('Photo changed'); } else { p.img = before; }
-  } catch { toast('That file did not open as a photo. Try a JPG or PNG.'); }
-}
-document.addEventListener('submit', e => {
-  const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
-  const v = n => (f.elements[n]?.value || '').trim();
-  ({
-    search: () => { if (!v('q')) return; const q = v('q'); searching = false; if ($('#menu').open) $('#menu').close(); location.hash = '#/shop?q=' + encodeURIComponent(q); },
-    maker: () => { setMaker(f); if (!maker.name) { toast('Type a name first'); return f.elements.name.focus(); } addLine('name-clip', 1, `${maker.name}, ${maker.front.toLowerCase()} front, ${maker.letters.toLowerCase()} letters, ${maker.claw.toLowerCase()} claw`, { name: 'Name clip', clip: { ...maker } }, num(S.settings.customClip)); },
-    buy: () => { const p = prod(f.dataset.id); addLine(p.id, Math.max(1, Math.floor(num(v('qty'), 1))), p.gift ? `$${v('amount')} card` : v('note'), null, p.gift ? num(v('amount'), 25) : null); },
-    contact: () => { f.reset(); toast('The form works. Messages will send once the real shop is live.'); },
-    account: () => { S.account = { name: v('name') }; save(); render(); },
-    order: () => {
-      const pickup = v('how') === 'pickup', t = totals({ pickup, code: codeUsed }), id = 'HG-' + (1001 + S.orders.length);
-      S.orders.unshift({ id, name: v('name'), how: !t.physical ? 'digital' : pickup ? 'pickup' : 'ship', total: t.total, items: S.cart.map(l => `${l.qty} × ${lineProduct(l).name}${l.note ? ` (${l.note})` : ''}`).join(', ') });
-      S.cart.forEach(l => { const p = !l.custom && prod(l.id); if (p && !p.digital) p.stock = Math.max(0, num(p.stock) - l.qty); });
-      S.cart = []; save(); location.hash = '#/thanks/' + id;
-    },
-    'add-product': () => { S.products.unshift({ id: uid('item'), name: v('name'), cat: v('cat'), price: num(v('price')), stock: 1, art: 'gift', desc: '' }); if (save()) { render(true); toast(`${v('name') || 'Product'} added`); } },
-    'add-code': () => { const code = v('code').toUpperCase(); if (S.codes.some(c => c.code === code)) return toast('That code already exists'); S.codes.push({ code, type: v('type'), value: num(v('value')) }); save(); render(true); toast('Code added'); },
-    'add-cat': () => { S.categories.push({ id: uid('cat'), name: v('name'), blurb: v('blurb') || 'New in the shop.' }); save(); render(true); toast('Category added'); }
-  }[f.dataset.form] || (() => {}))();
-});
-addEventListener('hashchange', () => render());
-render(true);
+document.addEventListener('input', e => { const f = e.target.dataset?.in; if (f && !e.target.matches('select,[type=radio],[type=checkbox],[type=file]')) INPUT[f]?.(e.target); });
+document.addEventListener('change', e => { const f = e.target.dataset?.in; if (f && e.target.matches('select,[type=radio],[type=checkbox],[type=file]')) INPUT[f]?.(e.target); });
+document.addEventListener('submit', e => { const f = e.target.dataset?.form; if (f) { e.preventDefault(); FORM[f]?.(e.target); } });
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input,textarea,select,dialog')) { e.preventDefault(); ACT.search(); } });

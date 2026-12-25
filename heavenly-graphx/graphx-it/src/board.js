@@ -26,13 +26,13 @@ const inPath = (l, x, y) => { let n = 0; for (const o of l) n += CL.Clipper.Poin
 /* how wide some words come out at size 1 */
 export const wordWidth = (fonts, font, text) => { const l = flatten(fonts[font] || fonts.brush, text); if (!l.length) return 1; const x = l.flat().map(p => p[0]); return (Math.max(...x) - Math.min(...x)) * .0017; };
 /* the real size of the board in millimeters */
-export function boardSize(d, lib) { const b = lib.blanks[d.blank], k = b.mm / SPAN, feet = (d.base === 'hug' ? d.pieces : []).map(p => { const l = outline(p, lib); return l.length ? turnTo(l, p) : null; }).filter(Boolean), [x0, x1, y0, y1] = bounds(baseOf(d, lib, feet).l); return [(x1 - x0) * k, (y1 - y0) * k]; }
+export function boardSize(d, lib) { const b = lib.blanks[d.blank], k = (d.mm || b.mm) / SPAN, feet = (d.base === 'hug' ? d.pieces : []).map(p => { const l = outline(p, lib); return l.length ? turnTo(l, p) : null; }).filter(Boolean), [x0, x1, y0, y1] = bounds(baseOf(d, lib, feet).l); return [(x1 - x0) * k, (y1 - y0) * k]; }
 /* the board under everything, with a hole if it hangs */
 export function baseOf(d, lib, feet) {
   const b = lib.blanks[d.blank]; let l;
   if (d.base === 'hug') { l = feet.length ? grow(clip('ctUnion', grow(join(feet.flat()), .55), []).filter(o => CL.Clipper.Orientation(o)), -.22) : join([pts(lib.bases.circle[1][0], SPAN / 200)]); }
   else { const q = lib.bases[d.base] || lib.bases.heart, u = o => pts(o, SPAN / 100); l = minus(join(q[1].map(u)), (q[2] || []).map(u)); }
-  if (b.hang === 'clock') { const [x0, x1, y0, y1] = bounds(l), x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = 4.5 * SPAN / b.mm, o = []; for (let i = 0; i < 32; i++) o.push([x + r * Math.cos(i / 32 * 6.2832), y + r * Math.sin(i / 32 * 6.2832)]); return { l: minus(l, [pts(o)]), hole: [x, y] }; }
+  if (b.hang === 'clock') { const [x0, x1, y0, y1] = bounds(l), x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = 4.5 * SPAN / (d.mm || b.mm), o = []; for (let i = 0; i < 32; i++) o.push([x + r * Math.cos(i / 32 * 6.2832), y + r * Math.sin(i / 32 * 6.2832)]); return { l: minus(l, [pts(o)]), hole: [x, y] }; }
   if (b.hang === 'reel') { const [x0, x1, , y1] = bounds(l); return { l, hole: [(x0 + x1) / 2, y1] }; }
   if (!b.hang) return { l, hole: null };
   const [x0, x1, y0, y1] = bounds(l), inside = (x, y) => inPath(l, x, y);
@@ -47,10 +47,10 @@ export function boardParts(d, lib) {
   const b = lib.blanks[d.blank], F = id => ({ ...lib.finish(id), dark: id === 'walnut' }), parts = [], feet = [];
   d.pieces.forEach((p, i) => { const l = outline(p, lib); if (!l.length) return; const e = p.edge && p.edge !== 'none' ? edgeOf(l) : null, n = `${i + 1} ${p.type === 'text' ? p.text : p.type === 'shape' ? lib.shapes[p.shape].name : 'drawing'}`; feet.push(turnTo(e || l, p)); if (e) parts.push({ n: `${n} edge, ${F(p.edge).n}`, f: F(p.edge), l: e, g: grow(l, -.05) }); parts.push({ n: `${n}, ${F(p.fill).n}`, f: F(p.fill), l }); });
   const base = baseOf(d, lib, feet); parts.unshift({ n: 'Board, ' + F(d.fill).n, f: F(d.fill), l: base.l, g: feet.flatMap(t => clip('ctIntersection', grow(join(t), -.05), base.l)) });
-  return { k: b.mm / SPAN, parts: b.pair ? [...parts, ...parts.map(p => ({ ...p, n: p.n + ' (second earring)' }))] : parts };
+  return { k: (d.mm || b.mm) / SPAN, parts: b.pair ? [...parts, ...parts.map(p => ({ ...p, n: p.n + ' (second earring)' }))] : parts };
 }
 
-export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {}, onEdit = () => {}, onStroke = () => {}, sound = () => {}, onReady }) {
+export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {}, onEdit = () => {}, onStroke = () => {}, sound = () => {}, onReady, fixed }) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let tick = () => false, place = () => {};
   const S = createStage(el, { bg, fov: 26, reach: 8.5, key: [-6, 12, 5], tick: d => tick(d), place: () => place() }), { scene, cam, cv } = S, aniso = S.renderer.capabilities.getMaxAnisotropy();
   cv.style.touchAction = 'none';
@@ -128,7 +128,7 @@ export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {},
   const aim = e => { const r = cv.getBoundingClientRect(); nd.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(nd, cam); };
   const spot = (e, z) => { aim(e); plane.constant = -z; if (!ray.ray.intersectPlane(plane, hit)) return null; const g = side ? twin : root; return [hit.x - g.position.x, -(hit.z - g.position.z)]; };
   const fingers = new Map(); let pinch = null, tilt = null, stroke = null, turning = null, moved = false;
-  function pick(e) { aim(e); for (const [s, g] of [[0, root], [1, twin]]) { if (!g.visible) continue; const list = []; P.forEach((p, i) => { const o = s ? g.children[root.children.indexOf(p.g)] : p.g; o?.children.forEach(m => { m.userData.p = i; list.push(m); }); }); const h = ray.intersectObjects(list, false)[0]; if (h) { side = s; return P[h.object.userData.p]; } } return null; }
+  function pick(e) { if (fixed) return null; aim(e); for (const [s, g] of [[0, root], [1, twin]]) { if (!g.visible) continue; const list = []; P.forEach((p, i) => { const o = s ? g.children[root.children.indexOf(p.g)] : p.g; o?.children.forEach(m => { m.userData.p = i; list.push(m); }); }); const h = ray.intersectObjects(list, false)[0]; if (h) { side = s; return P[h.object.userData.p]; } } return null; }
   const select = id => { sel = id; mark(); S.wake(); };
   function down(e) {
     if (e.button) return; cv.setPointerCapture?.(e.pointerId); fingers.set(e.pointerId, e);
@@ -175,3 +175,10 @@ export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {},
 }
 /* a pen stroke becomes a piece as wide as the pen */
 export function strokePiece(strokes, w) { const co = new CL.ClipperOffset(2, 6), o = new CL.Paths(); strokes.forEach(s => co.AddPath(pts(s.length > 1 ? s : [s[0], [s[0][0] + .01, s[0][1]]]), CL.JoinType.jtRound, CL.EndType.etOpenRound)); co.Execute(o, w / 2 * K); const l = clip('ctUnion', o, []), [a, b, c, d] = bounds(l), x = (a + b) / 2, y = (c + d) / 2; return { x, y, paths: l.map(p => p.flatMap(q => [Math.round((q.X - x * K) / 10), Math.round((q.Y - y * K) / 10)])) }; }
+/* every part laid where it goes, for flat pictures. Sizes are in millimeters. */
+export function flatParts(d, lib, bare) {
+  const b = lib.blanks[d.blank], k = (d.mm || b.mm) / SPAN, F = id => lib.finish(id), feet = [], list = [];
+  for (const p of d.pieces) { const l = outline(p, lib); if (!l.length) continue; const e = p.edge && p.edge !== 'none' ? edgeOf(l) : null; if (e) list.push([turnTo(e, p), F(p.edge)]); list.push([turnTo(l, p), F(p.fill)]); feet.push(turnTo(e || l, p)); }
+  if (!bare) list.unshift([baseOf(d, lib, feet).l, F(d.fill)]); const [x0, x1, y0, y1] = bounds(list.flatMap(q => q[0])), n = v => +v.toFixed(2);
+  return { w: n((x1 - x0) * k), h: n((y1 - y0) * k), list: list.map(([l, f]) => ({ f, d: l.map(o => 'M' + o.map(q => `${n((q.X / K - x0) * k)} ${n((y1 - q.Y / K) * k)}`).join('L') + 'Z').join('') })) };
+}

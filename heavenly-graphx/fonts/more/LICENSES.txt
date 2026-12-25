@@ -1,0 +1,710 @@
+FONTS IN THIS FOLDER
+Each one may be used on products you sell. The font files themselves may not be sold on their own.
+They were changed from their original file format to WOFF. Nothing else was changed.
+
+== OFL-1.1 ==
+Abril Fatface (abril-fatface.woff): Copyright (c) 2011, TypeTogether (www.type-together.com), 
+Alex Brush (alex-brush.woff): Copyright 2011 The Alex Brush Project Authors (https://github.com/googlefonts/alex-brush)
+Alfa Slab One (alfa-slab-one.woff): Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+Allerta Stencil (allerta-stencil.woff): Copyright (c) 2010, Matt McInerney (matt@pixelspread.com),
+Allura (allura.woff): Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+Almendra Display (almendra-display.woff): Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
+Amatic SC (amatic-sc.woff): Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC)
+Annie Use Your Telescope (annie-use-your-telescope.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Anton (anton.woff): Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+Antonio (antonio.woff): Copyright 2013 The Antonio Project Authors (https://github.com/googlefonts/antonioFont)
+Arbutus (arbutus.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Architects Daughter (architects-daughter.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Archivo (archivo-black.woff): Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+Arizonia (arizonia.woff): Copyright 2007-2021 The Arizonia Project Authors (https://github.com/googlefonts/arizonia)
+Arvo (arvo.woff): Copyright (c) 2010-2013, Anton Koovit (anton@korkork.com), with Reserved Font Name 'Arvo'
+Astloch (astloch.woff): Copyright (c) 2010, 2011 Daniel Rhatigan (sparky@ultrasparky.org) with Reserved Font Name Astloch.
+Atomic Age (atomic-age.woff): Copyright (c) 2013 - 2016, Sorkin Type Co (www.sorkintype.com) with Reserved Font Name 'Atomic Age'.
+Audiowide (audiowide.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Audiowide"
+Babylonica (babylonica.woff): Copyright 2010 The Babylonica Project Authors (https://github.com/googlefonts/babylonica)
+Bad Script (bad-script.woff): Copyright 2011 The Bad Script Project Authors (https://github.com/alexeiva/badscript)
+Ballet (ballet.woff): Copyright 2020 The Ballet Project Authors (https://github.com/Omnibus-Type/Ballet)
+Baloo 2 (baloo-2.woff): ﻿Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+Bangers (bangers.woff): Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Barriecito (barriecito.woff): Copyright 2018 The Barriecito Project Authors (https://github.com/Omnibus-Type/Barrio/Barriecito)
+Barrio (barrio.woff): Copyright 2016 The Barrio Project Authors (omnibus.type@gmail.com)
+Baumans (baumans.woff): Copyright (c) 2011, Cyreal (www.cyreal.org),
+Bebas Neue (bebas-neue.woff): Copyright © 2010 by Dharma Type.
+Bellefair (bellefair.woff): Copyright 2015 The Bellefair Project Authors (https://github.com/shinntype/bellefair)
+Berkshire Swash (berkshire-swash.woff): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Berkshire Swash"
+Beth Ellen (beth-ellen.woff): Copyright 2018 The Beth Ellen Project Authors (https://github.com/googlefonts/BethEllen)
+Bevan (bevan.woff): Copyright 2016 The Bevan Project Authors (https://github.com/googlefonts/BevanFont)
+Big Shoulders Display (big-shoulders-display.woff): Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+Big Shoulders Stencil Display (big-shoulders-stencil-display.woff): Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+Bigelow Rules (bigelow-rules.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names 'Bigelow Rules'
+Bilbo Swash Caps (bilbo-swash-caps.woff): Copyright (c) 2011 TypeSETit, LLC (typesetit@att.net), 
+Birthstone Bounce (birthstone-bounce.woff): Copyright 2019 The Birthstone Bounce Project Authors (https://github.com/googlefonts/birthstone-bounce)
+Black Han Sans (black-han-sans.woff): Copyright 2015 The Black Han Sans Project Authors (https://github.com/zesstype/Black-Han-Sans)
+Black Ops One (black-ops-one.woff): Copyright 2022 The Black-Ops Project Authors (https://github.com/googlefonts/googlefonts-project-template)
+Bodoni Moda (bodoni-moda.woff): Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+Bonheur Royale (bonheur-royale.woff): Copyright 2005-2021 The Bonheur Royale Project Authors (https://github.com/googlefonts/bonheur-royale)
+Boogaloo (boogaloo.woff): Copyright (c) 2011, John Vargas Beltr�n� (www.johnvargasbeltran.com|john.vargasbeltran@gmail.com),
+Bowlby One (bowlby-one.woff): Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
+Bubblegum Sans (bubblegum-sans.woff): Copyright (c) 2011 Angel Koziupa (sudtipos@sudtipos.com), 
+Bungee (bungee.woff): Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Bungee Inline (bungee-inline.woff): Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Bungee Shade (bungee-shade.woff): Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Butcherman (butcherman.woff): Copyright (c) 2011, Typomondo,
+Butterfly Kids (butterfly-kids.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Cabin Sketch (cabin-sketch.woff): Copyright 2011 The Cabin Project Authors (impallari@gmail.com), with Reserved Font Name "Cabin", "Cabin Sketch".
+Caramel (caramel.woff): Copyright 2004-2021 The Caramel Royale Project Authors (https://github.com/googlefonts/caramel)
+Carattere (carattere.woff): Copyright 2020 The Carattere Project Authors (https://github.com/googlefonts/carattere)
+Carter One (carter-one.woff): Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk),
+Caveat (caveat.woff): Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+Caveat Brush (caveat-brush.woff): Copyright 2015 Google Inc. All Rights Reserved.
+Cedarville Cursive (cedarville-cursive.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Changa One (changa-one.woff): Copyright (c) 2011, Eduardo Tunni (http://www.tipo.net.ar),
+Chango (chango.woff): Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Chango'
+Chelsea Market (chelsea-market.woff): Copyright (c) 2011, Font Diner (www.fontdiner.com),
+Cherish (cherish.woff): Copyright 2004-2021 The Cherish Project Authors (https://github.com/googlefonts/cherish)
+Cherry Bomb One (cherry-bomb-one.woff): Copyright 2019 The Cherry Bomb Project Authors (https://github.com/satsuyako/CherryBomb)
+Chonburi (chonburi.woff): Copyright (c) 2015, Cadson Demak (info@cadsondemak.com)
+Cinzel (cinzel.woff): Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Cinzel Decorative (cinzel-decorative.woff): Copyright (c) 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'
+Clicker Script (clicker-script.woff): Copyright (c) 2012 by Brian J. Bonislawsky and Jim Lyles DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Mouse Memoirs"
+Climate Crisis (climate-crisis.woff): Copyright 2020 The Climate Crisis Project Authors (https://github.com/dancoull/ClimateCrisis)
+Codystar (codystar.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Coiny (coiny.woff): Copyright 2015 Marcelo Magalhaes (marcelommp@gmail.com @marcelommp)
+Comfortaa (comfortaa.woff): Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name "Comfortaa".
+Comforter (comforter.woff): Copyright 2015 The Comforter Project Authors (https://github.com/googlefonts/comforter)
+Comforter Brush (comforter-brush.woff): Copyright 2015 The Comforter Brush Project Authors (https://github.com/googlefonts/comforter-brush)
+Comic Neue (comic-neue.woff): Copyright 2014 The Comic Neue Project Authors (https://github.com/crozynski/comicneue)
+Concert One (concert-one.woff): Copyright (c) 2011 Johan Kallas (johankallas@gmail.com),
+Cookie (cookie.woff): Copyright (c) 2011 by Ania Kruk (hello@aniakruk.com), 
+Corinthia (corinthia.woff): Copyright 2010 The Corinthia Project Authors (https://github.com/googlefonts/corinthia)
+Cormorant Garamond (cormorant-garamond.woff): Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Cormorant SC (cormorant-sc.woff): Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Cormorant Upright (cormorant-upright.woff): Copyright (c) 2015, Christian Thalmann and the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Courgette (courgette.woff): Copyright (c) 2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Courgette".
+Courier Prime (courier-prime.woff): Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
+Cousine (cousine.woff): Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine)
+Covered By Your Grace (covered-by-your-grace.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Creepster (creepster.woff): Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com),
+Crimson Text (crimson-text.woff): Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson)
+Cutive Mono (cutive-mono.woff): Copyright 2012 The Cutive Project Authors (https://github.com/googlefonts/cutivemono)
+DM Serif Display (dm-serif-display.woff): Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Goo
+Damion (damion.woff): Copyright 2014 The Damion Project Authors (https://github.com/googlefonts/damionFont)
+Dancing Script (dancing-script.woff): Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
+Dawning of a New Day (dawning-of-a-new-day.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Dela Gothic One (dela-gothic-one.woff): Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
+Delius (delius.woff): Copyright (c) 2010, 2011, Natalia Raices,
+Delius Swash Caps (delius-swash-caps.woff): Copyright (c) 2010, 2011, Natalia Raices,
+Della Respira (della-respira.woff): Copyright (c) 2011-2012, Nathan Willis (nwillis@glyphography.com), with Reserved Font Names "Della Respira"
+Didact Gothic (didact-gothic.woff): Copyright (c) 2009, 2010, 2011 Daniel Johnson (<il.basso.buffo@gmail.com>).
+Diplomata (diplomata.woff): Copyright 2011 The Diplomata Project Authors (https://github.com/etunni/diplomata), with Reserved Font Name "Diplomata"
+Diplomata SC (diplomata-sc.woff): Copyright 2011 The Diplomata Project Authors (https://github.com/etunni/diplomata), with Reserved Font Name "Diplomata"
+Dosis (dosis.woff): Copyright 2011 The Dosis Project Authors (https://github.com/googlefonts/dosis-vf)
+DynaPuff (dynapuff.woff): Copyright 2021 The DynaPuff Project Authors (https://github.com/googlefonts/dynapuff)
+EB Garamond (eb-garamond.woff): Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+Eater (eater.woff): Copyright (c) 2011, Typomondo,
+Edu SA Beginner (edu-sa-beginner.woff): Copyright 2022 The AU School Handwriting Fonts Project Authors (https://github.com/MezMerrit/AU-School-Handwriting-Fonts)
+Elsie (elsie.woff): Copyright (c) 2010-2012, Alejandro Inler (alejandroinler@gmail.com), with Reserved Font Name 'Elsie'
+Elsie Swash Caps (elsie-swash-caps.woff): Copyright (c) 2010-2012, Alejandro Inler (alejandroinler@gmail.com), with Reserved Font Name 'Elsie'
+Emblema One (emblema-one.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Emilys Candy (emilys-candy.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Ephesis (ephesis.woff): Copyright 2004-2021 The Ephesis Project Authors (https://github.com/googlefonts/ephesis)
+Estonia (estonia.woff): Copyright 2010-2021 The Estonia Project Authors (https://github.com/googlefonts/estonia)
+Euphoria Script (euphoria-script.woff): Copyright (c), 2012 Typesenses (typesenses@live.com.ar), 
+Ewert (ewert.woff): Copyright (c) 2011 Johan Kallas (johankallas@gmail.com), 
+Explora (explora.woff): Copyright 2011 The Explora Project Authors (https://github.com/googlefonts/explora)
+Fascinate (fascinate.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Fascinate Inline (fascinate-inline.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Faster One (faster-one.woff): Copyright 2012 The Faster Project Authors (https://github.com/etunni/faster), with Reserved Font Name 'Faster'
+Federant (federant.woff): Copyright (c) 2011, Cyreal (www.cyreal.org), with Reserved Font Name 'Federant'.
+Federo (federo.woff): Copyright (c) 2011, Cyreal (www.cyreal.org),
+Finger Paint (finger-paint.woff): Copyright (c) 2011 by Ralph du Carrois, with Reserved Font Name 'Finger Paint'
+Fjalla One (fjalla-one.woff): Copyright 2012 The Fjalla One Project Authors (https://github.com/SorkinType/FjallaOne)
+Fondamento (fondamento.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) 
+Forum (forum.woff): Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com>,
+Francois One (francois-one.woff): Copyright 2011 The Francois One Project Authors (contact@sansoxygen.com)
+Fraunces (fraunces.woff): Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+Freckle Face (freckle-face.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name 'Freckle Face'
+Fredericka the Great (fredericka-the-great.woff): Copyright (c) 2011, Tart Workshop (a DBA of Font Diner, Inc) (www.fontdiner.com),
+Fredoka (fredoka.woff): Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Frijole (frijole.woff): Copyright (c) 2011, Sideshow (a DBA of Font Diner, Inc) (www.fontdiner.com),
+Fugaz One (fugaz-one.woff): Copyright (c) 2011 by LatinoType Limitada (luciano@latinotype.com), 
+Fuggles (fuggles.woff): Copyright 2012 The Fuggles Pro Project Authors (https://github.com/googlefonts/fuggles)
+Gaegu (gaegu.woff): Copyright 2018 The Gaegu Project Authors
+Galada (galada.woff): Copyright 2015 Jeremie Hornus, Yoann Minet, Juan Bruce Copyright (c) 2010, Pablo Impallari (www.impallari.com|impallari@gmail.com). Copyright (c) 2010, 2011, Alexei Vanyashin (www.cyreal.org|a@cyreal.
+Galindo (galindo.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Galindo"
+Geostar Fill (geostar-fill.woff): Copyright (c) 2011, Joe Prince, Admix Designs (http://www.admixdesigns.com/),
+Gilda Display (gilda-display.woff): Copyright 2012 The Gilda Display Project Authors (https://github.com/etunni/gilda-display) with Reserved Font Name 'Gilda'.
+Give You Glory (give-you-glory.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Gloock (gloock.woff): Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+Gloria Hallelujah (gloria-hallelujah.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Goblin One (goblin-one.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Gochi Hand (gochi-hand.woff): Copyright (c) 2011, Juan Pablo del Peral (juandelperal@htfonts.com), 
+Gorditas (gorditas.woff): Copyright (c) 2011 by Gustavo Dipre (gbrenda1987@gmail.com), with Reserved Font Name "Gorditas".
+Graduate (graduate.woff): Copyright 2012 The Graduate Project Authors (https://github.com/etunni/graduate) with Reserved Font Name "Graduate"
+Grand Hotel (grand-hotel.woff): Copyright (c) 2012 by Brian J. Bonislawsky and Jim Lyles DBA Astigmatic
+Grandstander (grandstander.woff): Copyright 2020 The Grandstander Project Authors (https://github.com/Etcetera-Type-Co/Grandstander)
+Gravitas One (gravitas-one.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Great Vibes (great-vibes.woff): Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+Grechen Fuemen (grechen-fuemen.woff): Copyright 2003-2021 The Grechen Fuemen Project Authors (https://github.com/googlefonts/grechen-fuemen)
+Griffy (griffy.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Gruppo (gruppo.woff): Copyright 2010 The Gruppo Project Authors (https://github.com/googlefonts/GruppoFont)
+Gwendolyn (gwendolyn.woff): Copyright 2015 The Gwendolyn Project Authors (https://github.com/googlefonts/gwendolyn)
+Handlee (handlee.woff): Copyright (c) 2011, Joe Prince, Vissol Ltd. (http://www.vissol.co.uk/mavenpro/)
+Happy Monkey (happy-monkey.woff): Copyright (c) 2011 by Brenda Gallo (gbrenda1987@gmail.com), with Reserved Font Name "Happy Monkey".
+Henny Penny (henny-penny.woff): Copyright (c) 2011, BrownFox (gayaneh.b@gmail.com|www.brownfox.org), 
+Herr Von Muellerhoff (herr-von-muellerhoff.woff): Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com), 
+Holtwood One SC (holtwood-one-sc.woff): Copyright 2011 The Holtwood Project Authors (https://github.com/googlefonts/HoltwoodFont)
+Hurricane (hurricane.woff): Copyright 2016-2021 The Hurricane Project Authors (https://github.com/googlefonts/hurricane)
+Iceland (iceland.woff): Copyright (c) 2011, Cyreal (www.cyreal.org),
+Imperial Script (imperial-script.woff): Copyright 2008 The Imperial Script Project Authors (https://github.com/googlefonts/imperial-script)
+Indie Flower (indie-flower.woff): Copyright 2010 The Indie Flower Authors (kimberlygeswein.com),
+Inspiration (inspiration.woff): Copyright 2004 The Inspiration Project Authors (https://github.com/googlefonts/inspiration)
+Instrument Serif (instrument-serif.woff): Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+Island Moments (island-moments.woff): Copyright 2013-2021 The Island Moments Project Authors (https://github.com/googlefonts/island-moments)
+Italiana (italiana.woff): Copyright (c) 2011, Santiago Orozco (hi@typemade.mx), with Reserved Font Name "Italiana".
+Italianno (italianno.woff): Copyright 2009 The Italianno Project Authors (https://github.com/googlefonts/italianno)
+Itim (itim.woff): Copyright (c) 2015, Cadson Demak (info@cadsondemak.com), Copyright (c) 2014, Pablo Impallari (www.impallari.com|impallari@gmail.com)
+Jersey 10 (jersey-10.woff): Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+Jolly Lodger (jolly-lodger.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com), with Reserved Font Name "Jolly Lodger".
+Josefin Sans (josefin-sans.woff): Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
+Josefin Slab (josefin-slab.woff): Copyright 2020 The Josefin Slab Project Authors (https://github.com/googlefonts/josefinslab/)
+Jost (jost.woff): Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
+Julius Sans One (julius-sans-one.woff): Copyright (c) 2012, LatinoType (luciano@latinotype.com), with Reserved Font Names 'Julius'
+Just Me Again Down Here (just-me-again-down-here.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Kalam (kalam.woff): Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+Kanit (kanit.woff): Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)
+Kaushan Script (kaushan-script.woff): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Kenia (kenia.woff): Copyright (c) 2010, Julia Petretta (julia.petretta@googlemail.com), with Reserved Font Name Kenia
+Kings (kings.woff): Copyright 2013-2021 The Kings Project Authors (https://github.com/googlefonts/kings)
+Knewave (knewave.woff): Copyright (c) 2010, Tyler Finck <hello@sursly.com>, with Reserved Font Name: "Knewave".
+Kolker Brush (kolker-brush.woff): Copyright 2004 The Kolker Brush Project Authors (https://github.com/googlefonts/kolker-brush)
+Koulen (koulen.woff): Copyright 2019 The Koulen Project Authors (https://github.com/danhhong/Koulen)
+Kristi (kristi.woff): Copyright (c) 2010, Birgit Pulk (birgitpulk@gmail.com)
+Krona One (krona-one.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Kumar One Outline (kumar-one-outline.woff): Copyright (c) 2015 Indian Type Foundry (info@indiantypefoundry.com)
+La Belle Aurore (la-belle-aurore.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Lakki Reddy (lakki-reddy.woff): Copyright (c) 2011 Silicon Andhra (fonts.siliconandhra.org). Copyright (c) 2010 by Font Diner, Inc DBA Sideshow.
+Lancelot (lancelot.woff): Copyright (c) 2011, Marion Kadi (www.marion.korkork.com), 
+Lato (lato.woff): Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name "Lato"
+Lavishly Yours (lavishly-yours.woff): Copyright 2014-2021 The Lavishly Yours Project Authors (https://github.com/googlefonts/lavishly-yours)
+League Gothic (league-gothic.woff): Copyright 2010 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)
+League Script (league-script.woff): Copyright (c) 2010, Haley Fiege (haley@kingdomofawesome.com)
+Leckerli One (leckerli-one.woff): Copyright (c) 2011 Gesine Todt  (www.gesine-todt.de), with Reserved
+Lexend (lexend.woff): Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/lexend), with Reserved Font Name “RevReading Lexend”.
+Libre Baskerville (libre-baskerville.woff): Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville) with Reserved Font Name Libre Baskerville.
+Licorice (licorice.woff): Copyright 2004 The Licorice Project Authors (https://github.com/googlefonts/licorice)
+Life Savers (life-savers.woff): Copyright 2012 The Life Savers Project Authors (https://github.com/googlefonts/life-savers)
+Lilita One (lilita-one.woff): Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), 
+Lily Script One (lily-script-one.woff): Copyright (c) 2012-2013, Julia Petretta (www.juliapetretta.com julia.petretta@googlemail.com), with Reserved Font Name 'Lily'
+Limelight (limelight.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Liu Jian Mao Cao (liu-jian-mao-cao.woff): Copyright 2018 The Liu Jian Mao Cao Project Authors (https://www.github.com/googlefonts/liujianmaocao)
+Lobster (lobster.woff): Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+Lobster Two (lobster-two.woff): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Londrina Outline (londrina-outline.woff): Copyright 2011 The Londrina Outline Authors (https://github.com/marcelommp/Londrina-Typeface), with Reserved Font Name "Londrina Outline"
+Londrina Shadow (londrina-shadow.woff): Copyright 2011 The Londrina Shadow Authors (https://github.com/marcelommp/Londrina-Typeface), with Reserved Font Name "Londrina Shadow"
+Londrina Sketch (londrina-sketch.woff): Copyright 2011 The Londrina Sketch Authors (https://github.com/marcelommp/Londrina-Typeface), with Reserved Font Name "Londrina Sketch"
+Londrina Solid (londrina-solid.woff): Copyright 2011 The Londrina Solid Authors (https://github.com/marcelommp/Londrina-Typeface), with Reserved Font Name "Londrina Solid”
+Lora (lora.woff): Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+Love (love-light.woff): Copyright 2003 The Love Light Project Authors (https://github.com/googlefonts/love-light)
+Love Ya Like A Sister (love-ya-like-a-sister.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Loved by the King (loved-by-the-king.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Luxurious Script (luxurious-script.woff): Copyright 2015-2021 The Luxurious Project Authors (https://github.com/googlefonts/luxurious)
+Macondo (macondo.woff): Copyright � 1997 - 2011, John Vargas Beltr�n (www.johnvargasbeltran.com|john.vargasbeltran@gmail.com),
+Macondo Swash Caps (macondo-swash-caps.woff): Copyright � 1997 - 2011, John Vargas Beltr�n (www.johnvargasbeltran.com|john.vargasbeltran@gmail.com),
+Major Mono Display (major-mono-display.woff): Copyright 2018 The Major Mono Project Authors (https://github.com/googlefonts/majormono)
+Mali (mali.woff): Copyright 2018 The Mali Project Authors (https://github.com/cadsondemak/Mali)
+Mansalva (mansalva.woff): Copyright 2019 The Mansalva Project Authors (https://github.com/carolinashort/mansalva)
+Marcellus (marcellus.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Marcellus"
+Marcellus SC (marcellus-sc.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Marcellus"
+Marck Script (marck-script.woff): Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com> & Marck Fogel,
+Margarine (margarine.woff): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Mea Culpa (mea-culpa.woff): Copyright 2003-2021 The Mea Culpa Project Authors (https://github.com/googlefonts/mea-culpa)
+Meddon (meddon.woff): Copyright (c) 2010, 2011 by vernon adams (vern@newtypography.co.uk),
+Megrim (megrim.woff): Copyright (c) 2009, 2010, 2011 Daniel Johnson (<il.basso.buffo@gmail.com>).
+Merienda (merienda.woff): Copyright 2017 The Merienda Project Authors (https://github.com/etunni/merienda)
+Merriweather (merriweather.woff): Copyright 2020 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name "Merriweather".
+Metamorphous (metamorphous.woff): Copyright (c) 2011-2012 by Sorkin Type Co (www.sorkintype.com),
+Milonga (milonga.woff): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Miltonian Tattoo (miltonian-tattoo.woff): Copyright (c) 2011 by Pablo Impallari (www.impallari.com impallari@gmail.com). Igino Marini (www.ikern.com)
+Miss Fajardose (miss-fajardose.woff): Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com), 
+Modak (modak.woff): Copyright (c) 2015 Ek Type (www.ektype.in)
+Molle (molle.woff): Copyright (c) 2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Molle"
+Monoton (monoton.woff): Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
+Monsieur La Doulaise (monsieur-la-doulaise.woff): Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com), 
+Montserrat (montserrat.woff): Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+Montserrat Alternates (montserrat-alternates.woff): Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+Moon Dance (moon-dance.woff): Copyright 2004 The Moon Dance Project Authors (https://github.com/googlefonts/moondance)
+Mouse Memoirs (mouse-memoirs.woff): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name 'Mouse Memoirs'
+Mr Dafoe (mr-dafoe.woff): Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com), 
+Mrs Saint Delafield (mrs-saint-delafield.woff): Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com), 
+Ms Madi (ms-madi.woff): Copyright 2018 The Ms Madi Project Authors (https://github.com/googlefonts/ms-madi)
+Mulish (mulish.woff): Copyright 2016 The Mulish Project Authors (https://github.com/googlefonts/mulish)
+Mystery Quest (mystery-quest.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Nanum Brush Script (nanum-brush-script.woff): Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com),
+Nanum Pen (nanum-pen-script.woff): Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com),
+Neucha (neucha.woff): Copyright (c) 2008-2010 by Jovanny Lemonad (http://www.jovanny.ru)
+New Rocker (new-rocker.woff): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Niconne (niconne.woff): Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk),
+Nixie One (nixie-one.woff): Copyright (c) 2011 by Jovanny Lemonad (http://www.jovanny.ru)
+Norican (norican.woff): Copyright 2011 The Norican Project Authors (https://github.com/googlefonts/NoricanFont)
+Nosifer (nosifer.woff): Copyright (c) 2011, Typomondo,
+Nothing You Could Do (nothing-you-could-do.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Nova Script (nova-script.woff): Copyright (c) 2011, wmk69 (wmk69@o2.pl),
+Nunito (nunito.woff): Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Oi (oi.woff): Copyright 2019 The Oi! Project Authors (https://github.com/kosbarts/Oi)
+Old Standard TT (old-standard-tt.woff): Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com)
+Ole (ole.woff): Copyright 2008 The Ole Project Authors (https://github.com/googlefonts/ole)
+Oleo Script (oleo-script.woff): Copyright (c) 2012, Soytutype (contact@soytutype.com.ar|soytutype@gmail.com), with Reserved Font Name "Oleo Script"
+Oleo Script Swash Caps (oleo-script-swash-caps.woff): Copyright (c) 2012, Soytutype (contact@soytutype.com.ar|soytutype@gmail.com), with Reserved Font Name "Oleo Script"
+Oooh Baby (oooh-baby.woff): Copyright 2004-2021 The Oooh Baby Project Authors (https://github.com/googlefonts/oooh-baby)
+Open Sans (open-sans.woff): Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
+Orbitron (orbitron.woff): Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron"
+Original Surfer (original-surfer.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Oswald (oswald.woff): Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+Outfit (outfit.woff): Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+Over the Rainbow (over-the-rainbow.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Pacifico (pacifico.woff): Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Pangolin (pangolin.woff): Copyright 2016 The Pangolin Project Authors (https://github.com/googlefonts/pangolin)
+Paprika (paprika.woff): Copyright 2012 The Paprika Project Authors (https://github.com/etunni/paprika)
+Parisienne (parisienne.woff): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Passion One (passion-one.woff): Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Passion'
+Passions Conflict (passions-conflict.woff): Copyright 2004 The Hurricane Project Authors (https://github.com/googlefonts/passions-conflict)
+Pathway Gothic One (pathway-gothic-one.woff): Copyright 2013 The Pathway Gothic Project Authors (https://github.com/etunni/pathway-gothic), with Reserved Font Name 'Pathway'
+Patrick Hand (patrick-hand.woff): Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+Patrick Hand SC (patrick-hand-sc.woff): Copyright 2012 The Patrick Hand Authors (mail@patrickwagesreiter.at)
+Patua One (patua-one.woff): Copyright (c) 2011 by LatinoType Limitada (luciano@latinotype.com), 
+Paytone One (paytone-one.woff): Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont),
+Petit Formal Script (petit-formal-script.woff): Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2011, Brenda Gallo. (gbrenda1987@gmail.com), Copyright (c) 2011, Rodrigo Fuenzalida (www.rfuenzalida.com|hell
+Piedra (piedra.woff): Copyright (c) 2011 Angel Koziupa (sudtipos@sudtipos.com),
+Pinyon Script (pinyon-script.woff): Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon)
+Pirata One (pirata-one.woff): Copyright (c) 2012, Rodrigo Fuenzalida, Nicolas Massi (www.taip.com.ar / abc.taip.com.ar), with Reserved Font Name 'Pirata'
+Playball (playball.woff): Copyright 2011 The Playball Project Authors (https://github.com/googlefonts/play-ball)
+Playfair Display (playfair-display.woff): Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
+Playfair Display SC (playfair-display-sc.woff): Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+Poiret One (poiret-one.woff): Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone)
+Poppins (poppins.woff): Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+Praise (praise.woff): Copyright 2014 The Praise Project Authors (https://github.com/googlefonts/praise-script)
+Prata (prata.woff): Copyright 2011 The Prata Project Authors (https://github.com/cyrealtype/Prata)
+Press Start 2P (press-start-2p.woff): Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
+Princess Sofia (princess-sofia.woff): Copyright (c) 2011, Font Diner (www.fontdiner.com),
+Puppies Play (puppies-play.woff): Copyright 2009-2021 The Puppies Play Project Authors (https://github.com/googlefonts/puppies-play)
+Quando (quando.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Quando".
+Questrial (questrial.woff): Copyright 2011 The Questrial Project Authors (https://github.com/googlefonts/questrial)
+Quicksand (quicksand.woff): Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”.
+Qwigley (qwigley.woff): Copyright 2011 The Qwigley Project Authors (https://github.com/googlefonts/qwigley)
+Racing Sans One (racing-sans-one.woff): Copyright (c) 2012, Pablo Impallari (www.impallari.com|impallari@gmail.com),Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com), with Reserved Font Name Racing Sans.
+Raleway (raleway.woff): Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway".
+Raleway Dots (raleway-dots.woff): Copyright (c) 2010, Matt McInerney (matt@pixelspread.com), Copyright (c) 2012, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2012, Brenda Gallo. (gbrenda1987@gmail.com), Copyr
+Rammetto One (rammetto-one.woff): Copyright 2011 The Rammetto Project Authors (https://github.com/googlefonts/RammettoFont), with Reserved Font Name Rammetto.
+Rampart One (rampart-one.woff): Copyright 2020 The Rampart Project Authors (https://github.com/fontworks-fonts/Rampart)
+Reenie Beanie (reenie-beanie.woff): Copyright (c) 2010, James Grieshaber (james@typeco.com)
+Ribeye (ribeye.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Ribeye Marrow (ribeye-marrow.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Righteous (righteous.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Rouge Script (rouge-script.woff): Copyright (c) 2011 Typesenses (typesenses@live.com.ar), 
+Rozha One (rozha-one.woff): Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+Rubik Bubbles (rubik-bubbles.woff): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Glitch (rubik-glitch.woff): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Mono One (rubik-mono-one.woff): Copyright 2015 The Rubik Project Authors (mail@hubertfischer.com)
+Rubik Moonrocks (rubik-moonrocks.woff): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Puddles (rubik-puddles.woff): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Scribble (rubik-scribble.woff): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Rubik Wet Paint (rubik-wet-paint.woff): Copyright 2020 The Rubik Filtered Project Authors (https://https://github.com/NaN-xyz/Rubik-Filtered)
+Ruge Boogie (ruge-boogie.woff): Copyright 2015 The Ruge Boogie Project Authors (https://github.com/googlefonts/ruge-boogie)
+Rum Raisin (rum-raisin.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name 'Rum Raisin'
+Russo One (russo-one.woff): Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo"
+Ruthie (ruthie.woff): Copyright 2014 The Ruthie Project Authors (https://github.com/googlefonts/ruthie)
+Rye (rye.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Sacramento (sacramento.woff): Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names 'Sacramento'
+Sail (sail.woff): Copyright (c) 2011 by LatinoType Limitada (luciano@latinotype.com), 
+Saira Stencil One (saira-stencil-one.woff): Copyright 2019 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/Saira/SairaStencil)
+Salsa (salsa.woff): Copyright (c) 2011 by John Vargas Beltrán (john.vargasbeltran@gmail.com), 
+Sancreek (sancreek.woff): Copyright 2011 The Sancreek Project Authors (https://github.com/googlefonts/sancreek)
+Sassy Frass (sassy-frass.woff): Copyright 2008 The Sassy Frass Project Authors (https://github.com/googlefonts/sassy-frass)
+Seaweed Script (seaweed-script.woff): Copyright (c) 2012, Font Diner (www.fontdiner.com),
+Secular One (secular-one.woff): Copyright 2016 The Secular One Project Authors (https://github.com/googlefonts/secular)
+Sedgwick Ave (sedgwick-ave.woff): Copyright 2017 The Sedgwick Ave Project Authors (https://github.com/googlefonts/sedgwickave)
+Sedgwick Ave Display (sedgwick-ave-display.woff): Copyright 2017 The Sedgwick Ave Project Authors (https://github.com/googlefonts/sedgwickave)
+Send Flowers (send-flowers.woff): Copyright 1998-2021 The Send Flowers Project Authors (https://github.com/googlefonts/send-flowers)
+Sevillana (sevillana.woff): Copyright (c) 2011, Brownfox (gayaneh.b@gmail.com), 
+Shadows Into (shadows-into-light.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Shadows Into Light Two (shadows-into-light-two.woff): Copyright (c) 2012, Kimberly Geswein (kimberlygeswein.com)
+Short Stack (short-stack.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Shrikhand (shrikhand.woff): Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+Sigmar (sigmar.woff): Copyright 2011 The Sigmar One Project Authors (https://github.com/googlefonts/sigmarone)
+Sigmar One (sigmar-one.woff): Copyright 2011 The Sigmar One Project Authors (contact@sansoxygen.com)
+Simonetta (simonetta.woff): Copyright (c) 2011, BrownFox (www.brownfox.org), 
+Sixtyfour (sixtyfour.woff): Copyright 2021 The Sixtyfour Project Authors (https://github.com/jenskutilek/homecomputer-fonts)
+Sniglet (sniglet.woff): Copyright (c) 2008, Haley Fiege (haley@kingdomofawesome.com), Copyright (c) 2012, Brenda Gallo (gbrenda1987@gmail.com), Copyright (c) 2013, Pablo Impallari (www.impallari.com|impallari@gmail.com)
+Snowburst One (snowburst-one.woff): Copyright (c) 2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name 'Snowburst'
+Sofia (sofia.woff): Copyright (c) 2011 by LatinoType Limitada (luciano@latinotype.com), 
+Sonsie One (sonsie-one.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Sour Gummy (sour-gummy.woff): Copyright 2018 The Sour Gummy Project Authors (https://github.com/eifetx/Sour-Gummy-Fonts)
+Space Mono (space-mono.woff): Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+Spicy Rice (spicy-rice.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Squada One (squada-one.woff): Copyright (c) 2011, Admix Designs (http://www.admixdesigns.com/),
+Square Peg (square-peg.woff): Copyright 1995-2021 The Square Peg Project Authors (https://github.com/googlefonts/square-peg)
+Sriracha (sriracha.woff): Copyright (c) 2015, Cadson Demak (info@cadsondemak.com), Copyright (c) 2014, Pablo Impallari (www.impallari.com|impallari@gmail.com)
+Staatliches (staatliches.woff): Copyright 2018 The Staatliches Authors (https://github.com/googlefonts/staatliches)
+Stalinist One (stalinist-one.woff): Copyright (c) 2009-2011, Alexey Maslov, Jovanny Lemonad (lemonad@jovanny.ru), with Reserved Font Name 'Stalinist'
+Stardos Stencil (stardos-stencil.woff): Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
+Stint Ultra Expanded (stint-ultra-expanded.woff): Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Style Script (style-script.woff): Copyright 2013 The Style Script Project Authors (https://github.com/googlefonts/style-script)
+Sue Ellen Francisco (sue-ellen-francisco.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Swanky and Moo Moo (swanky-and-moo-moo.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Tangerine (tangerine.woff): Copyright (c) 2010, Toshi Omagari (tosche@mac.com)
+Teko (teko.woff): Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
+Tenor Sans (tenor-sans.woff): Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com>,
+Texturina (texturina.woff): Copyright 2020 The Texturina Project Authors (https://github.com/Omnibus-Type/Texturina)
+The Girl Next Door (the-girl-next-door.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+The Nautigal (the-nautigal.woff): Copyright 2013-2021 The The Nautigal Project Authors (https://github.com/googlefonts/the-nautigal)
+Titan One (titan-one.woff): Copyright (c) 2011, Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com),
+Trade Winds (trade-winds.woff): Copyright (c) 2011, Sideshow (a DBA of Font Diner, Inc) (www.fontdiner.com),
+Tulpen One (tulpen-one.woff): Copyright (c) 2011, Naima Ben Ayed, 
+Uncial Antiqua (uncial-antiqua.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Underdog (underdog.woff): Copyright (c) 2012, Sergey Steblina (sergey@steblina.com), Jovanny Lemonad (lemonad@jovanny.ru), with Reserved Font Name 'Underdog'
+UnifrakturCook (unifrakturcook.woff): Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturCook.
+UnifrakturMaguntia (unifrakturmaguntia.woff): Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia.
+Updock (updock.woff): Copyright 1991-2021 The Up Dock Project Authors (https://github.com/googlefonts/updock)
+Urbanist (urbanist.woff): Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
+VT323 (vt323.woff): Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
+Varela Round (varela-round.woff): Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and ‘Varela Round’.
+Vast Shadow (vast-shadow.woff): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Vibur (vibur.woff): Copyright (c) 2010, Johan Kallas (johan.kallas@gmail.com).
+Vollkorn (vollkorn.woff): Copyright 2017 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface)
+Vujahday Script (vujahday-script.woff): Copyright 2003 The Vujahday Script Project Authors (https://github.com/googlefonts/vujahday)
+Waiting for the Sunrise (waiting-for-the-sunrise.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Wallpoet (wallpoet.woff): Copyright (c) 6 April 2011, Lars Berggren (lars@punktlars.se),
+Warnes (warnes.woff): Copyright 2012 The Warnes Project Authors (https://github.com/etunni/warnes), with Reserved Font Name 'Warnes'
+Water Brush (water-brush.woff): Copyright 2004-2021 The Water Brush Project Authors (https://github.com/googlefonts/water-brush)
+Waterfall (waterfall.woff): Copyright 2011 The Waterfall Project Authors (https://github.com/googlefonts/waterfall)
+Whisper (whisper.woff): Copyright 1993-2022 The Whisper Project Authors (https://github.com/googlefonts/whisper)
+WindSong (windsong.woff): Copyright 2013 The WindSong Project Authors (https://github.com/googlefonts/windsong)
+Work Sans (work-sans.woff): Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+Yeseva One (yeseva-one.woff): Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
+Yesteryear (yesteryear.woff): Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Young Serif (young-serif.woff): Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)
+Zeyada (zeyada.woff): Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Zilla Slab (zilla-slab.woff): Copyright 2017, The Mozilla Foundation
+
+== Apache-2.0 ==
+Cherry Cream Soda (cherry-cream-soda.woff): Apache License
+Chewy (chewy.woff): Apache License
+Coming Soon (coming-soon.woff): Apache License
+Crafty Girls (crafty-girls.woff): Apache License
+Homemade Apple (homemade-apple.woff): Apache License
+Irish Grover (irish-grover.woff): Apache License
+Just Another Hand (just-another-hand.woff): Apache License
+Kranky (kranky.woff): Apache License
+Luckiest Guy (luckiest-guy.woff): Apache License
+Mountains of Christmas (mountains-of-christmas.woff): Apache License
+Permanent Marker (permanent-marker.woff): Apache License
+Rancho (rancho.woff): Apache License
+Redressed (redressed.woff): Apache License
+Roboto Slab (roboto-slab.woff): Apache License
+Rochester (rochester.woff): Apache License
+Rock Salt (rock-salt.woff): Apache License
+Satisfy (satisfy.woff): Apache License
+Schoolbell (schoolbell.woff): Apache License
+Slackey (slackey.woff): Apache License
+Smokum (smokum.woff): Apache License
+Special Elite (special-elite.woff): Apache License
+Sunshiney (sunshiney.woff): Apache License
+Syncopate (syncopate.woff): Apache License
+Ultra (ultra.woff): Apache License
+Unkempt (unkempt.woff): Apache License
+Walter Turncoat (walter-turncoat.woff): Apache License
+Yellowtail (yellowtail.woff): Apache License
+
+
+======================================================================
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+======================================================================
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.

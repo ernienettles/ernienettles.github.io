@@ -70,7 +70,7 @@ const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[
 const img = (src, alt = '', w = 852, h = w, eager) => `<img src="${esc(src)}" alt="${esc(alt)}" width="${w}" height="${h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 
 /* pages, page start-up code, and what buttons and forms do. The other files add to these. */
-const PAGES = {}, MOUNT = {}, ACT = {}, FORM = {}, INPUT = {}, TITLE = {};
+const PAGES = {}, MOUNT = {}, ACT = {}, FORM = {}, INPUT = {}, TITLE = {}, OWN_LATER = []; /* OWN_LATER: dashboard screens from files that load before the dashboard does */
 
 /* ---------- cart ---------- */
 function addLine(l) {
@@ -88,9 +88,9 @@ const lineName = l => l.title || prod(l.id)?.name || 'Item no longer sold';
 const lineImg = l => l.img || prod(l.id)?.img || 'img/logo.png';
 const shipsOut = () => S.cart.some(l => l.custom || !prod(l.id)?.digital);
 function totals() {
-  const sub = S.cart.reduce((n, l) => n + l.price * l.qty, 0), c = S.codes.find(x => x.code === S.code), T = S.settings;
+  const sub = S.cart.reduce((n, l) => n + l.price * l.qty, 0), c = S.codes.find(x => x.code === S.code && !couponNo(x)), T = S.settings;
   const off = c && c.type !== 'gift' ? Math.min(sub, c.type === 'percent' ? sub * c.value / 100 : c.value) : 0;
-  const ship = !S.cart.length || !shipsOut() || S.ship === 'pickup' || sub - off >= T.freeOver ? 0 : num(T.shipping);
+  const ship = !S.cart.length || !shipsOut() || S.ship === 'pickup' || c?.ship || sub - off >= T.freeOver ? 0 : num(T.shipping);
   const card = c?.type === 'gift' ? Math.min(c.value, sub + ship) : 0;
   return { sub, off, ship, card, total: sub - off + ship - card, code: c };
 }
@@ -98,9 +98,9 @@ const stepper = (key, q, name) => `<span class="stepper"><button data-act="qty" 
 const lineView = l => `<li class="line"><img src="${esc(lineImg(l))}" alt="" width="84" height="84"><div><h3>${esc(lineName(l))}</h3>${l.note ? `<p class="small">${esc(l.note)}</p>` : ''}${l.edit ? `<a class="small" href="${esc(l.edit)}" data-act="edit-line" data-k="${l.key}">Edit design</a>` : ''}<div class="line-foot">${stepper(l.key, l.qty, lineName(l))}<button class="link small" data-act="drop" data-k="${l.key}">Remove</button></div></div><b>${money(l.price * l.qty)}</b></li>`;
 function sums() {
   const t = totals();
-  return `<dl class="sums"><div><dt>Subtotal</dt><dd>${money(t.sub)}</dd></div>${t.off ? `<div><dt>Discount ${esc(t.code.code)}</dt><dd>-${money(t.off)}</dd></div>` : ''}<div><dt>${S.ship === 'pickup' ? 'Pickup in Macclenny' : 'Shipping'}</dt><dd>${t.ship ? money(t.ship) : 'Free'}</dd></div>${t.card ? `<div><dt>Gift card</dt><dd>-${money(t.card)}</dd></div>` : ''}<div class="total"><dt>Total</dt><dd>${money(t.total)}</dd></div></dl>`;
+  return `<dl class="sums"><div><dt>Subtotal</dt><dd>${money(t.sub)}</dd></div>${t.off ? `<div><dt>Coupon ${esc(t.code.code)}</dt><dd>-${money(t.off)}</dd></div>` : ''}<div><dt>${S.ship === 'pickup' ? 'Pickup in Macclenny' : 'Shipping'}</dt><dd>${t.ship ? money(t.ship) : 'Free'}</dd></div>${t.card ? `<div><dt>Gift card</dt><dd>-${money(t.card)}</dd></div>` : ''}<div class="total"><dt>Total</dt><dd>${money(t.total)}</dd></div></dl>`;
 }
-const codeForm = () => S.code && totals().code ? `<p class="code-on">${icon('tag')} ${esc(S.code)} is on <button class="link" data-act="uncode">Remove</button></p>` : `<form class="inline" data-form="code"><label class="sr" for="code">Discount code or gift card</label><input id="code" name="code" placeholder="Discount code or gift card" autocomplete="off" required><button class="btn btn-line">Apply</button></form>`;
+const codeForm = () => S.code && totals().code ? `<p class="code-on">${icon('tag')} ${esc(S.code)} is on <button class="link" data-act="uncode">Remove</button></p>` : `<form class="inline" data-form="code"><label class="sr" for="code">Coupon or gift card</label><input id="code" name="code" placeholder="Coupon or gift card" autocomplete="off" required><button class="btn btn-line">Apply</button></form>`;
 function cartView() {
   const d = $('#cart'), t = totals(), left = S.settings.freeOver - (t.sub - t.off), pct = Math.min(100, (t.sub - t.off) / (S.settings.freeOver || 1) * 100);
   d.innerHTML = `<header><h2 id="cart-title">Your cart</h2><button class="ico" data-act="close" aria-label="Close cart">${icon('close')}</button></header>` + (S.cart.length ? `
@@ -136,7 +136,7 @@ Object.assign(ACT, {
 FORM.code = f => {
   const c = f.code.value.trim().toUpperCase(), hit = S.codes.find(x => x.code === c);
   if (!hit) { f.code.setAttribute('aria-invalid', 'true'); return toast(`We don’t have a code called ${c}. Check the spelling and try again.`); }
-  S.code = c; cartChanged(); toast(hit.type === 'gift' ? `Gift card added. It covers up to ${money(hit.value)}.` : 'Your discount is on.');
+  if (couponNo(hit)) return toast(couponNo(hit)); S.code = c; cartChanged(); toast(hit.type === 'gift' ? `Gift card added. It covers up to ${money(hit.value)}.` : +hit.value === 100 && hit.type === 'percent' ? 'Your coupon is on. This one’s free!' : 'Your discount is on.');
 };
 
 /* ---------- header, footer, search ---------- */
@@ -152,9 +152,9 @@ function header() {
 function footer() {
   $('#footer').innerHTML = `<div class="wrap foot"><div class="foot-news"><h2>Get an email about new clips</h2><p>I’ll send you an email when I make something new. Use WELCOME10 for 10% off your first order.</p><form class="inline" data-form="news"><label class="sr" for="news">Email address</label><input id="news" type="email" placeholder="Email address" required><button class="btn">Sign up</button></form></div>
     <nav aria-label="Shop"><h3>Shop</h3>${S.categories.slice(0, 7).map(c => `<a href="#/shop/${c.id}">${esc(c.name)}</a>`).join('')}</nav>
-    <nav aria-label="Make your own"><h3>Make your own</h3><a href="#/graphx-it/clip">Name clips</a><a href="#/graphx-it/drawing">Turn a drawing into wood</a><a href="#/graphx-it/scratch">Design from scratch</a><a href="#/graphx-it/logo">Your logo on hair clips</a><a href="#/graphx-it/pay">Scan to pay signs</a><a href="#/wax-melt-bar">Wax Melt Bar</a><a href="#/product/hanger-kit">Door hanger paint kit</a><a href="#/product/wildflower-kit">Wildflower paint kit</a><a href="#/product/gift-card">Gift cards</a></nav>
+    <nav aria-label="Make your own"><h3>Make your own</h3><a href="#/graphx-it/clip">Name clips</a><a href="#/graphx-it/drawing">Turn a drawing into wood</a><a href="#/graphx-it/scratch">Design from scratch</a><a href="#/graphx-it/nursery">Nursery signs</a><a href="#/graphx-it/logo">Your logo on hair clips</a><a href="#/graphx-it/pay">Scan to pay signs</a><a href="#/wax-melt-bar">Wax Melt Bar</a><a href="#/product/hanger-kit">Door hanger paint kit</a><a href="#/product/wildflower-kit">Wildflower paint kit</a><a href="#/product/gift-card">Gift cards</a></nav>
     <nav aria-label="Help"><h3>Help</h3><a href="#/faq">Questions and answers</a><a href="#/shipping">Shipping and pickup</a><a href="#/returns">Returns</a><a href="#/care">Care</a><a href="#/contact">Contact</a></nav>
-    <nav aria-label="More"><h3>More</h3><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Facebook</a><a href="https://heavenlygraphxrents.rentalsetup.com" target="_blank" rel="noopener">Party rentals</a><a href="#/events">Come see me</a><a href="#/blog">Blog</a><a href="#/privacy">Privacy</a><a href="#/owner">Owner dashboard</a></nav></div>
+    <nav aria-label="More"><h3>More</h3><a href="#/reviews">Reviews</a><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Facebook</a><a href="https://heavenlygraphxrents.rentalsetup.com" target="_blank" rel="noopener">Party rentals</a><a href="#/events">Come see me</a><a href="#/blog">Blog</a><a href="#/privacy">Privacy</a><a href="#/owner">Owner dashboard</a></nav></div>
     <p class="wrap foot-end">© ${new Date().getFullYear()} Heavenly GraphX. Made by hand in Macclenny, Florida.</p>`;
 }
 ACT.search = () => {
@@ -194,6 +194,7 @@ PAGES[''] = () => {
 
   <section class="wrap sec drawn" data-home="drawing" data-part="drawing"><div class="drawn-pics"><figure>${img('img/draw-before.webp', 'A child’s pen drawing of a dog on paper', 1000, 750)}<figcaption>Her drawing</figcaption></figure><figure>${img('img/draw-after.webp', 'The same drawing as a painted wood ornament', 1000, 1000)}<figcaption>Your ornament</figcaption></figure></div><div class="drawn-text"><h2>Turn your drawings into a masterpiece</h2><p>Upload a photo of your kid’s drawing or your grandma’s handwriting and we’ll cut it out of wood. Pick what you want it on, and you’ll see how it looks before you order.</p>${itemTiles('draw-on', '', 6)}<div class="row"><a class="btn" href="#/graphx-it/drawing">Upload a drawing</a><a class="btn btn-line" href="#/graphx-it/scratch">Design from scratch</a></div></div></section>
 
+  <section class="wrap sec nur-home" data-home="nursery" data-part="nursery"><div class="nur-pics">${['woodland', 'moon', 'garden'].map(k => img(`img/nursery-${k}.webp`, `${GX.nursery.themes[k].n} nursery sign`, 560, 560)).join('')}</div><div><h2>Signs for the baby’s room</h2><p>Type the name, pick a theme and choose your colors. We’ll print it, cut it and put it together.</p><a class="btn" href="#/graphx-it/nursery">Make a nursery sign</a></div></section>
   <section class="wrap sec" data-home="clips"><div class="sec-head"><h2>Ready-made hair clips</h2><a class="more" href="#/shop/hair-clips">All ${inCat('hair-clips').length} hair clips</a></div>
     <ul class="tray">${show.map(([id, f, c]) => { const p = prod(id); return `<li style="--c:${c}"><a href="#/product/${id}"><img src="img/cut-${f}.webp" alt="${esc(p.alt || p.name)}" width="900" height="520" loading="lazy"><span>${esc(p.name)}</span>${priceTag(p)}</a></li>`; }).join('')}</ul></section>
 
@@ -280,7 +281,7 @@ PAGES.checkout = () => {
     <fieldset class="panel"><legend>1. Who is it from?</legend><label class="field">Full name<input name="name" autocomplete="off" required></label><label class="field">Email, for the receipt<input name="email" type="email" autocomplete="off" required></label></fieldset>
     ${ships ? `<fieldset class="panel"><legend>2. How should it get there?</legend><div class="choice">${[['ship', 'Ship it', `${totals().sub - totals().off >= T.freeOver ? 'Free' : money(T.shipping)}, by USPS`], ['pickup', 'Pick it up', 'Free, in Macclenny']].map(([v, t, s]) => `<label><input type="radio" name="ship" value="${v}" data-in="ship" ${S.ship === v ? 'checked' : ''}><span><b>${t}</b>${s}</span></label>`).join('')}</div><div id="addr" ${S.ship === 'pickup' ? 'hidden' : ''}><label class="field">Street address<input name="street" autocomplete="off" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><div class="three"><label class="field">City<input name="city" autocomplete="off" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><label class="field">State<input name="state" autocomplete="off" maxlength="2" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><label class="field">ZIP<input name="zip" inputmode="numeric" autocomplete="off" pattern="[0-9]{5}" title="Five numbers" ${S.ship === 'pickup' ? 'disabled' : ''} required></label></div></div></fieldset>` : ''}
     <fieldset class="panel"><legend>${ships ? 3 : 2}. A note for the box</legend><label class="field">Gift note or special instructions (optional)<textarea name="note" rows="2" maxlength="200"></textarea></label></fieldset>
-    <fieldset class="panel"><legend>${ships ? 4 : 3}. Payment</legend><p class="pay">Card, Apple Pay and Google Pay appear here on the real shop, handled by the store platform so card numbers never touch this site.</p></fieldset>
+    <fieldset class="panel"><legend>${ships ? 4 : 3}. Payment</legend><p class="pay">Card, Apple Pay and Google Pay appear here on the real shop, handled by the store platform so card numbers never touch this site.${totals().total ? '' : ' This order is free, so there’s nothing to pay.'}</p></fieldset>
     <button class="btn btn-wide">Place a practice order</button></form><aside class="panel" id="summary">${summary()}</aside></div></div>`;
 };
 INPUT.ship = el => { S.ship = el.value; const off = S.ship === 'pickup'; $('#addr').hidden = off; $$('#addr input').forEach(i => i.disabled = off); cartChanged(); };
@@ -291,6 +292,7 @@ function placeOrder(items, total, how, note, who) {
 FORM.order = f => {
   const t = totals(); S.cart.forEach(l => { const p = prod(l.id); if (p && !p.digital) p.stock = Math.max(0, num(p.stock) - l.qty); });
   const o = placeOrder(S.cart.map(l => ({ name: lineName(l), qty: l.qty, note: l.note || '', img: lineImg(l), id: l.custom ? '' : l.id, clip: l.custom?.clip, wax: l.custom?.wax, board: l.custom?.board, logo: l.custom?.logo, pay: l.custom?.pay })), t.total, shipsOut() ? S.ship : 'email', f.note.value.trim(), { name: f.elements.name.value.trim(), email: f.elements.email.value.trim(), street: f.elements.street?.disabled ? '' : f.elements.street?.value.trim() || '', place: f.elements.street && !f.elements.street.disabled ? `${f.elements.city.value.trim()}, ${f.elements.state.value.trim().toUpperCase()} ${f.elements.zip.value.trim()}` : '' });
+  if (t.code) { o.code = t.code.code; if (t.code.type !== 'gift') t.code.used = num(t.code.used) + 1; }
   S.cart = []; S.code = ''; save(); go('thanks/' + o.no);
 };
 PAGES.thanks = no => `<div class="wrap page narrow center-text"><div class="empty"><h1>Thank you!</h1><p>Practice order ${esc(no)} is in. On the real shop a receipt would be on its way, and the order would be waiting on the dashboard.</p><div class="row"><a class="btn" href="#/owner/orders">See it on the dashboard</a><a class="btn btn-line" href="#/shop">Keep shopping</a></div></div></div>`;

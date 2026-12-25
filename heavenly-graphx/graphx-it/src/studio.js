@@ -39,9 +39,9 @@ export function rrect(w, h, r) { const s = new T.Shape(), x = -w / 2, y = -h / 2
 /* ---- lettering: join the letters into one piece, the way a laser file is welded ---- */
 export const K = 1000;
 export function flatten(font, text) {
-  const paths = []; let x = 0;
+  const paths = []; let x = 0, last = '';
   for (const ch of text) {
-    const g = font[ch]; if (!g) continue; let cur = null, px = 0, py = 0; const t = g.p.split(' ');
+    const g = font[ch]; if (!g) continue; if (last && font.kern) x += font.kern(last, ch); last = ch; let cur = null, px = 0, py = 0; const t = g.p.split(' ');
     for (let i = 0; i < t.length;) {
       const op = t[i++], num = () => +t[i++];
       if (op === 'M') { if (cur) paths.push(cur); px = num(); py = num(); cur = [[x + px, py]]; }

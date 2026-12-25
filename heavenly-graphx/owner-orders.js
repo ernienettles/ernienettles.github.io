@@ -116,4 +116,5 @@ addEventListener('hashchange', async e => {
   if (!stays) { dirty = false; draft = null; location.href = e.newURL; }
 });
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+OWN_LATER.forEach(f => f());
 render(true);

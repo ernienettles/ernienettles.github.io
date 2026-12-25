@@ -1,0 +1,36 @@
+'use strict';
+/* Coupons: a sale for everybody, or something free for family and friends. Loads after nursery.js.
+   A coupon: { code, type: percent, amount or gift, value, ship: free shipping too, max: how many times, used, to: last day, who } */
+
+const couponSay = c => `${c.type === 'gift' ? `${money(c.value)} gift card` : c.type === 'amount' ? `${money(c.value)} off` : +c.value === 100 ? 'Everything free' : `${c.value}% off`}${c.ship ? c.type === 'percent' && +c.value === 100 ? ', shipping too' : ', and free shipping' : ''}`;
+const couponLeft = c => c.max ? Math.max(0, c.max - num(c.used)) : Infinity;
+/* why a coupon won't work right now, in words, or nothing if it's fine */
+const couponNo = c => !c ? 'gone' : isDay(c.to) && new Date() > endOf(c.to) ? 'That coupon has ended.' : !couponLeft(c) ? 'That coupon has already been used.' : '';
+
+OWN_LATER.push(() => {
+  const OFF = [['100', 'Free'], ['50', '50% off'], ['25', '25% off'], ['20', '20% off'], ['15', '15% off'], ['10', '10% off'], ['pct', 'Another percent'], ['amt', 'A dollar amount']];
+  const couponList = l => `<ul class="own-items coupons">${l.map(c => { const no = couponNo(c); return `<li class="${no ? 'spent' : ''}"><span><b>${esc(c.code)}</b>${couponSay(c)}<small>${[c.who && 'For ' + esc(c.who), no ? no.replace('That coupon', 'It') : c.max ? c.max === 1 ? 'Good for one order' : `Used ${num(c.used)} of ${c.max} times` : c.used ? `Used ${plural(c.used, 'time')}` : 'Use it as many times as you want', isDay(c.to) && !no && `Ends ${dayShort(c.to)}`].filter(Boolean).join('. ')}.</small></span><button class="btn btn-line" data-act="coupon-copy" data-v="${esc(c.code)}">Copy a message</button><button class="link danger" data-act="own-uncode" data-v="${esc(c.code)}">Stop it</button></li>`; }).join('')}</ul>`;
+  OWN_VIEWS.coupons = () => { const mine = S.codes.filter(c => c.from !== 'review'), sent = S.codes.filter(c => c.from === 'review'); return shell('Coupons', `<form data-form="own-code" class="coupon-form"><h2>Make a coupon</h2>
+    ${big('What should people type?', 'code', '', 'required maxlength="16" pattern="[A-Za-z0-9]+" title="Letters and numbers, no spaces" placeholder="FAMILY" autocapitalize="characters" autocomplete="off"', 'Letters and numbers, no spaces.')}<div class="chips tight">${['FAMILY', 'FRIENDS', 'THANKYOU'].filter(w => !S.codes.some(c => c.code === w)).map(w => `<button type="button" class="chip" data-act="coupon-word" data-v="${w}">${w}</button>`).join('')}<button type="button" class="chip" data-act="coupon-word">Make one up for me</button></div>
+    <fieldset class="own-choice"><legend>What do they get?</legend>${OFF.map(([v, t]) => `<label><input type="radio" name="off" value="${v}" data-in="coupon-off" ${v === '100' ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>
+    <div data-for="pct" hidden>${big('How many percent off?', 'pct', '30', 'type="number" min="1" max="100"')}</div><div data-for="amt" hidden>${cash('How many dollars off?', 'amt', 5)}</div>
+    <fieldset class="own-choice"><legend>Should shipping be free too?</legend>${[['1', 'Yes, ship it free'], ['', 'No, they pay shipping']].map(([v, t]) => `<label><input type="radio" name="ship" value="${v}" ${v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>
+    <fieldset class="own-choice"><legend>How many times can it be used?</legend>${[['1', 'Just once'], ['', 'As many as they want'], ['n', 'I’ll pick a number']].map(([v, t]) => `<label><input type="radio" name="times" value="${v}" data-in="coupon-times" ${v === '1' ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset><div data-for="n" hidden>${big('How many times?', 'max', '5', 'type="number" min="2" max="999"')}</div>
+    <details class="own-more"><summary>More choices</summary><div>${big('Who is it for? Only you see this.', 'who', '', 'maxlength="40" placeholder="My sister"')}<label class="own-field"><span>Last day it works (optional)</span><input type="date" name="to" min="${isoDay()}"></label></div></details>
+    <button class="btn">Make this coupon</button></form>
+    <hr><h2>Your coupons</h2>${mine.length ? couponList(mine) : none('No coupons yet', 'Make one up above.')}${sent.length ? `<details class="own-more"><summary>${plural(sent.length, 'coupon')} sent for reviews</summary>${couponList(sent)}</details>` : ''}
+    <p class="own-tip">This is a practice shop, so a coupon only works on this computer. Once the real store is open, anybody you give the word to can use it.</p>`, 'Something free for family, or money off for customers.'); };
+  const show = (f, n, v) => $$('[data-for]', f).filter(d => n.includes(d.dataset.for)).forEach(d => d.hidden = d.dataset.for !== v);
+  INPUT['coupon-off'] = el => show(el.form, ['pct', 'amt'], el.value); INPUT['coupon-times'] = el => show(el.form, ['n'], el.value);
+  ACT['coupon-word'] = el => { const i = el.closest('form').code; i.value = el.dataset.v || ['ROSE', 'DAISY', 'HONEY', 'BLOOM', 'SUNNY'][Math.random() * 5 | 0] + (100 + Math.random() * 900 | 0); i.focus(); dirty = true; };
+  FORM['own-code'] = f => {
+    const v = new FormData(f), code = f.code.value.trim().toUpperCase(), off = v.get('off'), times = v.get('times'); if (S.codes.some(c => c.code === code)) return toast('You already have a coupon with that name.');
+    const amount = off === 'amt', value = amount ? num(v.get('amt')) : off === 'pct' ? Math.min(100, num(v.get('pct'))) : +off; if (!value) return toast('Type how much to take off.');
+    const before = copy(S); S.codes.unshift({ code, type: amount ? 'amount' : 'percent', value, ...(v.get('ship') ? { ship: 1 } : {}), ...(times ? { max: times === 'n' ? Math.max(1, num(v.get('max'), 5)) : 1 } : {}), used: 0, ...(v.get('to') ? { to: v.get('to') } : {}), ...(v.get('who').trim() ? { who: v.get('who').trim() } : {}) }); keep(before, `Coupon ${code} is ready`, 'owner/coupons');
+  };
+  ACT['coupon-copy'] = el => { const c = S.codes.find(x => x.code === el.dataset.v); copyWords(`Here’s a coupon for my shop! Type ${c.code} when you check out. ${couponSay(c)}.\n${location.href.split('#')[0]}`, 'Copied. Paste it into a text or an email.'); };
+  /* the sale screen keeps its own job and points here */
+  OWN_VIEWS.sale = () => shell('Have a sale', `<form data-form="own-sale"><fieldset class="own-choice"><legend>Mark down everything in the shop</legend>${[0, 10, 15, 20, 25, 30].map(n => `<label><input type="radio" name="sale" value="${n}" ${num(S.settings.sale) === n ? 'checked' : ''}><span>${n ? n + '% off' : 'No sale'}</span></label>`).join('')}</fieldset><button class="btn">Save</button></form><hr><h2>Coupons</h2><p>Give family and friends something free, or give customers a word for money off.</p><p><a class="btn btn-line" href="#/owner/coupons">${icon('tag')} Make a coupon</a></p>`);
+  HOWTO.coupons = ['Type a word people will remember, like FAMILY.', 'Pick what they get, and how many times it works.', 'Press “Copy a message” and text it to them. They type the word when they check out.']; HOWTO.sale = ['Pick how much to take off and press Save. The whole shop shows the lower price.', 'Pick “No sale” when it’s over.'];
+  MORE_WORDS.coupons = 'discount code family friends free gift percent promo';
+});

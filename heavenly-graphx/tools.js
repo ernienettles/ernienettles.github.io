@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635931'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635932'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -44,7 +44,7 @@ async function useOwn(src) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, (c.width - im.width * k) / 2, (c.height - im.height * k) / 2, im.width * k, im.height * k); OWN = { id: src.length + '-' + src.slice(-12), canvas: c, src };
 }
 const frontName = k => k === 'own' ? 'Own picture' : GX.fronts[k][0];
-function sane(d) { const o = { name: tidy(d.name) }; for (const k in PARTS) { const set = PARTS[k]; o[k] = GX[set][d[k]] && on(set, d[k]) ? d[k] : on(set, GX.start[k]) ? GX.start[k] : Object.keys(GX[set]).find(x => on(set, x)) || GX.start[k]; }
+function sane(d) { const o = { name: tidy(d.name) }; for (const k in PARTS) { const set = PARTS[k]; o[k] = (k === 'font' ? canFont(d[k]) : GX[set][d[k]] && on(set, d[k])) ? d[k] : on(set, GX.start[k]) ? GX.start[k] : Object.keys(GX[set]).find(x => on(set, x)) || GX.start[k]; }
   const near = (v, lo, hi, z) => { v = parseFloat(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : z; };
   o.size = near(d.size, .5, 1.2, 1); o.x = near(d.x, -3, 3, 0); o.y = near(d.y, -.9, .9, 0);
   if (d.front === 'own' && OWN) { o.front = 'own'; o.own = OWN.id; }
@@ -57,10 +57,10 @@ const spell = d => `${frontName(d.front)} front, ${GX.colors[d.color][0].toLower
 
 /* lettering as a flat drawing, for the font buttons and for browsers without 3D */
 function letters(font, text, fill = 'currentColor') {
-  let x = 0, out = ''; for (const c of text || 'Abc') { const g = font[c]; if (!g) continue; if (g.p) out += `<path d="${g.p}" transform="translate(${x} 0)"/>`; x += g.a; }
+  let x = 0, out = '', last = ''; for (const c of text || 'Abc') { const g = font[c]; if (!g) continue; if (last && font.kern) x += font.kern(last, c); last = c; if (g.p) out += `<path d="${g.p}" transform="translate(${x} 0)"/>`; x += g.a; }
   return { w: x, g: `<g fill="${fill}">${out}</g>` };
 }
-const wordSvg = (font, text) => { const l = letters(font, text); return `<svg viewBox="-40 -900 ${l.w + 80} 1250" aria-hidden="true"><g transform="scale(1 -1)">${l.g}</g></svg>`; };
+const wordSvg = (font, text) => { if (!font) return ''; const l = letters(font, text); return `<svg viewBox="-40 -900 ${l.w + 80} 1250" aria-hidden="true"><g transform="scale(1 -1)">${l.g}</g></svg>`; };
 function flatClip(d, fonts) {
   const l = letters(fonts[d.font], d.name || ' ', GX.colors[d.color][1]), k = Math.min(.36, 760 / (l.w || 1)), back = GX.backs[d.back][1];
   return `<svg viewBox="0 0 1000 620" role="img" aria-label="${esc(d.name)} clip"><defs><pattern id="fp" width="320" height="320" patternUnits="userSpaceOnUse"><image href="${d.front === 'own' ? OWN.src : `img/fronts/${d.front}.webp`}" width="320" height="320"/></pattern></defs><g fill="${GX.claws[d.claw][1]}" stroke="rgba(60,50,40,.25)" stroke-width="3"><rect x="360" y="60" width="280" height="150" rx="34"/>${[...Array(7)].map((_, i) => `<path d="M${130 + i * 112} 440c0 60 10 100 70 104l4-20c-30-10-36-40-34-84z"/>`).join('')}<rect x="60" y="150" width="880" height="310" rx="44"/></g><rect x="78" y="166" width="844" height="278" rx="32" fill="url(#fp)" stroke="#5b3a24" stroke-width="4"/><g transform="translate(${500 - l.w * k / 2} 345) scale(${k} ${-k})" ${back === 'transparent' ? '' : `stroke="${back}" stroke-width="90" stroke-linejoin="round" paint-order="stroke"`}>${l.g}</g></svg>`;
@@ -71,7 +71,7 @@ const noGl = el => { el.closest('.stage-wrap,.hero-stage')?.classList.add('flat'
 let heroApi = null;
 MOUNT[''] = el => {
   let dead = false, asked = false; const box = $('#hero-stage'), wrap = box.closest('.hero-stage'), changed = JSON.stringify(DESIGN()) !== JSON.stringify(sane(GX.start));
-  const start = () => { if (asked || dead) return; asked = true; Promise.all([load3d(), ownReady]).then(([m]) => {
+  const start = () => { if (asked || dead) return; asked = true; Promise.all([load3d(), ownReady, needFonts(DESIGN())]).then(([m]) => {
     if (dead) return; heroApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F6DDD7', own: () => OWN.canvas }, design: DESIGN() });
     heroApi.ready.then(() => { if (!dead) { heroApi.set(DESIGN()); wrap.classList.add('ready'); } });
   }).catch(() => { asked = false; }); };
@@ -97,7 +97,7 @@ function panel(tab) {
   if (tab === 'claw') return `<h3>Claw color</h3>${dots('claw')}<p class="small">Dark claws blend into dark hair. Clear and cream stand out.</p>`;
   return `<h3>Something extra</h3>${dots('extra', 'text')}<p class="small">Bows and flowers are shaped from clay, so each one comes out a little different. Extras take up room, so short names look best with them.</p>`;
 }
-const fontButtons = () => { const d = DESIGN(); return Object.entries(GX.fonts).filter(([k]) => on('fonts', k)).map(([k, n]) => `<button data-act="gx" data-part="font" data-v="${k}" aria-pressed="${d.font === k}" aria-label="${n}">${GLYPHS ? wordSvg(GLYPHS[k], d.name || 'Name') : n}<span>${n}</span></button>`).join(''); };
+const fontButtons = () => { const d = DESIGN(); return fontRow('gx', d.font, d.name, 'data-part="font"'); };
 let GLYPHS = null;
 PAGES['graphx-it'] = arg => {
   const d = arg && readLink(arg); if (d) S.design = d; const D = DESIGN();
@@ -115,8 +115,8 @@ PAGES['graphx-it'] = arg => {
 MOUNT['graphx-it'] = (el, arg) => {
   let dead = false; const box = $('#gx-stage'), wrap = box.closest('.stage-wrap'); gx = { past: [], next: [], tab: 'name', line: gxLine, api: null }; gxLine = null;
   if (arg) { history.replaceState(null, '', '#/graphx-it/clip'); save(); }
-  glyphs().then(g => { GLYPHS = g; if (!dead && gx.tab === 'letters') $('#gx-fonts').innerHTML = fontButtons(); }).catch(() => {});
-  Promise.all([load3d(), ownReady]).then(([m]) => { if (dead) return; GLYPHS = m.fonts; gx.api = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F3EDE6', own: () => OWN.canvas }, design: DESIGN() }); box.addEventListener('gx-drag', () => { wrap.classList.add('touched'); $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', false)); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); }); gx.api.ready.then(() => dead || wrap.classList.add('ready')); })
+  needFonts(DESIGN()).then(() => { if (!dead && gx.tab === 'letters') $('#gx-fonts').innerHTML = fontButtons(); }).catch(() => {});
+  Promise.all([load3d(), ownReady, needFonts(DESIGN())]).then(([m]) => { if (dead) return; GLYPHS = m.fonts; gx.api = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#F3EDE6', own: () => OWN.canvas }, design: DESIGN() }); box.addEventListener('gx-drag', () => { wrap.classList.add('touched'); $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', false)); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); }); gx.api.ready.then(() => dead || wrap.classList.add('ready')); })
     .catch(() => { if (dead) return; noGl(box); const draw = () => glyphs().then(f => { GLYPHS = f; box.innerHTML = flatClip(DESIGN(), f); wrap.classList.add('ready'); }).catch(() => { $('.stage-load').textContent = 'The preview couldn’t load. Check your connection and refresh the page.'; }); draw(); gx.api = { set: draw, view() {}, zoom() {}, spin() {}, squeeze() {}, dispose() {}, flat: true }; });
   return () => { dead = true; gx.api?.dispose(); gx = null; };
 };
@@ -152,11 +152,11 @@ async function sizedPng(canvas, dpi) {
 async function saveSheets(list, kind, name, kit) {
   let n = 0; for (const [i, s] of list.entries()) { const pic = kind === 'print' ? s.print() : null; if (kind === 'print' && !pic) continue; if (n++) await new Promise(r => setTimeout(r, 400));
     const file = `${name}${list.length > 1 ? `-sheet-${i + 1}` : ''}${s.mat ? '-' + s.mat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}-${Math.round(s.w)}x${Math.round(s.h)}mm`; saveFile(kind === 'print' ? await sizedPng(pic.canvas, pic.dpi) : new Blob([s.svg], { type: 'image/svg+xml' }), `${file}-${kind === 'print' ? '1-print.png' : kit ? 'cut.svg' : '2-cut.svg'}`); }
-  toast(!n ? kit ? 'Kits don’t get printed. Just cut this one.' : 'This one is all plain wood, so there’s nothing to print.' : list.some(s => s.big) ? 'Saved. This one is bigger than your M2 can print in one go.' : n > 1 ? `Saved ${n} files to your downloads.` : 'Saved to your downloads.');
+  toast(!n ? kit ? 'Kits don’t get printed. Just cut this one.' : 'This one is all plain wood, so there’s nothing to print.' : list.some(s => s.puzzle) ? `Saved ${plural(n, 'file')}. This one is bigger than your M2, so the big parts are cut like puzzle pieces.` : n > 1 ? `Saved ${n} files to your downloads.` : 'Saved to your downloads.');
 }
 const FILE_HELP = 'Print the picture, let it dry, then cut. The two files are the same size, so put them on the same spot, right on top of each other. Your printer doesn’t print white, so paint the wood white first if anything on it is white or pale.';
 const fileButtons = (print, cut, more = '') => `<button class="btn btn-line btn-small" ${print} ${more}>${icon('down')} 1. Get the picture to print</button><button class="btn btn-line btn-small" ${cut} ${more}>${icon('down')} 2. Get the cut lines</button>`;
-async function cutFor(d, kind = 'cut') { try { const m = await load3d(); await saveSheets(m.clipSheets(d, m.fonts, num(S.settings.clipWidth, 100), GX), kind, fileName(d)); } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); } }
+async function cutFor(d, kind = 'cut') { try { const m = await load3d(); await needFonts(d); await saveSheets(m.clipSheets(d, m.fonts, num(S.settings.clipWidth, 100), GX), kind, fileName(d)); } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); } }
 const setView = v => $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 Object.assign(ACT, {
   gx(el) { sound('tick'); gxSet({ ...DESIGN(), [el.dataset.part]: el.dataset.v }); },

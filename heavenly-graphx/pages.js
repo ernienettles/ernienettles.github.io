@@ -33,7 +33,7 @@ ACT.unwrap = async el => {
   const [m] = await Promise.all([giftEngine, new Promise(q => setTimeout(q, calm() ? 50 : 1500))]); if (ROUTE.page !== 'gift') return;
   $('.present-wrap').hidden = true; const inn = $('.gift-in'); inn.hidden = false; scrollTo(0, 0); const box = $('#gift-stage'), wrap = box.parentElement; $('.gift-note h2').tabIndex = -1; $('.gift-note h2').focus({ preventScroll: true });
   try {
-    giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#24392F' }, design: GIFT }); await giftApi.ready; if (!giftApi) return; wrap.classList.add('ready'); if (calm()) return;
+    giftApi = m.createStudio(box, { fonts: m.fonts, options: { ...GX, stage: '#24392F', shade: 0 }, design: GIFT }); await giftApi.ready; if (!giftApi) return; wrap.classList.add('ready'); if (calm()) return;
     const b = box.getBoundingClientRect(); sky?.burst(b.left + b.width / 2, b.top + b.height * .6, 40, .7); let held = false; box.addEventListener('gx-drag', () => { held = true; }, { once: true }); giftApi.spin(true);
     GIFT_SHOW.forEach((d, i) => setTimeout(() => { if (!giftApi || held) return; giftApi.set({ ...d }); sound('sprinkle'); }, 4200 + i * 3000)); setTimeout(() => { if (giftApi && !held) giftApi.view('angle'); }, 12600);
   } catch (e) { console.error(e); box.innerHTML = '<img src="img/names.webp" alt="">'; wrap.classList.add('ready'); }

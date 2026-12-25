@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 export const QUIET = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY = 1.55, DOME = 1.2, PIXELS = 1.05e6, POLISH = 16;
 
-export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8, key: dir = [-5, 9, 6], tick, place }) {
+export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8, shade = .3, key: dir = [-5, 9, 6], tick, place }) {
   const renderer = new T.WebGLRenderer({ antialias: false, alpha: true, stencil: false, depth: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NeutralToneMapping;
   const cv = renderer.domElement; cv.setAttribute('aria-hidden', 'true'); el.replaceChildren(cv);
@@ -19,7 +19,7 @@ export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8
   key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.normalBias = .014; key.shadow.bias = -.0003; key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 42 });
   dome.position.set(1, 12, 5); scene.add(key, dome);
-  const ground = new T.Mesh(new T.PlaneGeometry(120, 120), new T.ShadowMaterial({ color: '#5A3B2E', opacity: .3 })); ground.rotation.x = -Math.PI / 2; ground.position.y = floor - .004; ground.receiveShadow = true; scene.add(ground);
+  const ground = new T.Mesh(new T.PlaneGeometry(120, 120), new T.ShadowMaterial({ color: '#5A3B2E', opacity: shade })); ground.rotation.x = -Math.PI / 2; ground.position.y = floor - .004; ground.receiveShadow = true; scene.add(ground);
 
   const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(); qs.add(quad); quad.frustumCulled = false;
   const vs = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', flat = { depthTest: false, depthWrite: false, vertexShader: vs };
@@ -53,8 +53,10 @@ export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8
   }
   /* one gentle frame at a time, with room left for scrolling and typing */
   function polish() { if (!alive || !seen || raf || slow > 1 || !ready) return; if (!n) moved = true; sample(); if (n >= POLISH) { put(sum.texture, 1 / n); return; } rest = setTimeout(() => requestAnimationFrame(polish), 24); }
+  /* how long one frame really takes. Browsers also slow pages down on their own, and that is no reason to blur the picture */
+  const dot = new Uint8Array(4), gl = renderer.getContext(), cost = () => { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); const t = performance.now(); quick(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return performance.now() - t; };
   /* if moving still isn't smooth, trade resolution for speed */
-  function pace(ms) { if (ms > 600 || document.hidden) return; if (ms < 34) { late = Math.max(0, late - .5); return; } if (++late < 6 || slow > 2) return; late = 0; slow++; if (slow === 2) { key.shadow.mapSize.set(768, 768); key.shadow.map?.dispose(); key.shadow.map = null; moved = true; } size(); }
+  function pace(ms) { if (ms > 600 || document.hidden) return; if (ms < 34) { late = Math.max(0, late - .5); return; } if (++late < 6 || slow > 2) return; if (cost() < 18) { late = -60; return; } late = 0; slow++; if (slow === 2) { key.shadow.mapSize.set(768, 768); key.shadow.map?.dispose(); key.shadow.map = null; moved = true; } size(); }
   const wake = () => { clearTimeout(rest); if (!raf) { last = performance.now(); next(); } };
   const fit = (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix(); place?.(cam); };
   function size() { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(PIXELS / (w * h))) * [1, .8, .62, .5][slow]); renderer.setSize(w, h); fit(w, h); moved = true; quick(); wake(); }

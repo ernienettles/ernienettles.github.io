@@ -87,7 +87,7 @@ export function cutFile(d, fonts, mm = 100) {
 
 export function createStudio(el, { fonts, options, design, onReady, spin = false, interactive = true }) {
   let tick = () => false, place = () => {};
-  const stage = createStage(el, { bg: options.stage || '#F3EDE6', floor: -2.86, reach: 9, key: [-7, 11, 10], tick: dt => tick(dt), place: () => place() });
+  const stage = createStage(el, { shade: options.shade ?? .3, bg: options.stage || '#F3EDE6', floor: -2.86, reach: 9, key: [-7, 11, 10], tick: dt => tick(dt), place: () => place() });
   const { scene, cam, renderer, cv } = stage, clip = new T.Group(); clip.position.y = .25; scene.add(clip);
 
   const tex = {}, aniso = renderer.capabilities.getMaxAnisotropy();

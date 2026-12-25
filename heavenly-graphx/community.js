@@ -40,4 +40,3 @@ FORM.review = f => { const v = Object.fromEntries(new FormData(f)), k = reviewPe
 
 /* messages from the contact page land on her dashboard */
 FORM.contact = f => { S.inbox.unshift({ id: uid('msg'), at: Date.now(), name: f.elements.n.value.trim(), email: f.elements.e.value.trim(), type: f.elements.t.value, text: f.elements.m.value.trim().slice(0, 2000), state: 'new' }); save(); f.innerHTML = '<h2 tabindex="-1">Got it</h2><p>This is a preview, so nobody was emailed. Your message is on the practice dashboard in this browser. <a href="#/owner/inbox">See it there</a></p>'; $('h2', f).focus(); };
-FORM.news = f => { const email = $('input', f).value.trim().toLowerCase(); if (!S.subs.some(s => s.email === email)) S.subs.push({ email, at: Date.now() }); save(); f.reset(); toast('You’re on the list. This is a preview, so no emails go out yet.'); };

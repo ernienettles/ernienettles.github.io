@@ -53,7 +53,7 @@ const pickPage = () => { const all = itemOrder(), card = (h, img, k, t, p) => `<
   return `<div class="tool-page pick-page"><div class="wrap"><header class="page-head"><h1>GraphX It</h1><p>What do you want to make? Pick one and you can design it yourself.</p></header>
   <div class="pick-two">${card('clip', 'hero-clip', 'name-clip', 'Name clip', `Pick a pattern and put a name on it. ${money(blankPrice('clip'))}.`)}${card('drawing', 'draw-after', 'drawing', 'Use a drawing', 'Upload a drawing or handwriting and we’ll cut it out of wood.')}</div>
   <section class="pick-group" data-part="biz"><h2>For your business</h2><div class="pick-two">${bizCards()}</div></section>
-  ${Object.entries(GX.groups).map(([g, n]) => { const l = all.filter(k => GX.blanks[k].g === g); return l.length ? `<section class="pick-group"><h2>${n}</h2><div class="starts items">${l.map(k => `<button type="button" data-act="make-item" data-v="${k}">${ideaPic(k)}<span>${esc(GX.blanks[k].n)} <small>${money(blankPrice(k))}</small>${fullFlag(k)}</span></button>`).join('')}</div></section>` : ''; }).join('')}${mark}</div></div>`; };
+  ${Object.entries(GX.groups).map(([g, n]) => { const l = all.filter(k => GX.blanks[k].g === g); return l.length ? `<section class="pick-group"><h2>${n}</h2><div class="starts items">${l.map(k => `<button type="button" data-act="make-item" data-v="${k}">${ideaPic(k)}<span>${esc(GX.blanks[k].n)} <small>${money(blankPrice(k))}</small>${fullFlag(k)}</span></button>`).join('')}</div></section>` : ''; }).join('')}${colorNote()}${mark}</div></div>`; };
 ACT['make-item'] = el => { nextItem = el.dataset.v; go('graphx-it/scratch'); };
 const onBoard = arg => arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~');
 PAGES['graphx-it'] = arg => !arg ? pickPage() : onBoard(arg) ? boardPage(arg) : clipPage(arg).replace('</p></div></header>', `</p></div>${modes('graphx-it/clip')}</header>`).replace('<h1>', allItems + '<h1>');
@@ -78,7 +78,7 @@ function boardPage(arg) {
     <div id="bd-piece"></div><div class="tab-panel" id="bd-panel" role="tabpanel"></div>
     <div class="tool-links"><button class="link" data-act="bd-save">${icon('heart')} Save design</button><button class="link" data-act="bd-share">${icon('share')} Copy link</button><button class="link" data-act="bd-photo">${icon('down')} Save picture</button></div>
     ${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP} Thin lines show where each piece gets glued.</p><div class="row">${fileButtons('data-act="bd-print"', 'data-act="bd-cut"')}</div><p>Like this one? Save it so customers can start from it.</p><button class="btn btn-line btn-small" data-act="bd-starter">${icon('plus')} Add to my starter designs</button></div>` : ''}
-    <div id="bd-order">${lineNote(d)}</div><div class="tool-buy"><div><b id="bd-price">${money(boardPrice(d))}</b><span id="bd-say">${boardSay(d)}</span></div><button class="btn" data-act="bd-add">${orderWords(kindOfBoard(d))}</button></div>${mark}</section></div></div>`;
+    <div id="bd-order">${lineNote(d)}</div><div class="tool-buy"><div><b id="bd-price">${money(boardPrice(d))}</b><span id="bd-say">${boardSay(d)}</span></div><button class="btn" data-act="bd-add">${orderWords(kindOfBoard(d))}</button></div>${colorNote()}${mark}</section></div></div>`;
 }
 const inches = n => { const i = n / 25.4; return i < 4 ? Math.round(i * 4) / 4 : Math.round(i); };
 /* a door hanger can also go out as plain wood with the paint, for people who want to paint it themselves */

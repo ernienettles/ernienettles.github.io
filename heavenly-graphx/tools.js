@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635932'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635933'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -109,7 +109,7 @@ PAGES['graphx-it'] = arg => {
   <section class="tool-side" aria-label="Choices"><div class="tabs" role="tablist">${Object.entries(TABS).map(([k, t], i) => `<button role="tab" id="tab-${k}" data-act="gx-tab" data-v="${k}" aria-selected="${!i}" aria-controls="gx-panel" ${i ? 'tabindex="-1"' : ''}>${t}</button>`).join('')}</div>
     <div class="tab-panel" id="gx-panel" role="tabpanel" aria-labelledby="tab-name">${panel('name')}</div>
     <div class="tool-links"><button class="link" data-act="gx-any">${icon('dice')} Surprise me</button><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-share">${icon('share')} Copy link</button><button class="link" data-act="gx-photo">${icon('down')} Save picture</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="gx-print"', 'data-act="gx-cut"')}</div></div>` : ''}
-    ${orderNote('name-clip')}<div class="tool-buy"><div><b>${money(S.settings.customClip)}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">${orderWords('name-clip')}</button></div>${mark}</section></div>
+    ${orderNote('name-clip')}<div class="tool-buy"><div><b>${money(S.settings.customClip)}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">${orderWords('name-clip')}</button></div>${colorNote()}${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/market.webp', 'A pegboard full of finished wood name clips')}</div><div><h2>What happens after you order</h2><ol class="steps3 tall"><li><b>Print and cut</b>Our laser prints your design and cuts it out of thin wood.</li><li><b>Put together</b>We glue the letters onto the front by hand.</li><li><b>Set</b>Then it goes on the claw you picked, and we check it over before we mail it.</li></ol><p class="small">Your clip will look a lot like the picture, but it’s handmade, so expect small differences.</p></div></section></div>`;
 };
 MOUNT['graphx-it'] = (el, arg) => {
@@ -234,7 +234,7 @@ PAGES['wax-melt-bar'] = () => `<div class="tool-page wax-page"><header class="wr
     <h2 class="side-h">Label</h2><div class="label-make"><canvas id="wx-label" width="1240" height="760" role="img" aria-label="Your box label"></canvas><div class="opts labels" role="group" aria-label="Label design">${labelsOn().map((k, i) => `<button data-act="wx-label" data-v="${k}" aria-pressed="${!i}"><span>${LABELS[k][0]}</span></button>`).join('')}</div></div>
     <label class="field">Name your blend<input id="wx-name" data-in="wx-name" maxlength="22" placeholder="Sunday porch" autocomplete="off"></label><label class="field">Add a line under it (optional)<input id="wx-line" data-in="wx-line" maxlength="34" placeholder="Made for Aunt Jo" autocomplete="off"></label>
     <div class="seg wide" role="group" aria-label="Lettering">${Object.entries(LABEL_TYPE).map(([k, [n]], i) => `<button data-act="wx-type" data-v="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
-    ${orderNote('wax-bar').replace('design one', 'mix one').replace(' and save it', '')}<div class="tool-buy"><div><b>${money(S.settings.waxBar)}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">${orderWords('wax-bar')}</button></div>${mark}</section></div>
+    ${orderNote('wax-bar').replace('design one', 'mix one').replace(' and save it', '')}<div class="tool-buy"><div><b>${money(S.settings.waxBar)}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">${orderWords('wax-bar')}</button></div>${colorNote()}${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/melt.webp', 'Six finished wax melts in a clear box', 1000)}</div><div><h2>How to use them</h2><ol class="steps3 tall"><li><b>Break one off</b>Pop a cube out of the box and set it in your wax warmer.</li><li><b>Let it melt</b>One cube scents most rooms for an evening.</li><li><b>Swap it</b>When the scent fades, let it cool, pop it out and pick another.</li></ol><p class="small">Use a warmer made for wax melts, and keep hot wax away from kids and pets.</p></div></section></div>`;
 const labelsOn = () => { const l = Object.keys(LABELS).filter(k => on('labels', k)); return l.length ? l : ['classic']; };
 function wxLabel(x, w, h, name, scents) {

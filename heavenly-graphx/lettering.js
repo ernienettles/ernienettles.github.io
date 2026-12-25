@@ -19,7 +19,7 @@ const fontWait = {};
 /* the outlines, for drawing and cutting. The first six styles are always there. */
 async function needFont(id) {
   const all = await glyphs(); GLYPHS = all; if (!id || all[id] || !STYLES.has(id)) return;
-  await (fontWait[id] ||= Promise.all([import('./graphx-it/letters.js?v=635932'), fontFile(id)]).then(([m, data]) => { all[id] = m.readFont(data).font; }).catch(e => { delete fontWait[id]; throw e; }));
+  await (fontWait[id] ||= Promise.all([import('./graphx-it/letters.js?v=635933'), fontFile(id)]).then(([m, data]) => { all[id] = m.readFont(data).font; }).catch(e => { delete fontWait[id]; throw e; }));
 }
 /* every style a design uses. One that won't load falls back to Brush instead of stopping everything. */
 const fontsIn = d => { const got = new Set(), look = v => { if (Array.isArray(v)) v.forEach(look); else if (v && typeof v === 'object') for (const k in v) k === 'font' && typeof v[k] === 'string' ? got.add(v[k]) : k !== 'paths' && look(v[k]); }; look(d); return [...got]; };
@@ -80,7 +80,7 @@ async function unzip(buf) {
 }
 INPUT['fp-add'] = async el => {
   const files = []; let bad = 0, got = 0, have = 0; for (const f of el.files) { const buf = await f.arrayBuffer(); if (/\.zip$/i.test(f.name)) files.push(...await unzip(buf).catch(() => [])); else files.push({ name: f.name, data: buf }); }
-  el.value = ''; const m = await import('./graphx-it/letters.js?v=635932').catch(() => null); if (!m) return toast('That didn’t load. Check your connection and try again.');
+  el.value = ''; const m = await import('./graphx-it/letters.js?v=635933').catch(() => null); if (!m) return toast('That didn’t load. Check your connection and try again.');
   for (const f of files) try {
     /* the same font often comes twice, once as TTF and once as OTF */
     const x = m.readFont(f.data), n = f.name.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+regular$/i, '').trim().slice(0, 40) || x.name; if (!x.font.a && !x.font.A) throw Error('no letters'); if ((S.myFonts || []).some(q => q.n === n)) { have++; continue; }

@@ -62,8 +62,8 @@ function islands(l, k, bed) {
   for (let j = 1; j <= all.length; j++) { best[j] = [1e9, 0, j - 1]; for (let i = j - 1; i >= 0; i--) { if (i < j - 1 && !fits(all.slice(i, j).flat())) break; const c = best[i][0] + 1, g = best[i][1] + gap(i) * k; if (c < best[j][0] || c === best[j][0] && g > best[j][1]) best[j] = [c, g, i]; } }
   const out = []; for (let j = all.length; j > 0; j = best[j][2]) out.unshift(all.slice(best[j][2], j).flat()); return out;
 }
-const split1 = (p, k, kit) => { const bed = kit || sheet(p.f) || p.f.k === 'wood' && !p.f.dark && !p.g?.length ? CUT : PRINT; if (!puzzle(p.l, k, bed)) return [p]; const sets = islands(p.l, k, bed); return sets.flatMap((l, i) => cut1({ ...p, l, n: sets.length > 1 ? `${p.n} (part ${i + 1} of ${sets.length})` : p.n }, k, bed)); };
-const cut1 = (p, k, bed) => { const z = puzzle(p.l, k, bed); if (!z) return [p]; const g = p.g?.length ? z.turn ? turn(p.g) : p.g : []; return z.list.map((l, i) => ({ ...p, l, g: g.length ? clip('ctIntersection', g, l) : [], turned: z.turn, n: z.list.length > 1 ? `${p.n} (puzzle piece ${i + 1} of ${z.list.length})` : p.n, puzzle: z.list.length > 1 })); };
+const split1 = (p, k, kit) => { const bed = kit || sheet(p.f) || p.f.k === 'wood' && !p.f.dark && !p.g?.length && !p.art ? CUT : PRINT; if (!puzzle(p.l, k, bed)) return [p]; const sets = islands(p.l, k, bed); return sets.flatMap((l, i) => cut1({ ...p, l, n: sets.length > 1 ? `${p.n} (part ${i + 1} of ${sets.length})` : p.n }, k, bed)); };
+const cut1 = (p, k, bed) => { const z = puzzle(p.l, k, bed); if (!z) return [p]; const g = p.g?.length ? z.turn ? turn(p.g) : p.g : [], art = p.art?.map(q => ({ ...q, l: z.turn ? turn(q.l) : q.l })); return z.list.map((l, i) => ({ ...p, l, g: g.length ? clip('ctIntersection', g, l) : [], turned: z.turn, ...(art ? { art: art.map(q => ({ ...q, l: clip('ctIntersection', q.l, l) })).filter(q => q.l.length) } : {}), n: z.list.length > 1 ? `${p.n} (puzzle piece ${i + 1} of ${z.list.length})` : p.n, puzzle: z.list.length > 1 })); };
 
 function lay(parts, k, kit) {
   const groups = new Map(), BED = kit ? CUT : PRINT;
@@ -77,10 +77,10 @@ const lines = (l, p, k) => l.map(o => 'M' + o.map(q => `${f((q.X / K - p.o[0]) *
 const svg = (s, k, glue) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(s.w)}mm" height="${f(s.h)}mm" viewBox="0 0 ${f(s.w)} ${f(s.h)}">\n${s.parts.map(p => { const n = p.n.replace(/[&<>"]/g, ''); return `<g id="${n.replace(/[^\w]+/g, '-')}"><title>${n}</title>${glue && p.g?.length ? `<path fill="none" stroke="#0000FF" stroke-width="0.1" d="${lines(p.g, p, k)}"/>` : ''}<path fill="none" stroke="#FF0000" stroke-width="0.1" d="${lines(p.l, p, k)}"/></g>\n`; }).join('')}</svg>\n`;
 function picture(s, k) {
   const z = Math.min(300 / 25.4, 9000 / Math.max(s.w, s.h), Math.sqrt(4e7 / (s.w * s.h))), c = document.createElement('canvas'); c.width = Math.round(s.w * z); c.height = Math.round(s.h * z); const x = c.getContext('2d'); let any = false; x.scale(c.width / s.w, c.height / s.h); x.lineJoin = 'round';
-  for (const p of s.parts) {
-    const F = p.f, plain = F.k === 'wood' && !F.dark; if (!plain) { any = true; let ink = F.c; const pic = F.k === 'pattern' ? front(F.p).color : F.k === 'wood' ? woodTile('walnut') : null;
+  for (const q of s.parts.flatMap(p => [p, ...(p.art || []).map(a => ({ ...p, f: a.f, l: a.l, g: null, thin: 1 }))])) {
+    const p = q, F = p.f, plain = F.k === 'wood' && !F.dark; if (!plain) { any = true; let ink = F.c; const pic = F.k === 'pattern' ? front(F.p).color : F.k === 'wood' ? woodTile('walnut') : null;
       if (pic) { const [tx, ty] = p.tile || (F.k === 'wood' ? [6, 3] : [9.7, 3.1]); ink = x.createPattern(pic, 'repeat'); const M = new DOMMatrix([1, 0, 0, 1, p.x - p.o[0] * k, p.y + p.o[3] * k]); if (p.turned) M.rotateSelf(-90); ink.setTransform(M.translateSelf(-tx * k / 2, -ty * k / 2).scaleSelf(tx * k / pic.width, ty * k / pic.height)); }
-      const d = new Path2D(lines(p.l, p, k)); x.fillStyle = x.strokeStyle = ink; x.lineWidth = BLEED * 2; x.fill(d, 'evenodd'); x.stroke(d); }
+      const d = new Path2D(lines(p.l, p, k)); x.fillStyle = x.strokeStyle = ink; x.lineWidth = BLEED * 2; x.fill(d, 'evenodd'); if (!p.thin) x.stroke(d); }
     if (p.g?.length) { any = true; x.strokeStyle = '#8A7A6C'; x.lineWidth = .25; x.stroke(new Path2D(lines(p.g, p, k))); } /* covered up once the piece is glued on */
   } return any ? { canvas: c, dpi: c.width / s.w * 25.4 } : null;
 }
@@ -88,4 +88,6 @@ function picture(s, k) {
 const fewest = (parts, k, kit) => { const cut = parts.flatMap(p => split1(p, k, kit)), tall = p => { const o = box(p.l); return o[3] - o[2]; }, a = lay(cut, k, kit), b = lay([...cut].sort((p, q) => tall(q) - tall(p)), k, kit); return b.length < a.length ? b : a; };
 const files = (parts, k, kit) => fewest(parts, k, kit).map(s => ({ w: f(s.w), h: f(s.h), mat: s.mat, puzzle: s.parts.some(p => p.puzzle), svg: svg(s, k, kit), print: () => s.mat || kit ? null : picture(s, k) }));
 export const boardSheets = (d, lib) => { const { parts, k } = boardParts(d, lib); return files(parts, k, d.kit); };
+/* printed right on one piece, or cut in layers */
+export const nameFiles = parts => files(parts, 1);
 export const clipSheets = (d, fonts, mm, table) => { const { parts, k } = clipParts(d, fonts, mm, table); return files(parts, k); };

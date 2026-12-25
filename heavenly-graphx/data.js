@@ -61,7 +61,7 @@ const START = {
     { name: 'Berry patch', color: '#B98489', note: 'Ripe and jammy' }, { name: 'Sea salt', color: '#99A8AD', note: 'Breezy and clean' }
   ],
   waxColors: [['Cream', '#F6EBD6'], ['Blush', '#EFC4BC'], ['Rose', '#D98C93'], ['Red', '#B63A42'], ['Peach', '#F0B08A'], ['Butter', '#F2D98B'], ['Sage', '#A9BFA0'], ['Mint', '#BCDCCB'], ['Sky', '#A9CBDD'], ['Lavender', '#BBA7D0'], ['Plum', '#80507A'], ['Cocoa', '#7A5240'], ['Black', '#38312F'], ['White', '#FCFAF5']].map(([name, color]) => ({ name, color })),
-  waitlist: [], sales: [], expenses: [], supplies: [], inbox: [], reviews: [], events: [], letters: [], subs: [], notes: {},
+  waitlist: [], sales: [], expenses: [], supplies: [], inbox: [], reviews: [], events: [], letters: [], subs: [], noMail: [], mail: null, mails: [], names: [], notes: {},
   codes: [{ code: 'WELCOME10', type: 'percent', value: 10 }, { code: 'GIFT25', type: 'gift', value: 25 }],
   settings: {
     headline: 'Put your name on a hair clip',

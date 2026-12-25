@@ -146,10 +146,9 @@ function footer() {
     <nav aria-label="Shop"><h3>Shop</h3>${S.categories.slice(0, 7).map(c => `<a href="#/shop/${c.id}">${esc(c.name)}</a>`).join('')}</nav>
     <nav aria-label="Make your own"><h3>Make your own</h3><a href="#/graphx-it/clip">Name clips</a><a href="#/graphx-it/drawing">Turn a drawing into wood</a><a href="#/graphx-it/scratch">Design from scratch</a><a href="#/wax-melt-bar">Wax Melt Bar</a><a href="#/product/wildflower-kit">Wildflower paint kit</a><a href="#/product/gift-card">Gift cards</a></nav>
     <nav aria-label="Help"><h3>Help</h3><a href="#/faq">Questions and answers</a><a href="#/shipping">Shipping and pickup</a><a href="#/returns">Returns</a><a href="#/care">Care</a><a href="#/contact">Contact</a></nav>
-    <nav aria-label="More"><h3>More</h3><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Facebook</a><a href="https://heavenlygraphxrents.rentalsetup.com" target="_blank" rel="noopener">Party rentals</a><a href="#/blog">Blog</a><a href="#/privacy">Privacy</a><a href="#/owner">Owner dashboard</a></nav></div>
+    <nav aria-label="More"><h3>More</h3><a href="https://www.facebook.com/heavenlygraphx" target="_blank" rel="noopener">Facebook</a><a href="https://heavenlygraphxrents.rentalsetup.com" target="_blank" rel="noopener">Party rentals</a><a href="#/events">Markets and parties</a><a href="#/blog">Blog</a><a href="#/privacy">Privacy</a><a href="#/owner">Owner dashboard</a></nav></div>
     <p class="wrap foot-end">© ${new Date().getFullYear()} Heavenly GraphX. Made by hand in Macclenny, Florida.</p>`;
 }
-FORM.news = f => { f.reset(); toast('This is a preview, so nothing was sent. On the real site this joins the email list.'); };
 ACT.search = () => {
   const d = $('#search'); d.innerHTML = `<form data-form="search" role="search"><label class="sr" for="q">Search the shop</label>${icon('search')}<input id="q" type="search" data-in="search" placeholder="Try leopard, earrings or Easter" autocomplete="off"><button type="button" class="ico" data-act="close" aria-label="Close search">${icon('close')}</button></form><div id="hits" aria-live="polite"></div>`;
   d.showModal(); hits('');
@@ -266,7 +265,7 @@ const summary = () => `<h2>Your order</h2><ul class="lines">${S.cart.map(lineVie
 PAGES.checkout = () => {
   if (!S.cart.length) return `<div class="wrap page">${crumbs(['', 'Checkout'])}<div class="empty"><h1>Your cart is empty</h1><a class="btn" href="#/shop">Find something</a></div></div>`;
   const T = S.settings, ships = shipsOut();
-  return `<div class="wrap page">${crumbs(['', 'Checkout'])}<header class="page-head"><h1>Check out</h1></header><div class="check"><form data-form="order"><p class="notice">Preview only. Nothing is charged, and what you type here isn’t saved or sent. <button type="button" class="link" data-act="sample">Fill in sample details</button></p>
+  return `<div class="wrap page">${crumbs(['', 'Checkout'])}<header class="page-head"><h1>Check out</h1></header><div class="check"><form data-form="order"><p class="notice">Preview only. Nothing is charged or sent. What you type only stays in this browser. <button type="button" class="link" data-act="sample">Fill in sample details</button></p>
     <fieldset class="panel"><legend>1. Who is it from?</legend><label class="field">Full name<input name="name" autocomplete="off" required></label><label class="field">Email, for the receipt<input name="email" type="email" autocomplete="off" required></label></fieldset>
     ${ships ? `<fieldset class="panel"><legend>2. How should it get there?</legend><div class="choice">${[['ship', 'Ship it', `${totals().sub - totals().off >= T.freeOver ? 'Free' : money(T.shipping)}, by USPS`], ['pickup', 'Pick it up', 'Free, in Macclenny']].map(([v, t, s]) => `<label><input type="radio" name="ship" value="${v}" data-in="ship" ${S.ship === v ? 'checked' : ''}><span><b>${t}</b>${s}</span></label>`).join('')}</div><div id="addr" ${S.ship === 'pickup' ? 'hidden' : ''}><label class="field">Street address<input name="street" autocomplete="off" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><div class="three"><label class="field">City<input name="city" autocomplete="off" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><label class="field">State<input name="state" autocomplete="off" maxlength="2" ${S.ship === 'pickup' ? 'disabled' : ''} required></label><label class="field">ZIP<input name="zip" inputmode="numeric" autocomplete="off" pattern="[0-9]{5}" title="Five numbers" ${S.ship === 'pickup' ? 'disabled' : ''} required></label></div></div></fieldset>` : ''}
     <fieldset class="panel"><legend>${ships ? 3 : 2}. A note for the box</legend><label class="field">Gift note or special instructions (optional)<textarea name="note" rows="2" maxlength="200"></textarea></label></fieldset>
@@ -275,12 +274,12 @@ PAGES.checkout = () => {
 };
 INPUT.ship = el => { S.ship = el.value; const off = S.ship === 'pickup'; $('#addr').hidden = off; $$('#addr input').forEach(i => i.disabled = off); cartChanged(); };
 ACT.sample = () => { const f = $('[data-form="order"]'); Object.entries({ name: 'Sample Customer', email: 'sample@example.com', street: '123 Sample Street', city: 'Macclenny', state: 'FL', zip: '32063' }).forEach(([k, v]) => f[k] && (f[k].value = v)); };
-function placeOrder(items, total, how, note) {
-  const o = { no: 1001 + S.orders.length, at: Date.now(), items, total, how, note, done: false }; S.orders.unshift(o); return o;
+function placeOrder(items, total, how, note, who) {
+  const o = { no: Math.max(1000, ...S.orders.map(x => x.no)) + 1, at: Date.now(), items, total, how, note, who, done: false }; S.orders.unshift(o); return o;
 }
 FORM.order = f => {
   const t = totals(); S.cart.forEach(l => { const p = prod(l.id); if (p && !p.digital) p.stock = Math.max(0, num(p.stock) - l.qty); });
-  const o = placeOrder(S.cart.map(l => ({ name: lineName(l), qty: l.qty, note: l.note || '', img: lineImg(l), id: l.custom ? '' : l.id, clip: l.custom?.clip, wax: l.custom?.wax, board: l.custom?.board })), t.total, shipsOut() ? S.ship : 'email', f.note.value.trim());
+  const o = placeOrder(S.cart.map(l => ({ name: lineName(l), qty: l.qty, note: l.note || '', img: lineImg(l), id: l.custom ? '' : l.id, clip: l.custom?.clip, wax: l.custom?.wax, board: l.custom?.board })), t.total, shipsOut() ? S.ship : 'email', f.note.value.trim(), { name: f.elements.name.value.trim(), email: f.elements.email.value.trim(), street: f.elements.street?.disabled ? '' : f.elements.street?.value.trim() || '', place: f.elements.street && !f.elements.street.disabled ? `${f.elements.city.value.trim()}, ${f.elements.state.value.trim().toUpperCase()} ${f.elements.zip.value.trim()}` : '' });
   S.cart = []; S.code = ''; save(); go('thanks/' + o.no);
 };
 PAGES.thanks = no => `<div class="wrap page narrow center-text"><div class="empty"><h1>Thank you!</h1><p>Practice order ${esc(no)} is in. On the real shop a receipt would be on its way, and the order would be waiting on the dashboard.</p><div class="row"><a class="btn" href="#/owner/orders">See it on the dashboard</a><a class="btn btn-line" href="#/shop">Keep shopping</a></div></div></div>`;

@@ -63,7 +63,7 @@ const START = {
   settings: {
     headline: 'Put your name on a hair clip',
     intro: 'We make every clip by hand in Macclenny, Florida. Type in a name to see how yours will look.',
-    about: 'Heavenly GraphX is a small handmade shop in Macclenny, Florida. Made by Yaya is our line of hair clips and earrings.\n\nI started out with a paint studio, mostly making signs. Then I got a laser cutter and started making smaller things too, like earrings, Easter tags, name clips and paint kits.\n\nI still make everything myself. I cut it, paint it, put it together and pack it up.',
+    about: 'Heavenly GraphX is a small handmade shop in Macclenny, Florida. Made by Yaya is my line of hair clips and earrings.\n\nI started out with a paint studio, mostly making signs. Then I got a laser cutter and started making smaller things too, like earrings, Easter tags, name clips and paint kits.\n\nI still make everything myself. I cut it, paint it, put it together and pack it up.',
     notice: '', shipping: 5, freeOver: 50, customClip: 18, waxBar: 7, off: [], items: {}, mine: [], starters: [], open: { mode: 'always', from: '', to: '', back: '', all: false, msg: 'window' }, labelLine: 'Heavenly GraphX',
     /* what people read when something isn’t open. [item] turns into the name of whatever they were looking at. */
     messages: [

@@ -13,8 +13,9 @@ const GX = {
   },
   backs: { none: ['None', 'transparent'], black: ['Black', '#2B2826'], white: ['White', '#FFFDF8'], wood: ['Natural wood', '#D0A062'], walnut: ['Walnut', '#5A3A24'] },
   claws: { clear: ['Clear', '#E9EEEE'], sage: ['Sage', '#94AD9C'], blush: ['Blush', '#E2ACA8'], lavender: ['Lavender', '#C3A9C4'], cream: ['Cream', '#F0E6CC'], tortoise: ['Tortoise', '#8A4B1C'], black: ['Black', '#201D1C'] },
+  lens: { in5: ['5 inch', 1.25], in4: ['4 inch', 1], in2: ['2 inch', .5] },
   extras: { none: 'None', bow: 'Clay bow', flowers: 'Clay flowers', heart: 'Heart' },
-  start: { name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'black', claw: 'clear', extra: 'none', size: 1, x: 0, y: 0 },
+  start: { name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'black', claw: 'clear', extra: 'none', len: 'in4', size: 1, x: 0, y: 0 },
   ideas: [
     { id: 'mama', title: 'Leopard and pink', d: { name: 'Mama', font: 'brush', front: 'leopard', color: 'pink', back: 'black', claw: 'clear', extra: 'none' } },
     { id: 'nana', title: 'Eucalyptus', d: { name: 'Nana', font: 'retro', front: 'eucalyptus', color: 'wood', back: 'walnut', claw: 'sage', extra: 'none' } },

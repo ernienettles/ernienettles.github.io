@@ -32,7 +32,7 @@ function nurseryPage() {
     <li><b>Lettering</b><div class="fonts" id="ns-fonts" role="group" aria-label="Lettering">${nurseryFonts()}</div></li>
     <li><b>Shape and size</b><div class="shapes" role="group" aria-label="Shape">${GX.blanks.nursery.bases.filter(b => b === 'hug' || on('bases', b)).map(b => b === 'hug' ? `<button type="button" class="hug" data-act="ns-set" data-k="base" data-v="hug" aria-pressed="${d.base === 'hug'}">Cut around the picture</button>` : `<button type="button" data-act="ns-set" data-k="base" data-v="${b}" aria-pressed="${d.base === b}" aria-label="${GXS.bases[b][0]}" title="${GXS.bases[b][0]}">${GXS.svg(GXS.bases[b][1], GXS.bases[b][2])}</button>`).join('')}</div><div class="sizes" id="ns-sizes" role="group" aria-label="Size">${nurserySizes()}</div><div id="ns-big">${nurseryBig(d)}</div></li></ol>
     ${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="ns-file" data-v="print"', 'data-act="ns-file" data-v="cut"')}</div></div>` : ''}
-    <div id="ns-note">${orderNote('nursery')}</div><div class="tool-buy"><div><b id="ns-price">${money(nurseryPrice(d.mm))}</b><span id="ns-say">${nurserySay(d)}</span></div><button class="btn" data-act="ns-add">${orderWords('nursery')}</button></div>${colorNote()}${mark}</section></div></div>`;
+    <div id="ns-note">${orderNote('nursery')}</div><div class="tool-buy"><div><b id="ns-price">${money(nurseryPrice(d.mm))}</b><span id="ns-say">${nurserySay(d)}</span></div><button class="btn" data-act="ns-add">${orderWords('nursery')}</button></div>${mark}</section></div></div>`;
 }
 function nurseryMount() {
   let dead = false; const box = $('#ns-stage'), wrap = box.closest('.stage-wrap'), mine = ns = { api: null, t: 0, q: 0 };

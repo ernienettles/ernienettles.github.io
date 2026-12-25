@@ -243,7 +243,7 @@ PAGES.product = id => {
   <div class="buy"><h1>${esc(p.name)}</h1><p class="buy-price">${priceTag(p)}${p.tbd ? '<span class="small">Preview price</span>' : ''}</p>${paras(p.desc || (START.products.some(x => x.id === p.id) ? 'This is a sample item. The real one will get its own photos and description.' : ''))}
     <form data-form="buy" data-id="${p.id}">${p.gift ? `<fieldset class="amounts"><legend>Amount</legend>${[10, 25, 50, 75].map((v, i) => `<label><input type="radio" name="amount" value="${v}" ${i === 1 ? 'checked' : ''}><span>${money(v)}</span></label>`).join('')}</fieldset>` : ''}${p.choices?.length ? `<label class="field">Which one?<select name="note">${p.choices.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>` : p.personal ? `<label class="field">${esc(p.personalLabel || 'Name or word (optional)')}<input name="note" maxlength="40" ${p.personalLabel ? 'required' : 'placeholder="Leave blank to get it as shown"'}></label>` : ''}
     ${out ? '<p class="notice">Sold out right now. Save it to your wishlist, or ask us to make another.</p>' : !taking('p:' + p.id).ok ? `${orderNote('p:' + p.id).replace('You can still design one and save it.', '')}<button type="button" class="btn btn-wide" data-act="closed-note" data-k="p:${p.id}">Notify me when it’s back</button>` : `${orderNote('p:' + p.id)}<div class="buy-row">${p.digital ? '' : `<label class="qty">Quantity<select name="qty">${Array.from({ length: Math.min(10, num(p.stock)) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>`}<button class="btn btn-wide">Add to cart</button></div>`}</form>
-    ${p.digital ? '' : colorNote()}<button class="link wish-link" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}">${icon('heart')} Save to wishlist</button>
+    <button class="link wish-link" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}">${icon('heart')} Save to wishlist</button>
     ${!p.digital && !out && num(p.stock) < 4 ? `<p class="small">Only ${p.stock} made.</p>` : ''}
     ${p.id === 'hanger-kit' ? `<p class="buy-gx"><a href="#/graphx-it/scratch" data-act="kit-own">Want a different design? Make one in GraphX It and get it as a kit.</a></p>` : ''}
     ${p.cat === 'hair-clips' ? `<p class="buy-gx"><a href="#/graphx-it/clip">Want a different name or pattern? GraphX it.</a></p>` : ''}
@@ -313,7 +313,7 @@ function render(keep) {
   $('#preview').innerHTML = S.settings.notice && page !== 'owner' ? esc(S.settings.notice) : `This is a preview. <span class="long">Most prices are placeholders and nothing can be bought yet.</span> ${page === 'owner' ? '' : '<a href="#/owner">Try the owner dashboard</a>'}`;
   document.title = (page ? ($('h1', main)?.textContent || 'Shop') + ' | ' : '') + 'Heavenly GraphX' + (page ? '' : ' | Handmade hair clips and earrings');
   if (keep) scrollTo({ top: y, behavior: 'instant' }); else { scrollTo({ top: 0, behavior: 'instant' }); if (was.page !== null) main.focus({ preventScroll: true }); if (page === 'shop') $('.shop-cats [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); }
-  cleanup = MOUNT[page]?.(main, arg) || null; sweepParts();
+  cleanup = MOUNT[page]?.(main, arg) || null; sweepParts(); if (typeof helpBtn === 'function') helpBtn();
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (el) { const f = ACT[el.dataset.act]; f?.(el, e); }

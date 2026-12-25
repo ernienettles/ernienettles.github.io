@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635934'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635935'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -33,7 +33,10 @@ ACT.sound = el => { S.sound = !S.sound; save(); el.outerHTML = soundButton(); so
 const mark = `<p class="mark"><img src="img/logo.png" alt="" width="54" height="36"><span><b>A Heavenly GraphX original.</b> Made just for this shop.</span></p>`;
 
 /* ---------- the current design ---------- */
-const PARTS = { front: 'fronts', font: 'fonts', color: 'colors', back: 'backs', claw: 'claws', extra: 'extras' };
+const PARTS = { front: 'fronts', font: 'fonts', color: 'colors', back: 'backs', claw: 'claws', extra: 'extras', len: 'lens' };
+/* clips come in three sizes. The other two cost the same as the 4 inch one until she sets a price. */
+const lenOf = d => GX.lens[d?.len] ? d.len : 'in4', lenSay = d => GX.lens[lenOf(d)][0], clipPrice = d => num((S.settings.clipPrices || {})[lenOf(d)], num(S.settings.customClip, 18)), clipWide = d => { const k = lenOf(d); return num((S.settings.clipWidths || {})[k], Math.round(num(S.settings.clipWidth, 100) * GX.lens[k][1])); };
+const lenPicks = (act, now, say = clipPrice) => { const l = Object.keys(GX.lens).filter(k => on('lens', k)), apart = new Set(l.map(k => say({ len: k }))).size > 1; return `<div class="opts lens" role="group" aria-label="Clip size">${l.map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i style="width:${GX.lens[k][1] * 44}px"></i><span>${GX.lens[k][0]}${apart ? `, ${money(say({ len: k }))}` : ''}</span></button>`).join('')}</div>`; };
 const on = (set, k) => !S.settings.off.includes(set + ':' + k);
 const tidy = n => [...String(n || '')].filter(c => /[A-Za-z0-9 &'\-.!#]/.test(c === '’' ? "'" : c)).map(c => c === '’' ? "'" : c).join('').slice(0, GX.max);
 /* a customer's own picture as the pattern, kept in this browser */
@@ -51,9 +54,9 @@ function sane(d) { const o = { name: tidy(d.name) }; for (const k in PARTS) { co
   return o; }
 const DESIGN = () => sane(S.design || GX.start);
 const setDesign = d => { S.design = sane(d); save(); return S.design; };
-const gxLink = d => '#/graphx-it/' + [d.name || '', d.font, d.front === 'own' ? 'white' : d.front, d.color, d.back, d.claw, d.extra, ...(d.size !== 1 || d.x || d.y ? [d.size, d.x, d.y] : [])].map(encodeURIComponent).join('~');
-const readLink = a => { const v = a.split('~').map(x => { try { return decodeURIComponent(x); } catch { return ''; } }); return v.length === 7 || v.length === 10 ? sane({ name: v[0], font: v[1], front: v[2], color: v[3], back: v[4], claw: v[5], extra: v[6], size: v[7], x: v[8], y: v[9] }) : null; };
-const spell = d => `${frontName(d.front)} front, ${GX.colors[d.color][0].toLowerCase()} letters${d.back === 'none' ? '' : ` with ${GX.backs[d.back][0].toLowerCase()} edge`}, ${GX.claws[d.claw][0].toLowerCase()} claw${d.extra === 'none' ? '' : `, ${GX.extras[d.extra].toLowerCase()}`}`;
+const gxLink = d => '#/graphx-it/' + [d.name || '', d.font, d.front === 'own' ? 'white' : d.front, d.color, d.back, d.claw, d.extra, ...(d.size !== 1 || d.x || d.y || lenOf(d) !== 'in4' ? [d.size, d.x, d.y] : []), ...(lenOf(d) !== 'in4' ? [d.len] : [])].map(encodeURIComponent).join('~');
+const readLink = a => { const v = a.split('~').map(x => { try { return decodeURIComponent(x); } catch { return ''; } }); return [7, 10, 11].includes(v.length) ? sane({ len: v[10], name: v[0], font: v[1], front: v[2], color: v[3], back: v[4], claw: v[5], extra: v[6], size: v[7], x: v[8], y: v[9] }) : null; };
+const spell = d => `${lenSay(d)}, ${frontName(d.front).toLowerCase()} front, ${GX.colors[d.color][0].toLowerCase()} letters${d.back === 'none' ? '' : ` with ${GX.backs[d.back][0].toLowerCase()} edge`}, ${GX.claws[d.claw][0].toLowerCase()} claw${d.extra === 'none' ? '' : `, ${GX.extras[d.extra].toLowerCase()}`}`;
 
 /* lettering as a flat drawing, for the font buttons and for browsers without 3D */
 function letters(font, text, fill = 'currentColor') {
@@ -91,7 +94,7 @@ const TABS = { name: 'Name', front: 'Pattern', letters: 'Letters', claw: 'Claw',
 const dots = (part, cls = '') => { const set = PARTS[part], d = DESIGN(); return `<div class="opts ${cls}" role="group" aria-label="${{ front: 'Pattern', color: 'Letter color', back: 'Edge color', claw: 'Claw color', extra: 'Extras' }[part]}">${Object.entries(GX[set]).filter(([k]) => on(set, k)).map(([k, v]) => { const n = Array.isArray(v) ? v[0] : v; return `<button data-act="gx" data-part="${part}" data-v="${k}" aria-pressed="${d[part] === k}">${part === 'front' ? `<img src="img/fronts/${k}.webp" alt="" width="160" height="160" loading="lazy">` : part === 'extra' ? '' : `<i class="dot ${k}" style="--c:${v[1]}"></i>`}<span>${n}</span></button>`; }).join('')}</div>`; };
 function panel(tab) {
   const d = DESIGN();
-  if (tab === 'name') return `<label class="field big">Name or word<input id="gx-name" data-in="gx-name" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false" aria-describedby="gx-left"></label><p class="small" id="gx-left">Up to ${GX.max} letters. Capitals and lowercase both work.</p><h3>Start from an idea</h3><ul class="ideas">${GX.ideas.map(x => `<li><button data-act="gx-idea" data-v="${x.id}"><img src="img/idea-${x.id}.webp" alt="" width="280" height="210"><span>${x.title}</span></button></li>`).join('')}</ul>`;
+  if (tab === 'name') return `<label class="field big">Name or word<input id="gx-name" data-in="gx-name" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false" aria-describedby="gx-left"></label><p class="small" id="gx-left">Up to ${GX.max} letters. Capitals and lowercase both work.</p><h3>Clip size</h3>${lenPicks('data-act="gx" data-part="len"', d.len)}<h3>Start from an idea</h3><ul class="ideas">${GX.ideas.map(x => `<li><button data-act="gx-idea" data-v="${x.id}"><img src="img/idea-${x.id}.webp" alt="" width="280" height="210"><span>${x.title}</span></button></li>`).join('')}</ul>`;
   if (tab === 'front') return `<h3>Pattern</h3>${dots('front', 'pics')}<h3>Or use your own</h3><p class="small">A drawing, fabric you love, a photo of handwriting. Wide pictures fit best.</p><div class="own">${OWN ? `<button class="own-now" data-act="gx" data-part="front" data-v="own" aria-pressed="${d.front === 'own'}"><img src="${OWN.src}" alt=""><span>Your picture</span></button>` : ''}<label class="btn btn-line btn-small">${OWN ? 'Choose a different picture' : 'Choose a picture'}<input class="sr" type="file" accept="image/*" data-in="gx-own"></label></div>`;
   if (tab === 'letters') return `<h3>Lettering</h3><div class="fonts" role="group" aria-label="Lettering" id="gx-fonts">${fontButtons()}</div><h3>Letter color</h3>${dots('color')}<h3>Edge behind the letters</h3>${dots('back')}<h3>Size and place</h3><div class="slides">${[['size', 'Size', .5, 1.2, .05], ['x', 'Left and right', -3, 3, .1], ['y', 'Up and down', -.9, .9, .05]].map(([k, n, a, b, s]) => `<label>${n}<input type="range" data-in="gx-move" data-v="${k}" min="${a}" max="${b}" step="${s}" value="${d[k]}"></label>`).join('')}</div><button class="link" data-act="gx-center">Put it back in the middle</button>`;
   if (tab === 'claw') return `<h3>Claw color</h3>${dots('claw')}<p class="small">Dark claws blend into dark hair. Clear and cream stand out.</p>`;
@@ -109,7 +112,7 @@ PAGES['graphx-it'] = arg => {
   <section class="tool-side" aria-label="Choices"><div class="tabs" role="tablist">${Object.entries(TABS).map(([k, t], i) => `<button role="tab" id="tab-${k}" data-act="gx-tab" data-v="${k}" aria-selected="${!i}" aria-controls="gx-panel" ${i ? 'tabindex="-1"' : ''}>${t}</button>`).join('')}</div>
     <div class="tab-panel" id="gx-panel" role="tabpanel" aria-labelledby="tab-name">${panel('name')}</div>
     <div class="tool-links"><button class="link" data-act="gx-any">${icon('dice')} Surprise me</button><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-share">${icon('share')} Copy link</button><button class="link" data-act="gx-photo">${icon('down')} Save picture</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="gx-print"', 'data-act="gx-cut"')}</div></div>` : ''}
-    ${orderNote('name-clip')}<div class="tool-buy"><div><b>${money(S.settings.customClip)}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">${orderWords('name-clip')}</button></div>${colorNote()}${mark}</section></div>
+    ${orderNote('name-clip')}<div class="tool-buy"><div><b id="gx-price">${money(clipPrice(D))}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">${orderWords('name-clip')}</button></div>${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/market.webp', 'A pegboard full of finished wood name clips')}</div><div><h2>What happens after you order</h2><ol class="steps3 tall"><li><b>Print and cut</b>Our laser prints your design and cuts it out of thin wood.</li><li><b>Put together</b>We glue the letters onto the front by hand.</li><li><b>Set</b>Then it goes on the claw you picked, and we check it over before we mail it.</li></ol><p class="small">Your clip will look a lot like the picture, but it’s handmade, so expect small differences.</p></div></section></div>`;
 };
 MOUNT['graphx-it'] = (el, arg) => {
@@ -128,7 +131,7 @@ function gxSet(d, quiet) {
 }
 let gxQ = 0;
 function gxShow(d, redraw) {
-  cancelAnimationFrame(gxQ); gxQ = requestAnimationFrame(() => gx?.api?.set(d)); $('#gx-spell').textContent = spell(d);
+  cancelAnimationFrame(gxQ); gxQ = requestAnimationFrame(() => gx?.api?.set(d)); $('#gx-spell').textContent = spell(d); $('#gx-price').textContent = money(clipPrice(d));
   $('[data-act="gx-undo"]').disabled = !gx.past.length; $('[data-act="gx-redo"]').disabled = !gx.next.length;
   if (redraw) $('#gx-panel').innerHTML = panel(gx.tab); else $$('#gx-panel [data-act="gx"]').forEach(b => b.setAttribute('aria-pressed', d[b.dataset.part] === b.dataset.v));
 }
@@ -156,14 +159,14 @@ async function saveSheets(list, kind, name, kit) {
 }
 const FILE_HELP = 'Print the picture, let it dry, then cut. The two files are the same size, so put them on the same spot, right on top of each other. Your printer doesn’t print white, so paint the wood white first if anything on it is white or pale.';
 const fileButtons = (print, cut, more = '') => `<button class="btn btn-line btn-small" ${print} ${more}>${icon('down')} 1. Get the picture to print</button><button class="btn btn-line btn-small" ${cut} ${more}>${icon('down')} 2. Get the cut lines</button>`;
-async function cutFor(d, kind = 'cut') { try { const m = await load3d(); await needFonts(d); await saveSheets(m.clipSheets(d, m.fonts, num(S.settings.clipWidth, 100), GX), kind, fileName(d)); } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); } }
+async function cutFor(d, kind = 'cut') { try { const m = await load3d(); await needFonts(d); await saveSheets(m.clipSheets(d, m.fonts, clipWide(d), GX), kind, fileName(d)); } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); } }
 const setView = v => $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 Object.assign(ACT, {
   gx(el) { sound('tick'); gxSet({ ...DESIGN(), [el.dataset.part]: el.dataset.v }); },
   'gx-tab'(el) { gx.tab = el.dataset.v; $$('[role="tab"]').forEach(b => { const me = b === el; b.setAttribute('aria-selected', me); b.tabIndex = me ? 0 : -1; }); const p = $('#gx-panel'); p.setAttribute('aria-labelledby', el.id); p.innerHTML = panel(gx.tab); el.scrollIntoView({ block: 'nearest', inline: 'center' }); },
-  'gx-idea'(el) { sound('sprinkle'); const mine = DESIGN(), idea = GX.ideas.find(x => x.id === el.dataset.v).d, typed = mine.name && mine.name !== GX.start.name && !GX.ideas.some(x => x.d.name === mine.name); gxSet({ ...idea, name: typed ? mine.name : idea.name }); gxShow(DESIGN(), true); },
+  'gx-idea'(el) { sound('sprinkle'); const mine = DESIGN(), idea = GX.ideas.find(x => x.id === el.dataset.v).d, typed = mine.name && mine.name !== GX.start.name && !GX.ideas.some(x => x.d.name === mine.name); gxSet({ ...idea, len: mine.len, name: typed ? mine.name : idea.name }); gxShow(DESIGN(), true); },
   'gx-any'() { sound('sprinkle'); const pick = s => { const k = Object.keys(GX[s]).filter(x => on(s, x)); return k[Math.random() * k.length | 0]; }, d = { name: DESIGN().name || 'Yaya' }; const lum = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
-    for (const k in PARTS) d[k] = pick(PARTS[k]); d.size = 1; if (Math.random() < .6) d.extra = 'none';
+    for (const k in PARTS) d[k] = pick(PARTS[k]); d.size = 1; d.len = DESIGN().len; if (Math.random() < .6) d.extra = 'none';
     /* keep the name readable: a plain front needs contrast, a busy one needs an edge */
     const busy = !['white', 'blush', 'sage', 'wood', 'eucalyptus'].includes(d.front), L = k => lum(k[1]); if (busy && d.back === 'none') d.back = on('backs', 'black') ? 'black' : 'white';
     if (d.back !== 'none' && Math.abs(L(GX.colors[d.color]) - L(GX.backs[d.back])) < 60) d.back = L(GX.colors[d.color]) > 128 ? 'black' : 'white'; if (d.back === 'none' && Math.abs(L(GX.colors[d.color]) - L(GX.fronts[d.front])) < 60) d.back = 'black';
@@ -185,7 +188,7 @@ Object.assign(ACT, {
     const d = DESIGN(); if (!d.name.trim()) { toast('Type a name first.'); ACT['gx-tab']($('#tab-name')); return $('#gx-name').focus(); }
     const no = lineTaking({ custom: { clip: d } }); if (no) return closedNote(...no, 'gx-keep');
     busyBtn(el, () => {
-      const l = { custom: { clip: d }, title: `“${d.name.trim()}” name clip`, note: spell(d), img: gxThumb(360, 270), price: S.settings.customClip, edit: gxLink(d) }, was = gx.line && S.cart.find(x => x.key === gx.line);
+      const l = { custom: { clip: d }, title: `“${d.name.trim()}” name clip`, note: spell(d), img: gxThumb(360, 270), price: clipPrice(d), edit: gxLink(d) }, was = gx.line && S.cart.find(x => x.key === gx.line);
       if (was) { Object.assign(was, l); gx.line = null; save(); header(); toast('Your clip is updated.'); } else addLine({ id: 'custom-clip', ...l });
       sound('snap'); openCart();
     });
@@ -234,7 +237,7 @@ PAGES['wax-melt-bar'] = () => `<div class="tool-page wax-page"><header class="wr
     <h2 class="side-h">Label</h2><div class="label-make"><canvas id="wx-label" width="1240" height="760" role="img" aria-label="Your box label"></canvas><div class="opts labels" role="group" aria-label="Label design">${labelsOn().map((k, i) => `<button data-act="wx-label" data-v="${k}" aria-pressed="${!i}"><span>${LABELS[k][0]}</span></button>`).join('')}</div></div>
     <label class="field">Name your blend<input id="wx-name" data-in="wx-name" maxlength="22" placeholder="Sunday porch" autocomplete="off"></label><label class="field">Add a line under it (optional)<input id="wx-line" data-in="wx-line" maxlength="34" placeholder="Made for Aunt Jo" autocomplete="off"></label>
     <div class="seg wide" role="group" aria-label="Lettering">${Object.entries(LABEL_TYPE).map(([k, [n]], i) => `<button data-act="wx-type" data-v="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
-    ${orderNote('wax-bar').replace('design one', 'mix one').replace(' and save it', '')}<div class="tool-buy"><div><b>${money(S.settings.waxBar)}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">${orderWords('wax-bar')}</button></div>${colorNote()}${mark}</section></div>
+    ${orderNote('wax-bar').replace('design one', 'mix one').replace(' and save it', '')}<div class="tool-buy"><div><b>${money(S.settings.waxBar)}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">${orderWords('wax-bar')}</button></div>${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/melt.webp', 'Six finished wax melts in a clear box', 1000)}</div><div><h2>How to use them</h2><ol class="steps3 tall"><li><b>Break one off</b>Pop a cube out of the box and set it in your wax warmer.</li><li><b>Let it melt</b>One cube scents most rooms for an evening.</li><li><b>Swap it</b>When the scent fades, let it cool, pop it out and pick another.</li></ol><p class="small">Use a warmer made for wax melts, and keep hot wax away from kids and pets.</p></div></section></div>`;
 const labelsOn = () => { const l = Object.keys(LABELS).filter(k => on('labels', k)); return l.length ? l : ['classic']; };
 function wxLabel(x, w, h, name, scents) {

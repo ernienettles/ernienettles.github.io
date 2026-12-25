@@ -75,7 +75,6 @@ PAGES.faq = () => paper('Questions and answers', [
   ['How long does an order take?', 'Ready-made pieces go out within a few days. Anything with a name on it is made after you order, so give it about a week before it ships.'],
   ['Will my clip look exactly like the picture in GraphX It?', 'It will be very close. We use the same colors, lettering and layout you picked, but each clip is made one at a time from real wood, so there will be small differences.'],
   ['Can I get a name that isn’t in the shop?', 'Yes. Design it in <a href="#/graphx-it">GraphX It</a>, or <a href="#/contact">send a message</a> if you want something it can’t do.'],
-  ['Do the clips hold thick hair?', 'The claws are the large size, about as wide as your palm. They hold most hair half up, and medium hair all the way up.'],
   ['Can I pick up my order?', 'Yes, in Macclenny, at no charge. Choose pickup at checkout and we’ll set a time.'],
   ['Do you make signs for businesses?', 'Yes. Counter signs, menu QR blocks, welcome gifts and more. <a href="#/contact">Tell us what you need</a>.'],
   ['How do gift cards work?', 'The code comes by email. Type it in at checkout and it comes off the total.']

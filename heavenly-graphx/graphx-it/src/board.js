@@ -42,15 +42,12 @@ export function baseOf(d, lib, feet) {
   return { l: minus(l, [pts(ring)]), hole: [hx, hy] };
 }
 
-/* One sheet with every part at real size. Red cuts, blue shows where each piece is glued (it stays hidden underneath). */
-export function boardFile(d, lib) {
-  const b = lib.blanks[d.blank], k = b.mm / SPAN, f = n => +n.toFixed(2), parts = [], feet = [];
-  d.pieces.forEach((p, i) => { const l = outline(p, lib); if (!l.length) return; const e = p.edge && p.edge !== 'none' ? edgeOf(l) : null, n = `${i + 1} ${p.type === 'text' ? p.text : p.type === 'shape' ? lib.shapes[p.shape].name : 'drawing'}`; feet.push(turnTo(e || l, p)); if (e) parts.push([n + ' edge, ' + lib.finish(p.edge).n, e]); parts.push([n + ', ' + lib.finish(p.fill).n, l]); });
-  const base = baseOf(d, lib, feet); parts.unshift(['Board, ' + lib.finish(d.fill).n, base.l, feet]);
-  const all = b.pair ? [...parts, ...parts.map(([n, l, g]) => [n + ' (second earring)', l, g])] : parts, wide = Math.max(b.mm * 3, 200), gap = 4; let x = gap, y = gap, row = 0, out = '';
-  const draw = (l, o, X, Y) => l.map(p => 'M' + p.map(q => `${f((q.X / K - o[0]) * k + X)} ${f((o[3] - q.Y / K) * k + Y)}`).join('L') + 'Z').join('');
-  for (const [n, l, g] of all) { const o = bounds(l), w = (o[1] - o[0]) * k, h = (o[3] - o[2]) * k; if (x + w > wide && x > gap) { x = gap; y += row + gap; row = 0; } const id = n.replace(/[&<>"]/g, ''); out += `<g id="${id.replace(/[^\w]+/g, '-')}"><title>${id}</title>${g ? `<path fill="none" stroke="#0000FF" stroke-width="0.1" d="${g.map(t => draw(clip('ctIntersection', grow(join(t), -.05), l), o, x, y)).join('')}"/>` : ''}<path fill="none" stroke="#FF0000" stroke-width="0.1" d="${draw(l, o, x, y)}"/></g>\n`; x += w + gap; row = Math.max(row, h); }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(wide + gap)}mm" height="${f(y + row + gap)}mm" viewBox="0 0 ${f(wide + gap)} ${f(y + row + gap)}">\n${out}</svg>\n`;
+/* every part of a design to be cut, with where each piece gets glued on the board */
+export function boardParts(d, lib) {
+  const b = lib.blanks[d.blank], F = id => ({ ...lib.finish(id), dark: id === 'walnut' }), parts = [], feet = [];
+  d.pieces.forEach((p, i) => { const l = outline(p, lib); if (!l.length) return; const e = p.edge && p.edge !== 'none' ? edgeOf(l) : null, n = `${i + 1} ${p.type === 'text' ? p.text : p.type === 'shape' ? lib.shapes[p.shape].name : 'drawing'}`; feet.push(turnTo(e || l, p)); if (e) parts.push({ n: `${n} edge, ${F(p.edge).n}`, f: F(p.edge), l: e, g: grow(l, -.05) }); parts.push({ n: `${n}, ${F(p.fill).n}`, f: F(p.fill), l }); });
+  const base = baseOf(d, lib, feet); parts.unshift({ n: 'Board, ' + F(d.fill).n, f: F(d.fill), l: base.l, g: feet.flatMap(t => clip('ctIntersection', grow(join(t), -.05), base.l)) });
+  return { k: b.mm / SPAN, parts: b.pair ? [...parts, ...parts.map(p => ({ ...p, n: p.n + ' (second earring)' }))] : parts };
 }
 
 export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {}, onEdit = () => {}, onStroke = () => {}, sound = () => {}, onReady }) {

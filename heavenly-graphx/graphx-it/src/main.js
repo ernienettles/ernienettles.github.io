@@ -1,5 +1,6 @@
-export { createStudio, cutFile } from './studio.js';
+export { createStudio } from './studio.js';
 export { createWaxBar } from './wax.js';
-export { createBoard, boardFile, strokePiece, wordWidth, boardSize } from './board.js';
+export { createBoard, strokePiece, wordWidth, boardSize } from './board.js';
 export { trace } from './trace.js';
 export { front, woodTile } from './textures.js';
+export { boardSheets, clipSheets } from './sheets.js';

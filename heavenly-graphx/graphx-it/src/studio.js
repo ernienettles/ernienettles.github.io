@@ -74,15 +74,13 @@ function lettering(font, d) {
 }
 const heart = s => { const h = new T.Shape(); h.moveTo(0, -.62 * s); h.bezierCurveTo(-1.15 * s, .05 * s, -.62 * s, .92 * s, 0, .36 * s); h.bezierCurveTo(.62 * s, .92 * s, 1.15 * s, .05 * s, 0, -.62 * s); return h; };
 
-/* A cut file at real size: the plate, the edge layer and the letters, one above the other.
-   Red hairlines are cuts, which is what most laser software expects. */
-export function cutFile(d, fonts, mm = 100) {
-  const k = mm / PW, gap = 6, h = PH * k, font = fonts[d.font] || fonts.brush, P = d.name.trim() ? lettering(font, d) : null, rows = [['Front', [rrect(PW, PH, .36)]]];
-  if (P && d.back !== 'none') rows.push(['Edge', shapes(grow(P, .125), .03)]);
-  if (P) rows.push(['Letters', shapes(P)]);
-  if (d.extra === 'heart') rows.push(['Heart', [heart(1.02)]]);
-  const f = n => +n.toFixed(3), ring = p => 'M' + p.map(q => `${f((q.x + PW / 2) * k)} ${f((PH / 2 - q.y) * k)}`).join('L') + 'Z', H = rows.length * (h + gap) + gap, w = mm + gap * 2;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(H)}mm" viewBox="0 0 ${f(w)} ${f(H)}">\n${rows.map(([n, list], i) => `<g id="${n}" transform="translate(${gap} ${f(gap + i * (h + gap))})" fill="none" stroke="#FF0000" stroke-width="0.1"><title>${n}</title>${list.map(s => `<path d="${ring(s.getPoints(24))}${s.holes.map(o => ring(o.getPoints(24))).join('')}"/>`).join('')}</g>`).join('\n')}\n</svg>\n`;
+/* every part of a name clip to be cut */
+export function clipParts(d, fonts, mm, table) {
+  const ring = p => p.map(q => ({ X: Math.round(q.x * K), Y: Math.round(q.y * K) })), of = l => l.flatMap(s => [ring(s.getPoints(24)), ...s.holes.map(o => ring(o.getPoints(24)))]), P = d.name.trim() ? lettering(fonts[d.font] || fonts.brush, d) : null, F = (id, set) => id === 'wood' || id === 'walnut' ? { n: set[id]?.[0] || id, k: 'wood', dark: id === 'walnut' } : { n: set[id]?.[0] || id, k: 'paint', c: set[id]?.[1] || '#fff' };
+  const E = P && d.back !== 'none' ? of(shapes(grow(P, .125), .03)) : null, L = P ? of(shapes(P)) : null, tone = F(d.color, table.colors), glued = E || L;
+  const parts = [{ n: 'Front', f: d.front === 'wood' ? F('wood', table.fronts) : { n: table.fronts[d.front]?.[0] || d.front, k: 'pattern', p: d.front }, tile: [PW, PH], l: of([rrect(PW, PH, .36)]), g: glued ? grow(glued, -.05) : [] }];
+  if (E) parts.push({ n: 'Edge', f: F(d.back, table.backs), l: E, g: grow(L, -.05) }); if (L) parts.push({ n: 'Letters', f: tone, l: L }); if (d.extra === 'heart') parts.push({ n: 'Heart', f: tone, l: of([heart(1.02)]) });
+  return { k: mm / PW, parts };
 }
 
 export function createStudio(el, { fonts, options, design, onReady, spin = false, interactive = true }) {

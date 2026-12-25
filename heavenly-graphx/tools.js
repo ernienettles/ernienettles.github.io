@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635930'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635931'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -108,7 +108,7 @@ PAGES['graphx-it'] = arg => {
     <div class="stage-bar"><div class="seg" role="group" aria-label="View">${[['angle', 'Angle'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back']].map(([v, t]) => `<button data-act="gx-view" data-v="${v}" aria-pressed="${v === 'angle'}">${t}</button>`).join('')}</div><button class="tool-btn" data-act="gx-squeeze">${icon('pinch')}<span>Squeeze</span></button><button class="tool-btn" data-act="gx-spin" aria-pressed="false">${icon('spin')}<span>Spin</span></button>${soundButton()}</div></section>
   <section class="tool-side" aria-label="Choices"><div class="tabs" role="tablist">${Object.entries(TABS).map(([k, t], i) => `<button role="tab" id="tab-${k}" data-act="gx-tab" data-v="${k}" aria-selected="${!i}" aria-controls="gx-panel" ${i ? 'tabindex="-1"' : ''}>${t}</button>`).join('')}</div>
     <div class="tab-panel" id="gx-panel" role="tabpanel" aria-labelledby="tab-name">${panel('name')}</div>
-    <div class="tool-links"><button class="link" data-act="gx-any">${icon('dice')} Surprise me</button><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-share">${icon('share')} Copy link</button><button class="link" data-act="gx-photo">${icon('down')} Save picture</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>Download the outlines at real size, ready to open in your laser software. Red lines are cuts.</p><button class="btn btn-line btn-small" data-act="gx-cut">${icon('down')} Get the cut file</button></div>` : ''}
+    <div class="tool-links"><button class="link" data-act="gx-any">${icon('dice')} Surprise me</button><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-share">${icon('share')} Copy link</button><button class="link" data-act="gx-photo">${icon('down')} Save picture</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="gx-print"', 'data-act="gx-cut"')}</div></div>` : ''}
     ${orderNote('name-clip')}<div class="tool-buy"><div><b>${money(S.settings.customClip)}</b><span id="gx-spell">${esc(spell(D))}</span></div><button class="btn" data-act="gx-add">${orderWords('name-clip')}</button></div>${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/market.webp', 'A pegboard full of finished wood name clips')}</div><div><h2>What happens after you order</h2><ol class="steps3 tall"><li><b>Print and cut</b>Our laser prints your design and cuts it out of thin wood.</li><li><b>Put together</b>We glue the letters onto the front by hand.</li><li><b>Set</b>Then it goes on the claw you picked, and we check it over before we mail it.</li></ol><p class="small">Your clip will look a lot like the picture, but it’s handmade, so expect small differences.</p></div></section></div>`;
 };
@@ -141,10 +141,22 @@ async function shrink(file, max = 1000) {
   const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   const u = c.toDataURL('image/webp', .85); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/jpeg', .85);
 }
-/* laser-ready outlines for a design, at the real width of the clip front */
+/* Every design saves as two files that match: a picture to print, and the lines to cut after. */
 const saveFile = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const fileName = d => `heavenly-graphx-${(d.name || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-async function cutFor(d, mm = S.settings.clipWidth || 100) { try { const m = await load3d(); saveFile(new Blob([m.cutFile(d, m.fonts, mm)], { type: 'image/svg+xml' }), `${fileName(d)}-cut-file.svg`); toast('Cut file saved to your downloads.'); } catch { toast('The cut file couldn’t be made. Refresh the page and try again.'); } }
+/* note the real size inside a picture, so it opens as big as it should be */
+async function sizedPng(canvas, dpi) {
+  const b = new Uint8Array(await (await new Promise(r => canvas.toBlob(r, 'image/png'))).arrayBuffer()), t = new Uint8Array(21), v = new DataView(t.buffer), per = Math.round(dpi / .0254); v.setUint32(0, 9); t.set([112, 72, 89, 115], 4); v.setUint32(8, per); v.setUint32(12, per); t[16] = 1;
+  let c = -1; for (let i = 4; i < 17; i++) { c ^= t[i]; for (let j = 0; j < 8; j++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } v.setUint32(17, ~c >>> 0); return new Blob([b.subarray(0, 33), t, b.subarray(33)], { type: 'image/png' });
+}
+async function saveSheets(list, kind, name, kit) {
+  let n = 0; for (const [i, s] of list.entries()) { const pic = kind === 'print' ? s.print() : null; if (kind === 'print' && !pic) continue; if (n++) await new Promise(r => setTimeout(r, 400));
+    const file = `${name}${list.length > 1 ? `-sheet-${i + 1}` : ''}${s.mat ? '-' + s.mat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}-${Math.round(s.w)}x${Math.round(s.h)}mm`; saveFile(kind === 'print' ? await sizedPng(pic.canvas, pic.dpi) : new Blob([s.svg], { type: 'image/svg+xml' }), `${file}-${kind === 'print' ? '1-print.png' : kit ? 'cut.svg' : '2-cut.svg'}`); }
+  toast(!n ? kit ? 'Kits don’t get printed. Just cut this one.' : 'This one is all plain wood, so there’s nothing to print.' : list.some(s => s.big) ? 'Saved. This one is bigger than your M2 can print in one go.' : n > 1 ? `Saved ${n} files to your downloads.` : 'Saved to your downloads.');
+}
+const FILE_HELP = 'Print the picture, let it dry, then cut. The two files are the same size, so put them on the same spot, right on top of each other. Your printer doesn’t print white, so paint the wood white first if anything on it is white or pale.';
+const fileButtons = (print, cut, more = '') => `<button class="btn btn-line btn-small" ${print} ${more}>${icon('down')} 1. Get the picture to print</button><button class="btn btn-line btn-small" ${cut} ${more}>${icon('down')} 2. Get the cut lines</button>`;
+async function cutFor(d, kind = 'cut') { try { const m = await load3d(); await saveSheets(m.clipSheets(d, m.fonts, num(S.settings.clipWidth, 100), GX), kind, fileName(d)); } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); } }
 const setView = v => $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 Object.assign(ACT, {
   gx(el) { sound('tick'); gxSet({ ...DESIGN(), [el.dataset.part]: el.dataset.v }); },
@@ -158,6 +170,7 @@ Object.assign(ACT, {
     gxSet(d); gxShow(DESIGN(), true); },
   'gx-center'() { gxSet({ ...DESIGN(), size: 1, x: 0, y: 0 }); gxShow(DESIGN(), true); },
   'gx-cut'() { if (!DESIGN().name.trim()) return toast('Type a name first.'); cutFor(DESIGN()); },
+  'gx-print'() { if (!DESIGN().name.trim()) return toast('Type a name first.'); cutFor(DESIGN(), 'print'); },
   'gx-undo'() { if (!gx.past.length) return; gx.next.push(DESIGN()); const d = setDesign(gx.past.pop()); gx.typing = false; sound('tick'); gxShow(d, true); },
   'gx-redo'() { if (!gx.next.length) return; gx.past.push(DESIGN()); const d = setDesign(gx.next.pop()); gx.typing = false; sound('tick'); gxShow(d, true); },
   'gx-view'(el) { gx.api?.view(el.dataset.v); setView(el.dataset.v); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); },

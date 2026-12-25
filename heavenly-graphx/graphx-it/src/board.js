@@ -22,14 +22,21 @@ export function outline(p, lib) {
   const s = p.s || 1; l = l.map(o => o.map(q => ({ X: Math.round(q.X * s * (p.flip ? -1 : 1)), Y: Math.round(q.Y * s) }))); if (p.flip) l.forEach(o => o.reverse()); return l;
 }
 const edgeOf = l => { const g = grow(l, .13); return clip('ctUnion', g, []).filter(o => CL.Clipper.Orientation(o) || Math.abs(CL.Clipper.Area(o)) > .06 * K * K); };
+const inPath = (l, x, y) => { let n = 0; for (const o of l) n += CL.Clipper.PointInPolygon({ X: Math.round(x * K), Y: Math.round(y * K) }, o) ? 1 : 0; return n % 2; };
+/* how wide some words come out at size 1 */
+export const wordWidth = (fonts, font, text) => { const l = flatten(fonts[font] || fonts.brush, text); if (!l.length) return 1; const x = l.flat().map(p => p[0]); return (Math.max(...x) - Math.min(...x)) * .0017; };
+/* the real size of the board in millimeters */
+export function boardSize(d, lib) { const b = lib.blanks[d.blank], k = b.mm / SPAN, feet = (d.base === 'hug' ? d.pieces : []).map(p => { const l = outline(p, lib); return l.length ? turnTo(l, p) : null; }).filter(Boolean), [x0, x1, y0, y1] = bounds(baseOf(d, lib, feet).l); return [(x1 - x0) * k, (y1 - y0) * k]; }
 /* the board under everything, with a hole if it hangs */
 export function baseOf(d, lib, feet) {
   const b = lib.blanks[d.blank]; let l;
   if (d.base === 'hug') { l = feet.length ? grow(clip('ctUnion', grow(join(feet.flat()), .55), []).filter(o => CL.Clipper.Orientation(o)), -.22) : join([pts(lib.bases.circle[1][0], SPAN / 200)]); }
-  else l = join((lib.bases[d.base] || lib.bases.heart)[1].map(o => pts(o, SPAN / 100)));
+  else { const q = lib.bases[d.base] || lib.bases.heart, u = o => pts(o, SPAN / 100); l = minus(join(q[1].map(u)), (q[2] || []).map(u)); }
+  if (b.hang === 'clock') { const [x0, x1, y0, y1] = bounds(l), x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = 4.5 * SPAN / b.mm, o = []; for (let i = 0; i < 32; i++) o.push([x + r * Math.cos(i / 32 * 6.2832), y + r * Math.sin(i / 32 * 6.2832)]); return { l: minus(l, [pts(o)]), hole: [x, y] }; }
+  if (b.hang === 'reel') { const [x0, x1, , y1] = bounds(l); return { l, hole: [(x0 + x1) / 2, y1] }; }
   if (!b.hang) return { l, hole: null };
-  const [x0, x1, y0, y1] = bounds(l), inside = (x, y) => { let n = 0; for (const o of l) n += CL.Clipper.PointInPolygon({ X: Math.round(x * K), Y: Math.round(y * K) }, o) ? 1 : 0; return n % 2; };
-  let hx = 0, hy = y1; const cx = (x0 + x1) / 2; if (d.base === 'bunny') hx = -1.05; else hx = cx; while (hy > y0 && !inside(hx, hy)) hy -= .03;
+  const [x0, x1, y0, y1] = bounds(l), inside = (x, y) => inPath(l, x, y);
+  let hx = 0, hy = y1; const cx = (x0 + x1) / 2; hx = { bunny: -1.05, sitbunny: 1.54 }[d.base] ?? cx; while (hy > y0 && !inside(hx, hy)) hy -= .03;
   const top = hy; hy -= .42; if (d.base === 'hug' || !inside(hx - .3, hy) || !inside(hx + .3, hy)) { hy = top + .08; const tab = []; for (let i = 0; i < 40; i++) tab.push([hx + .46 * Math.cos(i / 40 * 6.2832), hy + .46 * Math.sin(i / 40 * 6.2832)]); l = clip('ctUnion', l, [pts(tab)]); }
   const ring = []; for (let i = 0; i < 32; i++) ring.push([hx + .17 * Math.cos(i / 32 * 6.2832), hy + .17 * Math.sin(i / 32 * 6.2832)]);
   return { l: minus(l, [pts(ring)]), hole: [hx, hy] };
@@ -61,9 +68,9 @@ export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {},
     else if (f.k === 'acrylic') m = new T.MeshStandardMaterial({ color: f.c, transparent: true, opacity: id === 'clear' ? .3 : .62, roughness: .05, envMapIntensity: 1.7 }); else m = std({ color: f.c, map: t('pg', () => asTex(paintGrain())) });
     return mats[id] = m;
   }
-  const burnt = new T.MeshStandardMaterial({ color: '#4A2C18', roughness: .85 }), gold = new T.MeshStandardMaterial({ color: '#D9B25C', metalness: 1, roughness: .25 }), steel = new T.MeshStandardMaterial({ color: '#C9CDD0', metalness: 1, roughness: .25 }), jute = new T.MeshStandardMaterial({ color: '#B58F5E', roughness: .95 });
+  const burnt = new T.MeshStandardMaterial({ color: '#4A2C18', roughness: .85 }), gold = new T.MeshStandardMaterial({ color: '#D9B25C', metalness: 1, roughness: .25 }), steel = new T.MeshStandardMaterial({ color: '#C9CDD0', metalness: 1, roughness: .25 }), jute = new T.MeshStandardMaterial({ color: '#B58F5E', roughness: .95 }), black = new T.MeshStandardMaterial({ color: '#211E1D', roughness: .5 }), clearish = new T.MeshStandardMaterial({ color: '#D8DEE0', roughness: .2, transparent: true, opacity: .75 });
   function slab(l, id, z) {
-    const g = new T.ExtrudeGeometry(shapes(l), { depth: TH - .04, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelOffset: -.02, bevelSegments: 2, curveSegments: 4 }), m = finish(id), P = g.attributes.position, u = new Float32Array(P.count * 2), [sx, sy] = m.userData.wide ? [9.7, 3.1] : lib.finish(id).k === 'wood' ? [6, 3] : [3, 3];
+    const g = new T.ExtrudeGeometry(shapes(l), { depth: TH - .04, bevelEnabled: true, bevelThickness: .02, bevelSize: .016, bevelSegments: 2, curveSegments: 4 }), m = finish(id), P = g.attributes.position, u = new Float32Array(P.count * 2), [sx, sy] = m.userData.wide ? [9.7, 3.1] : lib.finish(id).k === 'wood' ? [6, 3] : [3, 3];
     for (let i = 0; i < P.count; i++) { u[i * 2] = P.getX(i) / sx + .5; u[i * 2 + 1] = P.getY(i) / sy + .5; } g.setAttribute('uv', new T.BufferAttribute(u, 2)); g.translate(0, 0, .02);
     const k = lib.finish(id).k, x = new T.Mesh(g, [m, k === 'acrylic' || k === 'metal' ? m : burnt]); x.castShadow = x.receiveShadow = true; x.position.z = z; return x;
   }
@@ -76,14 +83,23 @@ export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {},
     const feet = P.map(p => p.l.length ? turnTo(p.e || p.l, p.d) : []);
     P.forEach((p, i) => { let z = TH; for (let j = 0; j < i; j++) if (feet[i].length && feet[j].length && Math.abs(areaOf(clip('ctIntersection', feet[i], feet[j]))) > .004) z = Math.max(z, P[j].z + P[j].h); p.z = z; });
     const k = JSON.stringify([D.blank, D.base, D.fill, D.base === 'hug' ? P.map(p => [p.made, p.d.x, p.d.y, p.d.r]) : 0]); if (k === baseKey) return; baseKey = k;
-    const b = baseOf(D, lib, feet.filter(f => f.length)); if (base) { base.geometry.dispose(); root.remove(base); } base = slab(b.l, D.fill, 0); root.add(base); if (hang) { wipe(hang); root.remove(hang); } hang = hardware(lib.blanks[D.blank].hang, b.hole); if (hang) root.add(hang);
-    const q = bounds(b.l), up = { hook: 1.9, ring: 2.3, twine: 2.2 }[lib.blanks[D.blank].hang] || 0; size = [q[1] - q[0], q[3] - q[2] + up]; mid = [(q[0] + q[1]) / 2, (q[2] + q[3] + up) / 2]; const pair = lib.blanks[D.blank].pair, off = size[0] / 2 + .45; root.position.x = pair ? -off - mid[0] : -mid[0]; twin.position.x = off - mid[0]; twin.visible = !!pair; root.position.z = twin.position.z = mid[1]; if (pair) size[0] = size[0] * 2 + .9; place();
+    const b = baseOf(D, lib, feet.filter(f => f.length)); if (base) { base.geometry.dispose(); root.remove(base); } base = slab(b.l, D.fill, 0); root.add(base); if (hang) { wipe(hang); root.remove(hang); } hang = hardware(lib.blanks[D.blank], b); if (hang) root.add(hang);
+    const q = bounds(b.l), up = { hook: 1.9, ring: 2.3, twine: 2.2, chain: 2.6, reel: 1.9 }[lib.blanks[D.blank].hang] || 0; size = [q[1] - q[0], q[3] - q[2] + up]; mid = [(q[0] + q[1]) / 2, (q[2] + q[3] + up) / 2]; const pair = lib.blanks[D.blank].pair, off = size[0] / 2 + .45; root.position.x = pair ? -off - mid[0] : -mid[0]; twin.position.x = off - mid[0]; twin.visible = !!pair; root.position.z = twin.position.z = mid[1]; if (pair) size[0] = size[0] * 2 + .9; place();
   }
-  function hardware(kind, h) {
-    if (!kind || !h) return null; const g = new T.Group(), add = (geo, m) => { const x = new T.Mesh(geo, m); x.castShadow = x.receiveShadow = true; g.add(x); return x; }, tube = (l, r, m, n = 60) => add(new T.TubeGeometry(new T.CatmullRomCurve3(l.map(p => new T.Vector3(...p))), n, r, 8), m); g.position.set(h[0], h[1], 0);
+  function hardware({ hang: kind, pegs }, { l, hole: h }) {
+    if (!h && !pegs) return null; const g = new T.Group(), add = (geo, m) => { const x = new T.Mesh(geo, m); x.castShadow = x.receiveShadow = true; g.add(x); return x; }, tube = (l, r, m, n = 60) => add(new T.TubeGeometry(new T.CatmullRomCurve3(l.map(p => new T.Vector3(...p))), n, r, 8), m);
+    /* little brass cup hooks along the bottom */
+    if (pegs) { const [a, b, c, d] = bounds(l), low = x => { let y = c; while (y < d && !inPath(l, x, y)) y += .04; return y; }, w = (b - a) * .78; for (let i = 0; i < pegs; i++) { const x = (a + b) / 2 - w / 2 + w * i / (pegs - 1), y = low(x) + .42; const k = add(new T.CylinderGeometry(.12, .12, .05, 20), gold); k.rotation.x = Math.PI / 2; k.position.set(x, y, TH + .02); tube([[x, y, TH], [x, y, TH + .3], [x, y - .16, TH + .4], [x, y - .36, TH + .42], [x, y - .46, TH + .56], [x, y - .36, TH + .7], [x, y - .24, TH + .72]], .04, gold, 30); } }
+    if (!h) return g; const inner = new T.Group(); inner.position.set(h[0], h[1], 0); hangers(kind, inner); g.add(inner); return g;
+  }
+  function hangers(kind, g) {
+    const add = (geo, m) => { const x = new T.Mesh(geo, m); x.castShadow = x.receiveShadow = true; g.add(x); return x; }, tube = (l, r, m, n = 60) => add(new T.TubeGeometry(new T.CatmullRomCurve3(l.map(p => new T.Vector3(...p))), n, r, 8), m);
     const loop = (y, r, t, m, tilt) => { const x = add(new T.TorusGeometry(r, t, 12, 48), m); x.position.set(0, y, TH * .7); x.rotation.x = tilt; };
     if (kind === 'hook') { loop(.24, .27, .035, gold, .55); tube([[0, .5, .16], [0, .95, .16], [.12, 1.35, .16], [.42, 1.5, .16], [.68, 1.28, .14], [.72, .8, .1], [.7, .35, .06]], .032, gold); const b = add(new T.SphereGeometry(.09, 16, 12), gold); b.position.set(0, .72, .16); }
     else if (kind === 'ring') { loop(.26, .3, .05, steel, .55); loop(.72, .26, .045, steel, -.5); loop(1.5, .72, .07, steel, .12); }
+    else if (kind === 'chain') { loop(.2, .24, .035, gold, .55); for (const s of [-1, 1]) for (let i = 0; i < 17; i++) { const t = i / 16, x = add(new T.TorusGeometry(.085, .022, 8, 18), gold); x.scale.set(1, 1.35, 1); x.position.set(s * (.05 + 1.5 * t + .5 * t * t), .5 + 2 * t - .1 * t * t, .09); x.rotation.set(0, i % 2 ? 1.1 : .2, -s * (.65 + .15 * t)); } }
+    else if (kind === 'reel') { const d = add(new T.CylinderGeometry(1.15, 1.15, .12, 48), black); d.rotation.x = Math.PI / 2; d.position.set(0, .15, -.07); const s = new T.BoxGeometry(.5, .8, .06), c = add(s, clearish); c.position.set(0, 1.5, -.05); const n = add(new T.CylinderGeometry(.09, .09, .06, 20), steel); n.rotation.x = Math.PI / 2; n.position.set(0, 1.65, .01); }
+    else if (kind === 'clock') { const hand = (len, w, a, z) => { const x = add(new T.BoxGeometry(w, len, .035), black); x.position.set(Math.sin(a) * (len / 2 - .22), Math.cos(a) * (len / 2 - .22), z); x.rotation.z = -a; }; hand(1.75, .17, -.98, TH * 3.4); hand(2.6, .11, 1.05, TH * 3.8); const c = add(new T.CylinderGeometry(.16, .16, TH * 4, 24), black); c.rotation.x = Math.PI / 2; c.position.z = TH * 2.2; }
     else { for (const s of [-1, 1]) tube([[0, -.02, .02], [.1 * s, .25, .2], [.42 * s, 1, .1], [.3 * s, 1.75, .07], [0, 2.05, .08 + s * .02]], .05, jute); for (let i = 0; i < 2; i++) { const b = add(new T.SphereGeometry(.17, 20, 16), finish('wood')); b.position.set(0, .34 + i * .3, .2); } }
     return g;
   }

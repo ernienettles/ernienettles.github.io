@@ -57,12 +57,21 @@ const START = {
     { name: 'Clean linen', color: '#D3DEE2', note: 'Fresh off the line' }, { name: 'Eucalyptus', color: '#ACBEB2', note: 'Cool and green' }, { name: 'Vanilla', color: '#EFE0C2', note: 'Warm and sweet' },
     { name: 'Berry patch', color: '#B98489', note: 'Ripe and jammy' }, { name: 'Sea salt', color: '#99A8AD', note: 'Breezy and clean' }
   ],
+  waxColors: [['Cream', '#F6EBD6'], ['Blush', '#EFC4BC'], ['Rose', '#D98C93'], ['Red', '#B63A42'], ['Peach', '#F0B08A'], ['Butter', '#F2D98B'], ['Sage', '#A9BFA0'], ['Mint', '#BCDCCB'], ['Sky', '#A9CBDD'], ['Lavender', '#BBA7D0'], ['Plum', '#80507A'], ['Cocoa', '#7A5240'], ['Black', '#38312F'], ['White', '#FCFAF5']].map(([name, color]) => ({ name, color })),
+  waitlist: [],
   codes: [{ code: 'WELCOME10', type: 'percent', value: 10 }, { code: 'GIFT25', type: 'gift', value: 25 }],
   settings: {
     headline: 'Put your name on a hair clip',
     intro: 'We make every clip by hand in Macclenny, Florida. Type in a name to see how yours will look.',
     about: 'Heavenly GraphX is a small handmade shop in Macclenny, Florida. Made by Yaya is our line of hair clips and earrings.\n\nI started out with a paint studio, mostly making signs. Then I got a laser cutter and started making smaller things too, like earrings, Easter tags, name clips and paint kits.\n\nI still make everything myself. I cut it, paint it, put it together and pack it up.',
-    notice: '', shipping: 5, freeOver: 50, customClip: 18, waxBar: 7, off: []
+    notice: '', shipping: 5, freeOver: 50, customClip: 18, waxBar: 7, off: [], items: {}, mine: [], starters: [], open: { mode: 'always', from: '', to: '', back: '', all: false, msg: 'window' }, labelLine: 'Heavenly GraphX',
+    /* what people read when something isn’t open. [item] turns into the name of whatever they were looking at. */
+    messages: [
+      { id: 'love', name: 'Small business, big love', title: 'Small business, big love ♡', body: 'We’re a small shop, so we only take so many orders at a time. That way everything we make gets the time and care it deserves.\n\nWe’re full on [item] right now, but we’d love to make something special for you soon. Want us to let you know when we’re taking orders again?\n\nThank you for being patient, and for supporting a small business.', button: 'Notify me when orders reopen' },
+      { id: 'window', name: 'We open orders for a little while', title: 'Orders are closed for now', body: 'We open up orders for a little while at a time. Then we close them and get to work, so we can take our time and do it right.\n\nGo ahead and design what you want and save it. Leave your email and we’ll let you know the minute orders open.', button: 'Notify me when orders open' },
+      { id: 'season', name: 'Done for the season', title: 'That’s it for this season', body: 'We’re done making [item] for this year. Thank you to everybody who ordered!\n\nWe’ll bring them back. Leave your email and you’ll be the first to know.', button: 'Tell me when they’re back' },
+      { id: 'break', name: 'Taking a break', title: 'We’re taking a little break', body: 'We’re not taking orders for [item] right now, but we’ll be back at it soon.\n\nLeave your email and we’ll let you know when we are.', button: 'Notify me when you’re back' }
+    ]
   },
   posts: [
     { id: 'because-im-a-yaya', title: 'Because I’m a Yaya', date: '2025-05-07', img: W('names'), alt: 'Cowhide print name clips that say Mama, Gigi, Nana, Yaya and Mimi', blurb: 'Why I make clips for Yayas, Gigis, Nanas and Mimis too.', body: 'Because I’m a Yaya, I know we can’t forget the grandparents on Mother’s Day.\n\nIt’s easy to find gifts that say Mom, and sometimes Grandma. It’s a lot harder to find one that says Yaya, Mimi, Gigi, Nana or Nanny.\n\nSo I made this set. They all have the same cowhide print and western letters, and you can get the name your grandbabies actually call you.\n\n## Picking one for somebody else\n\nCheck how the family spells it before you order. If you’re not sure, send me a message and we’ll figure it out.\n\nThink about her hair color too. Black and tortoise claws blend into dark hair, and cream and clear stand out more.\n\nIf her name isn’t in the shop, you can type it into GraphX It and see how it’ll look before you order.', shop: 'cowhide-clip' },

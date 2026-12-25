@@ -35,8 +35,43 @@ const FIN = (() => {
   for (const k in GX.fronts) if (!['white', 'blush', 'sage', 'wood'].includes(k)) o['p-' + k] = { n: GX.fronts[k][0], k: 'pattern', c: GX.fronts[k][1], p: k };
   return o;
 })();
-/* what a design can be made into. mm: real width of the board, tbd prices until the owner sets them */
+/* What a design can be made into. mm: how big 100 units of the board come out in real life. bases: the shapes that suit it best.
+   The owner can rename, reprice, pause or hide any of these, and add more. Signs, boards and basket tags use her posted prices. */
+GX.groups = { sign: 'Signs', home: 'Kitchen and home', tag: 'Tags', wear: 'Hair and jewelry', gift: 'Small gifts', new: 'Something different' };
 GX.blanks = {
-  earrings: { n: 'Earrings', mm: 42, pair: 1, hang: 'hook', price: 14, base: 'heart' }, keychain: { n: 'Keychain', mm: 60, hang: 'ring', price: 12, base: 'round' }, ornament: { n: 'Ornament', mm: 85, hang: 'twine', price: 14, base: 'circle' },
-  tag: { n: 'Basket or gift tag', mm: 90, hang: 'twine', price: 12, base: 'tag' }, magnet: { n: 'Magnet', mm: 70, price: 10, base: 'cloud' }, sign: { n: 'Door sign, 16 inch', mm: 406, price: 55, base: 'circle' }
+  sign: { n: 'Door sign', g: 'sign', mm: 406, price: 35, base: 'circle', fill: 'cream', bases: ['circle', 'scallop', 'shoulder', 'round', 'cowhead', 'plate', 'pumpkin', 'house', 'barnsign', 'heart'] },
+  hanger: { n: 'Door hanger', g: 'sign', mm: 508, hang: 'twine', price: 40, base: 'scallop', fill: 'blush', bases: ['scallop', 'circle', 'ear', 'pumpkin', 'apple', 'tag', 'egg', 'ball', 'mitten', 'flower'] },
+  leaner: { n: 'Porch leaner', g: 'sign', mm: 1220, price: 55, base: 'leaner', fill: 'walnut', bases: ['leaner', 'tall'] },
+  family: { n: 'Family name sign', g: 'sign', mm: 610, price: 50, base: 'plank', fill: 'wood', bases: ['plank', 'wide', 'circle', 'fancy', 'slab', 'hexagon', 'shoulder'] },
+  birth: { n: 'Birth sign', g: 'sign', mm: 254, price: 30, base: 'shoulder', fill: 'cream', bases: ['shoulder', 'arch', 'circle', 'ear', 'cloud', 'heart', 'oval'] },
+  desk: { n: 'Desk name plate', g: 'sign', mm: 254, price: 25, base: 'bar', fill: 'walnut', bases: ['bar', 'plank', 'fancy', 'banner'] },
+  stall: { n: 'Stall or business sign', g: 'sign', mm: 610, price: 60, base: 'wide', fill: 'walnut', bases: ['wide', 'plank', 'slab', 'fancy', 'barnsign', 'oval'] },
+  noodle: { n: 'Noodle board', g: 'home', mm: 762, price: 65, base: 'noodle', fill: 'wood', bases: ['noodle', 'slab', 'wide'] },
+  cutting: { n: 'Cutting board', g: 'home', mm: 406, price: 45, base: 'paddle', fill: 'wood', bases: ['paddle', 'roundpaddle', 'slab', 'longpaddle', 'pigboard', 'round', 'fl', 'ga'] },
+  bows: { n: 'Hair bow holder', g: 'home', mm: 305, hang: 'twine', pegs: 5, price: 30, base: 'cloud', fill: 'white', bases: ['cloud', 'wide', 'banner', 'house', 'shoulder', 'slab'] },
+  keys: { n: 'Key rack', g: 'home', mm: 305, pegs: 4, price: 28, base: 'wide', fill: 'walnut', bases: ['wide', 'plank', 'house', 'fancy', 'fl', 'ga', 'slab'] },
+  tag: { n: 'Gift tag', g: 'tag', mm: 90, hang: 'twine', price: 12, base: 'tag', fill: 'sage', bases: ['tag', 'luggage', 'scallop', 'heart', 'star', 'dogtag', 'round', 'ticket'] },
+  basket: { n: 'Easter basket tag', g: 'tag', mm: 100, hang: 'twine', price: 8, base: 'egg', fill: 'blush', bases: ['egg', 'carrot', 'bunny', 'sitbunny', 'tag', 'cross', 'flower'] },
+  stocking: { n: 'Stocking tag', g: 'tag', mm: 100, hang: 'twine', price: 8, base: 'pine', fill: 'forest', bases: ['pine', 'stocking', 'ball', 'mitten', 'star', 'tag', 'circle'] },
+  bag: { n: 'Bag tag', g: 'tag', mm: 90, hang: 'ring', price: 10, base: 'plate', fill: 'white', bases: ['plate', 'circle', 'luggage', 'jersey', 'football', 'ballcap', 'dogtag', 'ear'] },
+  ear: { n: 'Cow ear tag', g: 'tag', mm: 110, hang: 'ring', price: 12, base: 'ear', fill: 'yellow', bases: ['ear', 'cowhead', 'luggage', 'dogtag'] },
+  clip: { n: 'Hair clip front', g: 'wear', mm: 100, price: 18, base: 'cliptop', fill: 'p-cow', bases: ['cliptop', 'plank', 'wide', 'fancy', 'banner'] },
+  earrings: { n: 'Earrings', g: 'wear', mm: 42, pair: 1, hang: 'hook', price: 14, base: 'heart', fill: 'wood', bases: ['heart', 'arch', 'drop', 'circle', 'boot', 'football', 'fl', 'ga', 'pine', 'pumpkin', 'cross', 'scallop'] },
+  necklace: { n: 'Necklace', g: 'wear', mm: 48, hang: 'chain', price: 16, base: 'circle', fill: 'wood', bases: ['circle', 'heart', 'drop', 'cross', 'oval', 'fl', 'ga', 'star'] },
+  badge: { n: 'Badge reel', g: 'wear', mm: 45, hang: 'reel', price: 14, base: 'circle', fill: 'blush', bases: ['circle', 'scallop', 'heart', 'flower', 'apple', 'cloud', 'hexagon'] },
+  keychain: { n: 'Keychain', g: 'gift', mm: 60, hang: 'ring', price: 12, base: 'round', fill: 'mustard', bases: ['circle', 'round', 'heart', 'dogtag', 'luggage', 'fl', 'ga', 'boot', 'jersey', 'ear'] },
+  magnet: { n: 'Magnet', g: 'gift', mm: 70, price: 10, base: 'round', fill: 'blush', bases: ['round', 'circle', 'cloud', 'heart', 'jar', 'mug', 'cupcake', 'fl', 'ga', 'ticket'] },
+  ornament: { n: 'Ornament', g: 'gift', mm: 85, hang: 'twine', price: 14, base: 'circle', fill: 'sky', bases: ['circle', 'ball', 'star', 'pine', 'mitten', 'stocking', 'heart', 'scallop', 'house'] },
+  pet: { n: 'Pet tag', g: 'gift', mm: 38, hang: 'ring', price: 10, base: 'circle', fill: 'walnut', bases: ['circle', 'heart', 'dogtag', 'flower', 'star', 'hexagon'] },
+  mark: { n: 'Bookmark', g: 'gift', mm: 150, hang: 'twine', price: 9, base: 'mark', fill: 'cream', bases: ['mark', 'tall', 'dogtag'] },
+  topper: { n: 'Cake topper', g: 'new', mm: 165, price: 18, base: 'topper', fill: 'white', bases: ['topper', 'stake'] },
+  coaster: { n: 'Coaster', g: 'new', mm: 100, price: 8, base: 'circle', fill: 'wood', bases: ['circle', 'round', 'hexagon', 'flower', 'scallop', 'apple', 'fl', 'ga'] },
+  clock: { n: 'Wall clock', g: 'new', mm: 305, hang: 'clock', price: 48, base: 'circle', fill: 'cream', bases: ['circle', 'scallop', 'round', 'hexagon', 'house', 'flower', 'apple'] },
+  plant: { n: 'Garden marker', g: 'new', mm: 190, price: 8, base: 'stake', fill: 'wood', bases: ['stake'] },
+  growth: { n: 'Growth chart', g: 'new', mm: 1520, price: 75, base: 'leaner', fill: 'wood', bases: ['leaner'] },
+  knob: { n: 'Doorknob sign', g: 'new', mm: 240, price: 16, base: 'knob', fill: 'lavender', bases: ['knob'] },
+  car: { n: 'Mirror charm', g: 'new', mm: 70, hang: 'twine', price: 12, base: 'circle', fill: 'p-leopard', bases: ['circle', 'heart', 'boot', 'cowhead', 'drop', 'sitbunny', 'fl', 'ga'] },
+  wreath: { n: 'Wreath sign', g: 'new', mm: 250, price: 22, base: 'oval', fill: 'white', bases: ['oval', 'circle', 'scallop', 'banner', 'wreath', 'fancy', 'pumpkin', 'heart'] },
+  table: { n: 'Table number', g: 'new', mm: 130, price: 10, base: 'arch', fill: 'white', bases: ['arch', 'round', 'circle', 'house', 'hexagon', 'shoulder', 'jar'] },
+  place: { n: 'Place card', g: 'new', mm: 100, price: 5, base: 'banner', fill: 'wood', bases: ['banner', 'cliptop', 'fancy', 'ticket', 'heart', 'pumpkin'] }
 };

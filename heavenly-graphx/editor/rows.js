@@ -1,0 +1,12 @@
+/* Finds lettering among loose shapes. Used for SVG files and for flat pictures. */
+const wide = b => b[2] - b[0], tall = b => b[3] - b[1], boxAll = l => l.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [1e9, 1e9, -1e9, -1e9]);
+/* which pieces are letters standing next to each other? Works on straight, slanted and gently curved lines. */
+export function rows(l) {
+  const n = l.length; if (n < 3 || n > 1500) return []; const H = l.map(q => tall(q.b)), W = l.map(q => wide(q.b)), up = l.map((_, i) => i), top = i => up[i] === i ? i : up[i] = top(up[i]), big = Math.max(...H), order = l.map((_, i) => i).sort((a, b) => l[a].b[0] - l[b].b[0]);
+  for (const [k, i] of order.entries()) { if (!H[i]) continue; const A = l[i].b; for (let m = k + 1; m < n; m++) { const j = order[m], B = l[j].b, h = Math.max(H[i], H[j]); if (B[0] - A[2] > h * 1.3) { if (B[0] - A[2] > big * 1.3) break; continue; } if (l[i].c !== l[j].c || Math.min(H[i], H[j]) < h * .36 ) continue; const near = B[0] - A[2] < h * .35 ? 9 : 2.2; if (W[i] > h * near || W[j] > h * near) continue; /* joined script comes as a few wide pieces */ const lap = Math.min(A[3], B[3]) - Math.max(A[1], B[1]), dx = (B[0] + B[2] - A[0] - A[2]) / 2; if (lap > Math.min(H[i], H[j]) * .45 && dx > Math.max(W[i], W[j]) * .28 && B[0] - A[2] < h * .95) up[top(j)] = top(i); } }
+  const sets = new Map(); l.forEach((_, i) => { const t = top(i); sets.has(t) ? sets.get(t).push(i) : sets.set(t, [i]); }); const out = [];
+  for (const s of sets.values()) { if (s.length < 3) continue; s.sort((a, b) => l[a].b[0] - l[b].b[0]); const h = s.map(i => H[i]).sort((a, b) => a - b)[s.length >> 1], step = s.slice(1).map((i, k) => Math.min(Math.abs(l[i].b[3] - l[s[k]].b[3]), Math.abs(l[i].b[1] - l[s[k]].b[1]))).sort((a, b) => a - b)[(s.length - 1) >> 1], w = s.map(i => W[i]), mean = w.reduce((a, b) => a + b) / w.length, vary = Math.sqrt(w.reduce((a, b) => a + (b - mean) ** 2, 0) / w.length) / mean; if (step > h * (Math.max(...w) > h * 1.5 ? .55 : .3) || (vary < .035 && s.length > 4)) continue;
+    /* dots, accents and commas come along */
+    const b = boxAll(s.map(i => l[i].b)), row = new Set(s); l.forEach((q, i) => { if (!row.has(i) && q.c === l[s[0]].c && H[i] < h * .5 && W[i] < h * .6 && q.b[0] >= b[0] - h * .2 && q.b[2] <= b[2] + h * .5 && q.b[3] > b[1] - h * .45 && q.b[1] < b[3] + h * .25) row.add(i); }); out.push([...row]); }
+  return out;
+}

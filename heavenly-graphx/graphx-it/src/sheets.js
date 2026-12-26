@@ -73,8 +73,9 @@ function lay(parts, k, kit) {
     for (const p of list) { if (x && x + p.w > W + .01) { x = 0; y += row + GAP; row = 0; } if (y && y + p.h > H + .01) open(); s.parts.push({ ...p, x, y }); s.w = Math.max(s.w, x + p.w); s.h = Math.max(s.h, y + p.h); x += p.w + GAP; row = Math.max(row, p.h); }
   } return out;
 }
-const lines = (l, p, k) => l.map(o => 'M' + o.map(q => `${f((q.X / K - p.o[0]) * k + p.x)} ${f((p.o[3] - q.Y / K) * k + p.y)}`).join('L') + 'Z').join('');
-const svg = (s, k, glue) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(s.w)}mm" height="${f(s.h)}mm" viewBox="0 0 ${f(s.w)} ${f(s.h)}">\n${s.parts.map(p => { const n = p.n.replace(/[&<>"]/g, ''); return `<g id="${n.replace(/[^\w]+/g, '-')}"><title>${n}</title>${glue && p.g?.length ? `<path fill="none" stroke="#0000FF" stroke-width="0.1" d="${lines(p.g, p, k)}"/>` : ''}<path fill="none" stroke="#FF0000" stroke-width="0.1" d="${lines(p.l, p, k)}"/></g>\n`; }).join('')}</svg>\n`;
+/* written at 96 dots an inch as well as in millimeters, so a program that skips the millimeters still opens it at the right size */
+const PX = 96 / 25.4, lines = (l, p, k) => l.map(o => 'M' + o.map(q => `${f(((q.X / K - p.o[0]) * k + p.x) * PX)} ${f(((p.o[3] - q.Y / K) * k + p.y) * PX)}`).join('L') + 'Z').join('');
+const svg = (s, k, glue) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(s.w)}mm" height="${f(s.h)}mm" viewBox="0 0 ${f(s.w * PX)} ${f(s.h * PX)}">\n${s.parts.map(p => { const n = p.n.replace(/[&<>"]/g, ''); return `<g id="${n.replace(/[^\w]+/g, '-')}"><title>${n}</title>${glue && p.g?.length ? `<path fill="none" stroke="#0000FF" stroke-width="0.38" d="${lines(p.g, p, k)}"/>` : ''}<path fill="none" stroke="#FF0000" stroke-width="0.38" d="${lines(p.l, p, k)}"/></g>\n`; }).join('')}</svg>\n`;
 function picture(s, k) {
   const z = Math.min(300 / 25.4, 9000 / Math.max(s.w, s.h), Math.sqrt(4e7 / (s.w * s.h))), c = document.createElement('canvas'); c.width = Math.round(s.w * z); c.height = Math.round(s.h * z); const x = c.getContext('2d'); let any = false; x.scale(c.width / s.w, c.height / s.h); x.lineJoin = 'round';
   for (const q of s.parts.flatMap(p => [p, ...(p.art || []).map(a => ({ ...p, f: a.f, l: a.l, g: null, thin: 1 }))])) {

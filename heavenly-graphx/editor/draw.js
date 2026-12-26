@@ -1,7 +1,7 @@
 /* Drawing a design: the same code makes the picture on the screen, the little previews and the files she downloads.
    A design: { id, name, w, h, dpi, bg, items }. Items sit at their middle (x, y), with w, h, r in degrees, o for how solid they are. */
 export const pics = new Map(), PI = Math.PI;          /* pictures that are open: id -> { bmp, w, h, alpha } */
-let kit = null, touch = 0; export const setKit = m => kit = m;
+let kit = null, touch = 0; export const setKit = m => kit = m, theKit = () => kit;
 export const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 /* ---------- shapes ---------- */
@@ -28,6 +28,11 @@ export function shapePath(id, w, h, round = 0) {
   p.addPath(s.path || new Path2D(BASIC.rect[1]), new DOMMatrix([w / s.w, 0, 0, h / s.h, -w / 2, -h / 2])); return p;
 }
 
+/* a shape of her own: cut from an upload, or made out of others. Drawn in its own w0 by h0 box. */
+const ownBox = new Map(), own2D = d => { let p = ownBox.get(d); if (!p) { ownBox.set(d, p = new Path2D(d)); if (ownBox.size > 600) ownBox.delete(ownBox.keys().next().value); } return p; };
+export function ownPath(it, d = it.d) { const p = new Path2D(); p.addPath(own2D(d), new DOMMatrix([it.w / it.w0, 0, 0, it.h / it.h0, -it.w / 2, -it.h / 2])); return p; }
+export function ownShape(l, more = {}) { const X = l.flatMap(q => q.o.map(p => p[0])), Y = l.flatMap(q => q.o.map(p => p[1])), mn = a => a.reduce((m, v) => Math.min(m, v), 1e9), mx = a => a.reduce((m, v) => Math.max(m, v), -1e9), x = mn(X), y = mn(Y), w = Math.max(.5, mx(X) - x), h = Math.max(.5, mx(Y) - y), f = o => o.map(p => [p[0] - x, p[1] - y]); return { t: 'shape', sh: 'own', d: loopsPath(l.map(q => ({ o: f(q.o), h: q.h.map(f) }))), w0: w, h0: h, x: x + w / 2, y: y + h / 2, w, h, r: 0, ...more }; }
+
 /* ---------- colors, patterns and blends ---------- */
 /* '#aabbcc', 'p-leopard' for a pattern, or 'g:#aaa,#bbb,45' for a blend */
 export const cssInk = f => !f || f === 'none' ? 'transparent' : f[0] === 'p' ? `url(img/fronts/${f.slice(2)}.webp) center/90px` : f[0] === 'g' ? (() => { const [a, b, t] = f.slice(2).split(','); return `linear-gradient(${+t || 0}deg,${a},${b})`; })() : f;
@@ -51,14 +56,14 @@ function run(font, text, size, ls) { let x = 0, last = ''; const k = size / 1000
 /* letters in place, relative to the middle of the box */
 export function setText(it) {
   const font = styleOf(it), size = it.size, ls = it.ls || 0, lh = size * (it.lh || 1.2), say = it.caps ? it.text.toUpperCase() : it.text, lines = [];
-  for (const para of say.split('\n')) { if (it.auto || it.curve) { lines.push(run(font, para, size, ls)); continue; } let now = ''; for (const word of para.split(/(?<=\s)/)) { if (now && run(font, (now + word).trimEnd(), size, ls).w > it.w + .5) { lines.push(run(font, now.trimEnd(), size, ls)); now = ''; } now += word; while (run(font, now.trimEnd(), size, ls).w > it.w + .5 && splitText(now).length > 1) { const q = splitText(now); let n = q.length - 1; while (n > 1 && run(font, q.slice(0, n).join(''), size, ls).w > it.w) n--; lines.push(run(font, q.slice(0, n).join(''), size, ls)); now = q.slice(n).join(''); } } lines.push(run(font, now.trimEnd(), size, ls)); }
+  for (const para of say.split('\n')) { if (it.auto || it.curve) { lines.push(Object.assign(run(font, para, size, ls), { end: say.split('\n').length < 2 })); continue; } let now = ''; for (const word of para.split(/(?<=\s)/)) { if (now && run(font, (now + word).trimEnd(), size, ls).w > it.w + .5) { lines.push(run(font, now.trimEnd(), size, ls)); now = ''; } now += word; while (run(font, now.trimEnd(), size, ls).w > it.w + .5 && splitText(now).length > 1) { const q = splitText(now); let n = q.length - 1; while (n > 1 && run(font, q.slice(0, n).join(''), size, ls).w > it.w) n--; lines.push(run(font, q.slice(0, n).join(''), size, ls)); now = q.slice(n).join(''); } } lines.push(Object.assign(run(font, now.trimEnd(), size, ls), { end: 1 })); }
   const W = Math.max(size * .3, ...lines.map(l => l.w)), out = [];
   if (it.curve) {
     const l = lines.length > 1 ? run(font, say.replace(/\n/g, ' '), size, ls) : lines[0], turn = it.curve / 100 * PI * 1.9, R = l.w / Math.abs(turn), up = turn > 0 ? 1 : -1; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const q of l.out) { const a = ((q.x + q.a / 2) - l.w / 2) / R * up, x = R * Math.sin(a) * up, y = up * (R - R * Math.cos(a)); out.push({ ...q, x, y, r: a, mid: 1 }); for (const [dx, dy] of [[-q.a / 2, .3 * size], [q.a / 2, .3 * size], [-q.a / 2, -.85 * size], [q.a / 2, -.85 * size]]) { const X = x + dx * Math.cos(a) - dy * Math.sin(a), Y = y + dx * Math.sin(a) + dy * Math.cos(a); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
     if (!out.length) return { w: size, h: lh, out }; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; out.forEach(q => { q.x -= cx; q.y -= cy; }); return { w: x1 - x0, h: y1 - y0, out };
   }
-  const w = it.auto ? W : it.w, h = lines.length * lh; lines.forEach((l, i) => { const x = it.align === 'left' ? -w / 2 : it.align === 'right' ? w / 2 - l.w : -l.w / 2, y = -h / 2 + lh * (i + .5) + size * .32; l.out.forEach(q => out.push({ ...q, x: x + q.x, y, r: 0 })); }); return { w, h, out };
+  const w = it.auto ? W : it.w, h = lines.length * lh; if (it.align === 'justify') for (const l of lines) { if (l.end || l.w >= w) continue; const at = l.out.map((q, i) => /\s/.test(q.c) && i < l.out.length - 1 ? i : -1).filter(i => i >= 0), n = at.length || l.out.length - 1; if (n < 1) continue; const more = (w - l.w) / n; let add = 0; l.out.forEach((q, i) => { q.x += add; if (at.length ? at.includes(i) : i < l.out.length - 1) add += more; }); l.w = w; } lines.forEach((l, i) => { const x = it.align === 'left' || (it.align === 'justify' && l.w < w - .01) ? -w / 2 : it.align === 'right' ? w / 2 - l.w : -l.w / 2, y = -h / 2 + lh * (i + .5) + size * .32; l.out.forEach(q => out.push({ ...q, x: x + q.x, y, r: 0 })); }); return { w, h, out };
 }
 /* keep a text box the right size after its words or lettering change */
 export const fitText = it => { if (it.t !== 'text') return it; const q = setText(it); if (it.auto || it.curve) it.w = q.w; it.h = q.h; return it; };
@@ -113,8 +118,9 @@ function drawPic(x, it, z) {
 /* ---------- one item, then the whole design ---------- */
 function body(x, it, z, unit) {
   x.scale(it.fx ? -1 : 1, it.fy ? -1 : 1); if (it.t === 'text') return drawText(x, it, unit); if (it.t === 'pic') return drawPic(x, it, z); if (it.t === 'draw') { x.lineJoin = x.lineCap = 'round'; x.strokeStyle = it.fill; x.lineWidth = it.pen * Math.min(it.w / it.w0, it.h / it.h0); const p = new Path2D(); p.addPath(new Path2D(it.d), new DOMMatrix([it.w / it.w0, 0, 0, it.h / it.h0, 0, 0])); x.stroke(p); return; }
-  const p = shapePath(it.sh, it.w, it.h, it.round); if (it.fill && it.fill !== 'none') { x.fillStyle = ink(x, it.fill, it.w, it.h, unit); x.fill(p, 'evenodd'); }
-  if (it.line) { x.save(); x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; if (it.dash) x.setLineDash([x.lineWidth * 2.2, x.lineWidth * 1.8]); x.stroke(p); x.restore(); }
+  if (it.bits) { x.lineJoin = x.lineCap = 'round'; for (const b of it.bits) { const q = ownPath(it, b.d); if (b.c != null) { x.fillStyle = ink(x, it.cs[b.c], it.w, it.h, unit); x.fill(q, 'evenodd'); } if (b.s != null) { x.strokeStyle = ink(x, it.cs[b.s], it.w, it.h, unit); x.lineWidth = b.sw * (it.w / it.w0 + it.h / it.h0) / 2; x.stroke(q); } } return; }
+  const p = it.sh === 'own' ? ownPath(it) : shapePath(it.sh, it.w, it.h, it.round); if (it.under && it.line) { x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; x.stroke(p); } if (it.fill && it.fill !== 'none') { x.fillStyle = ink(x, it.fill, it.w, it.h, unit); x.fill(p, 'evenodd'); }
+  if (it.line && !it.under) { x.save(); x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; if (it.dash) x.setLineDash([x.lineWidth * 2.2, x.lineWidth * 1.8]); x.stroke(p); x.restore(); }
 }
 export function drawItem(x, it, z, unit) {
   if (it.hide) return; const o = (it.o ?? 100) / 100; if (!o) return; x.save(); x.translate(it.x, it.y); x.rotate((it.r || 0) * PI / 180);
@@ -127,9 +133,17 @@ export function drawBack(x, d, z) {
   const b = d.bg; if (!b || b === 'none') return; if (typeof b === 'object') { const p = pics.get(b.src); x.save(); x.translate(d.w / 2, d.h / 2); if (p) { const k = Math.max(d.w / p.w, d.h / p.h), it = { t: 'pic', src: b.src, w: d.w, h: d.h, look: b.look, adj: b.adj, crop: { w: d.w / k / p.w, h: d.h / k / p.h, x: (1 - d.w / k / p.w) * (b.px ?? .5), y: (1 - d.h / k / p.h) * (b.py ?? .5) } }; drawPic(x, it, z); if (b.o != null && b.o < 100) { x.fillStyle = `rgba(255,255,255,${1 - b.o / 100})`; x.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); } } x.restore(); return; }
   x.save(); x.translate(d.w / 2, d.h / 2); x.fillStyle = ink(x, b, d.w, d.h, Math.min(d.w, d.h) * (d.bgk || 1)); x.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); x.restore();
 }
-/* pieces welded to each other: shadows, then outlines, then the color, so no line shows where they cross */
-function drawWeld(x, l, z, unit) { if (!l.length) return; const f = l[0].fill; for (const i of l) if (i.shade) drawItem(x, { ...i, fill: f }, z, unit); for (const i of l) if (i.line) drawItem(x, i.t === 'text' ? { ...i, hollow: 1, box: null, shade: null } : { ...i, fill: 'none', shade: null }, z, unit); for (const i of l) drawItem(x, { ...i, fill: f, line: null, line2: null, shade: null }, z, unit); }
-export function drawAll(x, d, z, { back = true, skip } = {}) { if (back) drawBack(x, d, z); const unit = Math.min(d.w, d.h), done = new Set(); for (const it of d.items) if ((!skip || it.id !== skip) && !done.has(it.wid)) try { if (it.wid) { done.add(it.wid); drawWeld(x, d.items.filter(i => i.wid === it.wid && !i.hide && i.id !== skip), z, unit); } else drawItem(x, it, z, unit); } catch (e) { if (!touch++) console.warn('one piece could not be drawn', e); x.restore(); } }
+/* pieces joined with Weld, Subtract and the rest act like one shape while each one can still be changed.
+   svg.js knows how to work the shape out and hands the way to do it over here. */
+let melt = null; export const setMelt = f => melt = f; const melts = new Map();
+export function melded(l) {
+  const a = l[0], op = l.find(i => i.wop)?.wop || 'unite', key = op + JSON.stringify(l.map(i => ({ ...i, x: +(i.x - a.x).toFixed(2), y: +(i.y - a.y).toFixed(2), fill: 0, line: 0, line2: 0, shade: 0, o: 0, id: 0, g: 0, wid: 0, name: 0, lock: 0 }))); let q = melts.get(key);
+  if (!q) { const s = melt(l.map(i => ({ ...i, x: i.x - a.x, y: i.y - a.y })), op); q = s.length ? ownShape(s) : { none: 1 }; melts.set(key, q); if (melts.size > 60) melts.delete(melts.keys().next().value); } if (q.none) return null;
+  const ln = l.find(i => i.line && (i.t === 'text' || i.t === 'shape')), px = !ln ? 0 : ln.t === 'text' ? ln.size * ln.line.w / 50 : ln.line.w / 100 * Math.min(ln.w, ln.h); return { ...q, x: q.x + a.x, y: q.y + a.y, fill: a.fill || '#38402B', shade: l.find(i => i.shade)?.shade, o: a.o, ...(ln ? { under: 1, line: { c: ln.line.c, w: px * 200 / Math.min(q.w, q.h) } } : {}) };
+}
+function drawWeld(x, l, z, unit) { if (!l.length) return; if (!melt || !kit?.weldLoops) return l.forEach(i => drawItem(x, i, z, unit)); const q = melded(l); if (q) drawItem(x, q, z, unit); }
+export function drawAll(x, d, z, { back = true, skip } = {}) { if (back) drawBack(x, d, z); drawList(x, d.items, z, Math.min(d.w, d.h), skip); }
+export function drawList(x, items, z, unit, skip) { const done = new Set(); for (const it of items) if ((!skip || it.id !== skip) && !done.has(it.wid)) try { if (it.wid) { done.add(it.wid); drawWeld(x, items.filter(i => i.wid === it.wid && !i.hide && i.id !== skip), z, unit); } else drawItem(x, it, z, unit); } catch (e) { if (!touch++) console.warn('one piece could not be drawn', e); x.restore(); } }
 /* the finished picture. Browsers have a biggest size they can handle, so it steps down instead of failing. */
 export function render(d, k, o = {}) { const most = /iP(hone|ad|od)|Macintosh.*Mobile/.test(navigator.userAgent) ? 16e6 : 9e7; k = Math.min(k, 12000 / Math.max(d.w, d.h), Math.sqrt(most / (d.w * d.h))); const c = sheet(d.w * k, d.h * k), x = c.getContext('2d'); if (!x) throw Error('no room'); if (o.paper) { x.fillStyle = o.paper; x.fillRect(0, 0, c.width, c.height); } x.scale(c.width / d.w, c.height / d.h); drawAll(x, d, k, o); return c; }
 /* corners of an item after it's turned */

@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635937'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635938'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -145,6 +145,8 @@ async function shrink(file, max = 1000) {
   const u = c.toDataURL('image/webp', .85); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/jpeg', .85);
 }
 /* Every design saves as two files that match: a picture to print, and the lines to cut after. */
+/* the finished size, for file names and for checking against her laser program */
+const inchOf = mm => +(mm / 25.4).toFixed(2), sizeTag = (w, h) => `${inchOf(w)}x${inchOf(h)}in`, sizeWords = (w, h) => `${inchOf(w)} × ${inchOf(h)} inches (${+w.toFixed(1)} × ${+h.toFixed(1)} mm)`;
 const saveFile = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const fileName = d => `heavenly-graphx-${(d.name || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 /* note the real size inside a picture, so it opens as big as it should be */
@@ -154,8 +156,8 @@ async function sizedPng(canvas, dpi) {
 }
 async function saveSheets(list, kind, name, kit) {
   let n = 0; for (const [i, s] of list.entries()) { const pic = kind === 'print' ? s.print() : null; if (kind === 'print' && !pic) continue; if (n++) await new Promise(r => setTimeout(r, 400));
-    const file = `${name}${list.length > 1 ? `-sheet-${i + 1}` : ''}${s.mat ? '-' + s.mat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}-${Math.round(s.w)}x${Math.round(s.h)}mm`; saveFile(kind === 'print' ? await sizedPng(pic.canvas, pic.dpi) : new Blob([s.svg], { type: 'image/svg+xml' }), `${file}-${kind === 'print' ? '1-print.png' : kit ? 'cut.svg' : '2-cut.svg'}`); }
-  toast(!n ? kit ? 'Kits don’t get printed. Just cut this one.' : 'This one is all plain wood, so there’s nothing to print.' : list.some(s => s.puzzle) ? `Saved ${plural(n, 'file')}. This one is bigger than your M2, so the big parts are cut like puzzle pieces.` : n > 1 ? `Saved ${n} files to your downloads.` : 'Saved to your downloads.');
+    const file = `${name}${list.length > 1 ? `-sheet-${i + 1}` : ''}${s.mat ? '-' + s.mat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}-${sizeTag(s.w, s.h)}`; saveFile(kind === 'print' ? await sizedPng(pic.canvas, pic.dpi) : new Blob([s.svg], { type: 'image/svg+xml' }), `${file}-${kind === 'print' ? '1-print.png' : kit ? 'cut.svg' : '2-cut.svg'}`); }
+  toast(!n ? kit ? 'Kits don’t get printed. Just cut this one.' : 'This one is all plain wood, so there’s nothing to print.' : list.some(s => s.puzzle) ? `Saved ${plural(n, 'file')}. This one is bigger than your M2, so the big parts are cut like puzzle pieces.` : n > 1 ? `Saved ${n} files to your downloads. Each name has its finished size.` : `Saved. In xTool it should measure ${sizeWords(list[0].w, list[0].h)}.`);
 }
 const FILE_HELP = 'Print the picture, let it dry, then cut. The two files are the same size, so put them on the same spot, right on top of each other. Your printer doesn’t print white, so paint the wood white first if anything on it is white or pale.';
 const fileButtons = (print, cut, more = '') => `<button class="btn btn-line btn-small" ${print} ${more}>${icon('down')} 1. Get the picture to print</button><button class="btn btn-line btn-small" ${cut} ${more}>${icon('down')} 2. Get the cut lines</button>`;

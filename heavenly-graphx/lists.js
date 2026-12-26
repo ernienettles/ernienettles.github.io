@@ -28,13 +28,13 @@ const LIST = {
   cutoffs: () => mine('cutoffs') || [],
   videos: () => mine('videos') || S.videos.map((v, i) => ({ id: 'v' + i, name: v.title, src: v.img, url: v.url }))
 };
-const woodIn = z => { const mm = clipWide({ len: z.id }), wide = +(mm / 25.4).toFixed(2), q = BUILT.plates[z.id] || BUILT.plates[z.like] || BUILT.plates.in4; return { wide, tall: z.tall || +(wide * q.h / q.w).toFixed(2) }; };
+const woodIn = z => { const mm = clipWide({ len: z.id }), wide = +(mm / 25.4).toFixed(2), q = BUILT.plates[z.id] || BUILT.plates[z.like] || BUILT.plates.in4; return { wide, tall: z.tall || +(wide * q.h / q.w / (1 + (q.out || 0))).toFixed(2) }; };
 
 /* a label made from her own picture */
 const picLabel = r => (x, w, h) => { const im = PICS.get(r.src); x.fillStyle = r.words === 'light' ? '#2E3230' : '#FFFDFB'; x.fillRect(0, 0, w, h); if (im) { const k = Math.max(w / im.width, h / im.height); x.drawImage(im, (w - im.width * k) / 2, (h - im.height * k) / 2, im.width * k, im.height * k); } return r.words === 'light' ? ['#FFFFFF', '#FFFFFF', '#FFFFFF'] : ['#2B2826', '#2B2826', '#2B2826']; };
 
 function relist() {
-  { const l = [...LIST.sizes()].sort((a, b) => b.long - a.long), lens = {}, plates = { ...BUILT.plates }; for (const z of l) { lens[z.id] = [z.name, z.long / 4]; const p = BUILT.plates[z.like] || BUILT.plates.in4, h = z.tall ? 9.7 * z.tall / woodIn(z).wide : p.h; plates[z.id] = { ...p, h: Math.max(1.8, Math.min(6.4, h)), like: z.like }; } GX.lens = lens; GX.plates = plates; }
+  { const l = [...LIST.sizes()].sort((a, b) => b.long - a.long), lens = {}, plates = { ...BUILT.plates }; for (const z of l) { lens[z.id] = [z.name, z.long / 4]; const p = BUILT.plates[z.like] || BUILT.plates.in4, h = z.tall ? 9.7 * (1 + (p.out || 0)) * z.tall / woodIn(z).wide : p.h; plates[z.id] = { ...p, mm: z.id in BUILT.plates ? p.mm : 0, h: Math.max(1.8, Math.min(6.4, h)), like: z.like }; } GX.lens = lens; GX.plates = plates; }
   { const l = LIST.claws(), all = { ...BUILT.claws }, by = {}; for (const c of l) all[c.id] = [c.name, c.color, ...(c.see ? [1] : [])]; for (const z in GX.lens) { by[z] = l.filter(c => c.sizes.includes(z)).map(c => c.id); if (!by[z].length) by[z] = ['clear']; } GX.claws = all; GX.clawsFor = by; }
   /* anything built in that she took off the list stays known, so older designs still open. It just isn't offered. */
   const flat = (set, base, put) => { const l = LIST[set](), o = {}; for (const r of l) o[r.id] = put(r); for (const k in base) if (!(k in o)) o[k] = base[k]; return o; };
@@ -57,7 +57,7 @@ function relist() {
 /* ---------- the forms ---------- */
 const TOOL_KINDS = { gx: 'Name clips', lg: 'Logo clips', wx: 'Poured wax melts', mb: 'Message boxes', ns: 'Nursery signs', bd: 'From scratch designs', py: 'Scan to pay signs' };
 const SEASONS = { '': 'Until I turn it off', spring: 'March to May', summer: 'June to August', fall: 'September to November', winter: 'December to February' };
-const CLAW_STYLES = { in4: 'Long, flared top', in5: 'Long, slanted teeth', in2: 'Short and tall' };
+const CLAW_STYLES = { in4: 'Long, flared top', in5: 'Long, big teeth', in2: 'Short and tall' };
 const FIELD = {
   color: (f, v) => { const c = f.fin && v && v[0] !== '#' ? finOf(v).c : v || '#E7C9B5', box = `<input type="color" data-f="${f.k}" ${f.fin ? `data-was="${esc(v || '')}"` : ''} value="${esc(c)}" aria-label="${f.label || f.t || 'Color'}">`; return f.label ? `<label class="row-hue">${box}<span>${f.label}</span></label>` : box; },
   date: (f, v) => `<label class="row-text"><span>${f.label}</span><input type="date" data-f="${f.k}" value="${esc(v || '')}"></label>`,
@@ -74,7 +74,7 @@ const NAME = { k: 'name', type: 'text' }, COLOR = { k: 'color', type: 'color' };
 /* set: where its on and off switch is kept. add: what the button says. pic: the picture for ones that came with the site */
 const FORMS = {
   claws: { t: 'Claw colors', say: 'Check the sizes you have each color in. Uncheck them all when you run out.', add: 'Add a claw color', fields: [COLOR, NAME, { k: 'sizes', type: 'many', label: 'I have it in', list: () => Object.fromEntries(Object.entries(GX.lens).map(([k, v]) => [k, v[0]])) }, { k: 'see', type: 'check', label: 'See-through' }], fresh: () => ({ color: '#E3A7B4', sizes: Object.keys(GX.lens) }), see: 'graphx-it/clip', cards: 1 },
-  sizes: { t: 'Clip sizes', say: 'Measure the wood, not the claw. Your print and cut files come out exactly this size.', add: 'Add a clip size', set: 'lens', keep: 'lens', fields: [{ ...NAME, label: 'What do you call it?', eg: '3 inch' }, { k: 'long', type: 'num', label: 'How long is the claw?', low: 1, high: 5 }, { k: 'wide', type: 'num', label: 'How wide is the wood?', low: .75, high: 8 }, { k: 'tall', type: 'num', label: 'How tall is the wood in the middle?', low: .3, high: 5 }, { k: 'like', type: 'pick', label: 'Which claw is it like?', list: CLAW_STYLES }, { k: 'price', type: 'cash', label: 'Price of a name clip' }], load: z => ({ ...z, ...woodIn(z), price: clipPrice({ len: z.id }) }), fresh: () => ({ name: '', long: 3, wide: 2.95, tall: .94, like: 'in4', price: clipPrice({}) }), see: 'graphx-it/clip', cards: 1 },
+  sizes: { t: 'Clip sizes', say: 'Measure the wood, not the claw. Your print and cut files come out exactly this size.', add: 'Add a clip size', set: 'lens', keep: 'lens', fields: [{ ...NAME, label: 'What do you call it?', eg: '3 inch' }, { k: 'long', type: 'num', label: 'How long is the claw?', low: 1, high: 5 }, { k: 'wide', type: 'num', label: 'How wide is the wood?', low: .75, high: 8 }, { k: 'tall', type: 'num', label: 'How tall is the wood at the end?', low: .3, high: 5 }, { k: 'like', type: 'pick', label: 'Which claw is it like?', list: CLAW_STYLES }, { k: 'price', type: 'cash', label: 'Price of a name clip' }], load: z => ({ ...z, ...woodIn(z), price: clipPrice({ len: z.id }) }), fresh: () => ({ name: '', long: 3, wide: 2.95, tall: .94, like: 'in4', price: clipPrice({}) }), see: 'graphx-it/clip', cards: 1 },
   colors: { t: 'Letter colors', add: 'Add a letter color', set: 'colors', fields: [COLOR, NAME], see: 'graphx-it/clip' },
   backs: { t: 'Edge colors', say: 'The layer that shows around the letters.', add: 'Add an edge color', set: 'backs', fields: [COLOR, NAME], see: 'graphx-it/clip' },
   fronts: { t: 'Clip patterns', say: 'Add any pattern you’ve made or have the rights to sell. Wide pictures fit best.', addPic: 'Add a pattern from a picture', set: 'fronts', fields: [{ k: 'src', type: 'pic' }, NAME], pic: id => `img/fronts/${id}.webp`, see: 'graphx-it/clip' },

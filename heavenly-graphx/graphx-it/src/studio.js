@@ -59,19 +59,19 @@ export function shapes(paths, fill) {
 }
 
 /* follow the arch, with long straight runs broken up so they can curve */
-const bow = (p, arch) => p.flatMap((a, i) => { const b = p[(i + 1) % p.length], n = arch.c ? Math.max(1, Math.ceil(Math.abs(b[0] - a[0]) / .3)) : 1; return Array.from({ length: n }, (_, j) => { const [X, Y] = arch.at(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); return { X: Math.round(X * K), Y: Math.round(Y * K) }; }); });
+const bow = (p, arch, at = arch.at) => p.flatMap((a, i) => { const b = p[(i + 1) % p.length], n = !arch.flat ? Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / .25)) : 1; return Array.from({ length: n }, (_, j) => { const [X, Y] = at(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); return { X: Math.round(X * K), Y: Math.round(Y * K) }; }); });
 /* the outline of the wood, ready to cut */
-export const plateRing = q => bow(rrect(q.w, q.h, q.h > 4 ? .5 : .36).getPoints(24).slice(0, -1).map(o => [o.x, o.y]), archOf(q));
+export const plateRing = q => bow(rrect(q.w, q.h, q.corner || .36).getPoints(24).slice(0, -1).map(o => [o.x, o.y]), archOf(q));
 
 /* the name as one welded outline, sized to the plate and nudged the way the design asks */
 function lettering(font, d, q) {
   const big = q.h / 3.1, arch = archOf(q), has = d.extra !== 'none', room = has ? 6.5 : 8.9, cx = (has ? 1.08 : 0) + (d.x || 0), raw = flatten(font, d.name.trim()), xs = raw.flatMap(p => p.map(q => q[0])), ys = raw.flatMap(p => p.map(q => q[1]));
   if (!xs.length) return null;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  const k = Math.min(Math.min((room - .3) / (x1 - x0), 2.32 * big / (y1 - y0), .0031 * Math.min(big, 1.35)) * (d.size || 1), (room + .3) / (x1 - x0), (q.h - .3) / (y1 - y0));
+  const k = Math.min(Math.min((room - .3) / (x1 - x0), 2.32 * big / (y1 - y0), .0031 * Math.min(big, 1.35)) * (d.size || 1), (room + .3) / (x1 - x0), (arch.mid - .3) / (y1 - y0));
   /* stay on the plate */
-  const hw = (x1 - x0) * k / 2, hh = (y1 - y0) * k / 2, X = Math.max(-4.72 + hw, Math.min(4.72 - hw, cx)), e = q.h / 2 - .09, Y = Math.max(-e + hh, Math.min(e - hh, (d.y || 0) * big));
-  return weld(raw.map(p => bow(p.map(o => [(o[0] - mx) * k + X, (o[1] - my) * k + Y]), arch)));
+  const hw = (x1 - x0) * k / 2, hh = (y1 - y0) * k / 2, X = Math.max(-4.72 + hw, Math.min(4.72 - hw, cx)), e = arch.mid / 2 - .09, Y = Math.max(-e + hh, Math.min(e - hh, (d.y || 0) * big));
+  return weld(raw.map(p => bow(p.map(o => [(o[0] - mx) * k + X, (o[1] - my) * k + Y]), arch, arch.along)));
 }
 const heart = s => { const h = new T.Shape(); h.moveTo(0, -.62 * s); h.bezierCurveTo(-1.15 * s, .05 * s, -.62 * s, .92 * s, 0, .36 * s); h.bezierCurveTo(.62 * s, .92 * s, 1.15 * s, .05 * s, 0, -.62 * s); return h; };
 
@@ -116,7 +116,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     [[A, 1.02], [B, .74]].forEach(([side, x]) => { for (const g of [c.shell, c.wing, ...c.lugs(x)]) parts.push(mesh(g, null, side)); faces.push(mesh(face, faceMat, side)); mesh(edge, burnt, side, { cast: false }); });
     const pts = []; for (let i = 0; i <= 220; i++) { const t = i / 220; pts.push(new T.Vector3(-.5 + t, c.pin + .2 * Math.sin(t * 56), -c.deep + .2 * Math.cos(t * 56))); }
     mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 330, .035, 6), gold, all); const pin = mesh(new T.CylinderGeometry(.05, .05, 2.3, 12), gold, all); pin.rotation.z = Math.PI / 2; pin.position.set(0, c.pin, -c.deep);
-    return { all, B, hinge: h, parts, faces, uv, arch, q, low: c.low, tall: c.high - c.low, fit: Math.min(1, 6.7 / (c.high - c.low)) };
+    h.rotation.x = c.tilt * 2; return { all, B, tilt: c.tilt, hinge: h, parts, faces, uv, arch, q, low: c.low, tall: c.high - c.low, fit: Math.min(1, 6.7 / (c.high - c.low)) };
   }
   const paintClaw = id => { clawMaterial?.dispose(); clawMaterial = clawMat(id); for (const r of Object.values(rigs)) wear(r, id); };
   const wear = (r, id) => { const see = seeThru(id); r.parts.forEach(p => { p.material = clawMaterial; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); };
@@ -150,7 +150,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   let cur = '', D = null;
   function set(d) {
     if (whip) whip.d = null; const s = JSON.stringify(d); if (s === cur) return; const old = D || {}; cur = s; D = { ...d };
-    const len = options.plates[d.len] ? d.len : 'in4', fresh = !rigs[len], now = rigs[len] ||= build(len); if (now !== rig) { if (rig) rig.all.visible = false; rig = now; rig.all.visible = true; hinge = rig.hinge; rig.B.add(art2); }
+    const len = options.plates[d.len] ? d.len : 'in4', fresh = !rigs[len], now = rigs[len] ||= build(len); if (now !== rig) { if (rig) rig.all.visible = false; rig = now; rig.all.visible = true; hinge = rig.hinge; clip.rotation.x = -rig.tilt; rig.B.add(art2); }
     if (d.claw !== old.claw) paintClaw(d.claw); else if (fresh) wear(rig, d.claw);
     const pic = d.front === 'own' || !!options.fronts[d.front]?.[2]; /* a picture fills the whole front instead of repeating */
     if (d.front !== old.front || d.own !== old.own || pic && d.len !== old.len) { let t; if (pic) { tex.own?.map.dispose(); t = tex.own = { map: asTex(d.front === 'own' && options.own ? options.own(len) : options.pic(d, len)), bump: null }; } else t = getTex('f' + d.front, () => { const f = front(d.front, 2); return { map: asTex(f.color, true, true), bump: f.cut ? asTex(f.height, false, true) : null }; }); faceMat.dispose(); faceMat = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
@@ -166,7 +166,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
         put(P, .11, lift, paint(d.color, options.colors));
       }
     }
-    if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); const x = text ? -3.6 : 0, [X, Y] = rig.arch.at(x, 0); g.position.x += X; g.position.y += Y; g.position.z += .1; g.rotation.z = rig.arch.turn(x); art.add(g); }
+    if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); const x = text ? -3.6 : 0, [X, Y] = rig.arch.along(x, 0); g.position.x += X; g.position.y += Y; g.position.z += .1; g.rotation.z = rig.arch.turn(x); art.add(g); }
     art.children.forEach(o => art2.add(o.clone())); /* the same on the back */
     if (old.name === undefined || QUIET()) sized(size.x = wide(d));
     if (old.name !== undefined) lookFront();
@@ -192,7 +192,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
     let part = false; if (D && spring(size, wide(D), dt, 120, 17)) { part = true; sized(size.x); target.y = aim(); place(); }
     if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = art2.position.z = Math.max(-.02, drop.x * .9);
-    if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = Math.max(0, jaws.x);
+    if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = rig.tilt * 2 + Math.max(0, jaws.x);
     return part ? 2 : more ? 1 : 0;
   };
   /* turns slowly by itself until somebody takes hold of it. A change brings the front around, then it carries on */

@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635965'), glyphs(), picsReady()]).then(([m, fonts]) => { giveFronts(m); return { ...m, fonts }; }).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635966'), glyphs(), picsReady()]).then(([m, fonts]) => { giveFronts(m); return { ...m, fonts }; }).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).then(shopFonts).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -35,7 +35,7 @@ const mark = `<p class="mark"><img src="img/logo.png" alt="" width="54" height="
 /* ---------- the current design ---------- */
 const PARTS = { front: 'fronts', font: 'fonts', color: 'colors', back: 'backs', claw: 'claws', extra: 'extras', len: 'lens' };
 /* clips come in three sizes. The other two cost the same as the 4 inch one until she sets a price. */
-const lenOf = d => GX.lens[d?.len] ? d.len : 'in4', lenSay = d => GX.lens[lenOf(d)][0], clipPrice = d => num((S.settings.clipPrices || {})[lenOf(d)], num(S.settings.customClip, 10)), clipWide = d => { const k = lenOf(d); return num((S.settings.clipWidths || {})[k], Math.round(num(S.settings.clipWidth, 100) * GX.lens[k][1])); };
+const lenOf = d => GX.lens[d?.len] ? d.len : 'in4', lenSay = d => GX.lens[lenOf(d)][0], clipPrice = d => num((S.settings.clipPrices || {})[lenOf(d)], num(S.settings.customClip, 10)), clipWide = d => { const k = lenOf(d); return num((S.settings.clipWidths || {})[k], GX.plates[k]?.mm || Math.round(100 * GX.lens[k][1])); };
 const lenPicks = (act, now, say = clipPrice) => { const l = Object.keys(GX.lens).filter(k => on('lens', k)), apart = new Set(l.map(k => say({ len: k }))).size > 1; return `<div class="opts lens" role="group" aria-label="Clip size">${l.map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i style="width:${GX.lens[k][1] * 44}px"></i><span>${GX.lens[k][0]}${apart ? `, ${money(say({ len: k }))}` : ''}</span></button>`).join('')}</div>`; };
 const on = (set, k) => !S.settings.off.includes(set + ':' + k);
 /* claw colors depend on the size of the clip */
@@ -47,7 +47,7 @@ const clawPicks = (act, len, now) => `<div class="opts" role="group" aria-label=
 const clawSwap = (was, d) => `The ${GX.lens[d.len][0]} clip doesn’t come in ${GX.claws[was][0].toLowerCase()}, so yours is ${GX.claws[d.claw][0].toLowerCase()} now.`;
 const tidy = n => [...String(n || '')].filter(c => /[A-Za-z0-9 &'\-.!#]/.test(c === '’' ? "'" : c)).map(c => c === '’' ? "'" : c).join('').slice(0, GX.max);
 /* the wood on each side of a clip. Long ones are cut on a gentle arch: w and h are the finished size, and lift says how far the middle has moved up or down at x. */
-const plateOf = len => { const q = GX.plates[len] || GX.plates.in4, R = q.r, a = R ? q.w / 2 / R : 0, low = R ? (R - q.h / 2) * Math.cos(a) - R : -q.h / 2, c = -(q.h / 2 + low) / 2; return { ...q, W: R ? 2 * (R + q.h / 2) * Math.sin(a) : q.w, H: q.h / 2 - low, lift: x => R ? Math.sqrt(R * R - x * x) - R + c : 0 }; };
+const plateOf = len => { const q = GX.plates[len] || GX.plates.in4, { dip = 0, rise = 0, out = 0 } = q; return { ...q, W: q.w * (1 + out), H: q.h + rise, mid: q.h - dip + rise, lift: x => (dip + rise) / 2 * (1 - (x / q.w * 2) ** 2) - rise / 2 }; };
 /* pictures used as patterns and labels, opened once and kept handy */
 const PICS = new Map(), picLoad = async src => { if (!PICS.has(src)) { const im = new Image(); im.src = src; await im.decode(); PICS.set(src, im); } return PICS.get(src); };
 const picsReady = () => Promise.all([...Object.values(GX.fronts).map(f => f[2]), ...(S.lists?.labels || []).map(l => l.src)].filter(Boolean).map(s => picLoad(s).catch(() => { /* picture is gone */ })));

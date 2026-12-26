@@ -24,8 +24,9 @@ const GX = {
     in4: ['clear', 'white', 'cream', 'tan', 'taupe', 'rose', 'hotpink', 'coral', 'lavender', 'blue', 'slate', 'sage', 'black'],
     in2: ['clear', 'white', 'petal', 'tan', 'taupe', 'pink', 'hotpink', 'coral', 'lavender', 'blue', 'slate', 'sage', 'black']
   },
-  /* the wood on each side of a claw: how tall it is when it is 9.7 wide, and r is how gentle the arch is (0 is straight). Judged from her photos until she measures. */
-  plates: { in5: { w: 9.7, h: 3.1, r: 46 }, in4: { w: 9.7, h: 3.1, r: 46 }, in2: { w: 9.7, h: 5.1, r: 0 } },
+  /* The wood on each side of a claw, traced from photos of her own clips with a tape measure on them. Drawn 9.7 wide. h is how tall it is at the ends.
+     dip is how far the teeth side curves in, rise is how far the tab side curves out, and out is how much the ends bulge. mm is how long the real piece is. */
+  plates: { in5: { w: 9.7, h: 2.97, dip: .49, rise: .12, out: .02, mm: 127 }, in4: { w: 9.7, h: 3.19, dip: .52, rise: .17, out: .02, mm: 98.4 }, in2: { w: 9.7, h: 5.82, corner: .2, mm: 47.6 } },
   lens: { in5: ['5 inch', 1.25], in4: ['4 inch', 1], in2: ['2 inch', .5] },
   extras: { none: 'None', bow: 'Clay bow', flowers: 'Clay flowers', heart: 'Heart' },
   start: { name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'black', claw: 'clear', extra: 'none', len: 'in4', size: 1, x: 0, y: 0 },

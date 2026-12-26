@@ -4,17 +4,24 @@ import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModif
 /* The three claws, shaped after the real ones. Everything is measured with the long side 10.35 wide.
    The front of the plate faces +z at z = 0. Both sides of a clip are the same part, turned around.
    deep: from the plate to the middle. curl: how round the bottom edge is. slot: where the teeth split, measured down from the flat part.
-   gap: how wide the split starts. lean: how far the teeth slant. tab: [wide at the bottom, wide at the top, tall, how far it tips out] */
+   gap: how wide the split starts. lean: how far the teeth slant. tab: [wide at the bottom, wide at the top, tall, how far it tips out].
+   tilt: how much each side leans out, so the two sit closer at the hinge than at the teeth */
 const LONG = { W: 10.35, flat: 1.72, top: 1.62, deep: 1.45, curl: 1.2, turn: 1.25, reach: .82, corner: .42, hole: [7.1, 1.5] };
 export const CLAWS = {
-  in4: { ...LONG, pitch: 1.15, slot: 1, gap: .22, lean: .12, tab: [3.25, 4.5, 1.95, .72] },
-  in5: { ...LONG, pitch: 1.12, slot: .16, gap: .13, lean: .42, tab: [3.1, 3.2, 2.15, .3] },
-  in2: { W: 10.35, flat: 2.72, top: 2.7, deep: 2.35, curl: 1.7, turn: 1.25, reach: 1.48, corner: .75, hole: [6.4, 2.1], pitch: 1.72, slot: .3, gap: .34, lean: .75, tab: [4.1, 4.2, 3.5, .26] }
+  in4: { ...LONG, pitch: 1.15, slot: 1, gap: .22, lean: .12, tab: [3.5, 4.2, 1.95, .72] },
+  in5: { ...LONG, deep: 1.1, curl: .5, turn: 1.65, reach: 1.8, pitch: 1.33, slot: .75, gap: .46, lean: 0, tab: [2.9, 3.4, 2.05, .8], tilt: .085 },
+  in2: { W: 10.35, flat: 2.72, top: 2.7, deep: 2.35, curl: 1.7, turn: 1.25, reach: 1.48, corner: .75, hole: [6.4, 2.1], pitch: 1.72, slot: .3, gap: .34, lean: .75, tab: [4.1, 4.7, 3.5, .26] }
 };
 const THICK = .2;
 
-/* the long claws, and the wood on them, are cut on a gentle arch. c keeps the piece centered. */
-export const archOf = q => { const R = q.r || 0; if (!R) return { at: (x, y) => [x, y], turn: () => 0, w: q.w, h: q.h, c: 0 }; const a = q.w / 2 / R, low = (R - q.h / 2) * Math.cos(a) - R, hi = q.h / 2, c = -(hi + low) / 2; return { at: (x, y) => [(R + y) * Math.sin(x / R), (R + y) * Math.cos(x / R) - R + c], turn: x => -x / R, w: 2 * (R + q.h / 2) * Math.sin(a), h: hi - low, c }; };
+/* The long claws, and the wood on them, are gently arched. The teeth side curves in by `dip`, and the tab side curves out by `rise`, always less,
+   so the wood is a little shorter in the middle than at the ends. `out` is how far the two ends bulge. With none of them it is a plain rectangle.
+   at: where a point on the flat piece ends up. along: the same for lettering, which follows the arch without being squeezed. mid: the wood's height in the middle. */
+export const archOf = q => {
+  const { w, h, dip = 0, rise = 0, out = 0 } = q, c = -rise / 2, half = w / 2, up = x => 1 - (x / half) ** 2, mean = (dip + rise) / 2;
+  if (!dip && !rise && !out) return { at: (x, y) => [x, y], along: (x, y) => [x, y], turn: () => 0, w, h, mid: h, flat: true };
+  return { at: (x, y) => { const t = Math.max(0, Math.min(1, y / h + .5)); return [x * (1 + out * 4 * t * (1 - t)), y + (dip + (rise - dip) * t) * up(x) + c]; }, along: (x, y) => [x, y + mean * up(x) + c], turn: x => Math.atan(-2 * mean * x / half / half), w: w * (1 + out), h: h + rise, mid: h - dip + rise };
+};
 
 const fine = new TessellateModifier(.45, 22);
 /* a flat outline given some thickness, then folded: put(x, y, depth) says where each point goes */
@@ -58,7 +65,7 @@ export function clawParts(len, plateSize) {
     const [X, Y] = A.at(x, y); return [X, Y, z];
   };
   const [, , tall, lean] = c.tab, bendy = Math.min(1.1, tall * .6), tab = (x, v, n) => { const a = v <= 0 ? 0 : lean * Math.min(1, v / bendy), R = bendy / lean, more = Math.max(0, v - bendy), y = v <= 0 ? v : R * Math.sin(a) + more * Math.cos(a), z = v <= 0 ? 0 : R * (1 - Math.cos(a)) + more * Math.sin(a), [X, Y] = A.at(x, c.top + .12 + y - n * Math.sin(a)); return [X, Y, z - .015 + n * Math.cos(a)]; };
-  const pin = c.top - .3, lug = off => { const s = new T.Shape(), R = .27; s.moveTo(.13, R); s.lineTo(c.deep, R); s.absarc(c.deep, 0, R, Math.PI / 2, -Math.PI / 2, true); s.lineTo(.13, -R); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: .16, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelOffset: -.03, bevelSegments: 2, curveSegments: 14 }); g.translate(0, 0, -.08); g.rotateY(Math.PI / 2); g.translate(off, pin + A.c, 0); return g; };
+  const pin = A.at(0, c.top - .3)[1], lug = off => { const s = new T.Shape(), R = .27; s.moveTo(.13, R); s.lineTo(c.deep, R); s.absarc(c.deep, 0, R, Math.PI / 2, -Math.PI / 2, true); s.lineTo(.13, -R); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: .16, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelOffset: -.03, bevelSegments: 2, curveSegments: 14 }); g.translate(0, 0, -.08); g.rotateY(Math.PI / 2); g.translate(off, pin, 0); return g; };
   const shell = fold(plate(c), body), wing = fold(tabShape(c.tab), tab, .17, .05), low = shell.boundingBox.min.y, high = wing.boundingBox.max.y;
-  return { shell, wing, lugs: x => [lug(x), lug(-x)], pin: pin + A.c, deep: c.deep, low, high };
+  const tilt = c.tilt || 0; return { shell, wing, lugs: x => [lug(x), lug(-x)], pin, deep: c.deep, tilt, low: low * Math.cos(tilt) + shell.boundingBox.min.z * Math.sin(tilt), high };
 }

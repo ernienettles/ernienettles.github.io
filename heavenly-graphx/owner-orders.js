@@ -53,7 +53,7 @@ FORM['own-taking'] = f => {
   for (const li of $$('.own-take', f)) {
     const k = li.dataset.k, st = get('st|' + k) || 'on', p = v.has('price|' + k) ? num(get('price|' + k)) : null, r = { st, max: num(get('max|' + k)) || '', to: get('to|' + k), back: get('back|' + k), msg: get('msg|' + k) }; if (v.has('n|' + k) && get('n|' + k) && get('n|' + k) !== (FIRST_BLANKS[k] || GX.blanks[k]).n) r.n = get('n|' + k); if (r.msg === 'love') delete r.msg;
     for (const q in r) if (!r[q] || r[q] === 'on') delete r[q]; if (RULE_START[k]) T.items[k] = { ...r, st }; else if (Object.keys(r).length) T.items[k] = r; else delete T.items[k];
-    if (p !== null && p !== priceOf(k)) { if (k === 'name-clip') T.customClip = p; else if (k === 'wax-bar') T.waxBar = p; else if (TOOL_PRICE[k]) (T.toolPrices ||= {})[k] = p; else if (k.startsWith('p:')) { const x = prod(k.slice(2)); x.price = p; x.tbd = 0; } else T.blanks[k] = p; }
+    if (p !== null && p !== priceOf(k)) { sureOf(k); if (k === 'name-clip') T.customClip = p; else if (k === 'wax-bar') T.waxBar = p; else if (TOOL_PRICE[k]) (T.toolPrices ||= {})[k] = p; else if (k.startsWith('p:')) { const x = prod(k.slice(2)); x.price = p; x.tbd = 0; } else T.blanks[k] = p; }
     if (k.startsWith('p:')) prod(k.slice(2)).hidden = st === 'hide';
   }
   syncItems(); keep(before, 'Your orders are set', mode === 'always' ? 'graphx-it/scratch' : ' ');

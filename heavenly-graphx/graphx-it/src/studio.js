@@ -145,9 +145,19 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     return g;
   }
 
+  /* ---- true to size: the 5 inch claw fills the stage, smaller ones shrink next to the same ruler ---- */
+  const INCH = 10.35 / 5, FLOOR = -2.86, ruler = options.ruler ? new T.Group() : null, size = { x: 1, v: 0 }, wide = d => ruler ? (options.lens?.[d?.len]?.[1] || 1) * .8 : 1;
+  const sized = s => { clip.scale.setScalar(s); clip.position.set(ruler ? -(1 - s) * 5.175 : 0, ruler ? FLOOR + 3.11 * s : .25, 0); };
+  if (ruler) {
+    const W = 5.3 * INCH, H = 1.02, c = document.createElement('canvas'), x = c.getContext('2d'), px = 2120 / W; c.width = 2120; c.height = Math.round(H * px);
+    x.fillStyle = '#E3BF86'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = .35; x.drawImage(woodTile('light'), 0, 0, c.width, c.height); x.globalAlpha = 1; x.fillStyle = '#3B2A1C'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '700 104px Mulish, Arial, sans-serif';
+    for (let i = 0; i <= 40; i++) { const at = (.15 + i / 8) * INCH * px, big = i % 8 === 0; x.fillRect(at - (big ? 4 : 2.5), 0, big ? 8 : 5, big ? 86 : i % 4 === 0 ? 62 : i % 2 === 0 ? 44 : 28); if (big && i) x.fillText(i / 8, at + (i === 40 ? -44 : 0), 182); }
+    const m = new T.Mesh(new T.BoxGeometry(W, H, .09), [0, 1, 2, 3, 4, 5].map(i => i === 4 ? std({ map: getTex('rule', () => asTex(c)), roughness: .7 }) : wood('light'))); m.castShadow = m.receiveShadow = true; m.rotation.x = -.95; m.position.y = H / 2 * Math.cos(.95) + .03; ruler.add(m); ruler.position.set(-.5, FLOOR, 1.5); scene.add(ruler);
+  }
+
   let cur = '', D = null;
   function set(d) {
-    const s = JSON.stringify(d); if (s === cur) return; const old = D || {}; cur = s; D = { ...d };
+    if (whip) whip.d = null; const s = JSON.stringify(d); if (s === cur) return; const old = D || {}; cur = s; D = { ...d };
     if (d.claw !== old.claw) { claw.userData.m?.dispose(); const m = claw.userData.m = clawMat(d.claw); clawParts.forEach(p => { p.material = m; const see = d.claw === 'clear'; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); }
     if (d.front !== old.front || d.own !== old.own) { let t; if (d.front === 'own') { tex.own?.map.dispose(); t = tex.own = { map: asTex(options.own()), bump: null }; } else t = getTex('f' + d.front, () => { const f = front(d.front); return { map: asTex(f.color), bump: f.cut ? asTex(f.height, false) : null }; }); faceMesh.material.dispose(); faceMesh.material = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
     art.traverse(o => o.geometry?.dispose()); art.clear(); mats.forEach(m => m.dispose()); mats = [];
@@ -162,11 +172,14 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
       }
     }
     if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); bendPoint(v.set(text ? -3.6 : 0, 0, .1)); g.position.x += v.x; g.position.y += v.y; g.position.z += v.z; g.rotation.y = v.x / RX; art.add(g); }
-    if (D && old.name !== undefined && !QUIET()) { drop.x = 1; drop.v = 0; } stage.touch();
+    if (old.name === undefined || QUIET()) sized(size.x = wide(d));
+    if (old.name !== undefined) lookFront();
+    if (D && old.name !== undefined && old.len === d.len && !QUIET()) { drop.x = 1; drop.v = 0; } stage.touch();
   }
 
   /* ---- camera, drag and views ---- */
   const target = new T.Vector3(0, .1, -.7), ctl = new OrbitControls(cam, cv); ctl.target.copy(target); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minPolarAngle = .75; ctl.maxPolarAngle = 1.75; ctl.rotateSpeed = .75; ctl.enabled = interactive; cv.style.touchAction = 'pan-y';
+  const aim = () => ruler ? .1 - .25 - (1 - size.x) * 1.35 : .1; target.y = aim(); ctl.target = target;
   let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0, whip = null, sway = 0;
   const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
   const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
@@ -178,19 +191,26 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     else if (whip) { /* one quick turn, trading designs while the back is showing */
       whip.t = Math.min(1, whip.t + dt / 1.15); const e = whip.t < .5 ? 4 * whip.t ** 3 : 1 - (2 - 2 * whip.t) ** 3 / 2; az = whip.from + (whip.to - whip.from) * e; if (whip.d && e > .45) { const d = whip.d; whip.d = null; api.set(d); } if (whip.t === 1) { az = whip.to - 2 * Math.PI; whip = null; sway = 0; } place(); more = true; }
     else if (spinning === 'sway') { sway += dt; az += (-.05 + .42 * Math.sin(sway * 1.1) - az) * Math.min(1, dt * 2.2); place(); more = true; }
+    else if (spinning === 'slow') { if (stage.slow > 1) { stopIdle(); go([...VIEWS.angle, zoom]); } else { az += dt * (.24 + .3 * (1 - Math.cos(az - VIEWS.angle[0])) / 2); place(); } more = true; }
     else if (spinning) { az += dt * .6; place(); more = true; }
     const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
-    let part = false; if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = Math.max(-.02, drop.x * .9);
+    let part = false; if (D && spring(size, wide(D), dt, 120, 17)) { part = true; sized(size.x); target.y = aim(); place(); }
+    if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = Math.max(-.02, drop.x * .9);
     if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = Math.max(-.02, jaws.x);
     return part ? 2 : more ? 1 : 0;
   };
-  ctl.addEventListener('start', () => { goal = null; whip = null; spinning = false; el.dispatchEvent(new CustomEvent('gx-drag')); wake(); }); ctl.addEventListener('change', wake);
+  /* turns slowly by itself until somebody takes hold of it. A change brings the front around, then it carries on */
+  let idle = !!options.idle && !still, back = 0; const stopIdle = () => { if (!idle) return; idle = false; clearTimeout(back); el.dispatchEvent(new CustomEvent('gx-idle')); };
+  function lookFront() { if (!idle) return; clearTimeout(back); if (spinning === 'slow' && !whip) go([...VIEWS.angle, zoom]); back = setTimeout(() => { if (idle) { goal = null; spinning = 'slow'; wake(); } }, 6000); }
+  ctl.addEventListener('start', () => { stopIdle(); goal = null; whip = null; spinning = false; el.dispatchEvent(new CustomEvent('gx-drag')); wake(); }); ctl.addEventListener('change', wake);
+  /* a tap that isn't a drag gives the claw a squeeze */
+  let down = null; cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, e.timeStamp]; }); cv.addEventListener('pointerup', e => { if (down && interactive && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6 && e.timeStamp - down[2] < 350) el.dispatchEvent(new CustomEvent('gx-tap')); down = null; });
   const go = g => { spinning = false; whip = null; goal = g; if (still) { [az, po, zoom] = g; goal = null; place(); } wake(); };
   const api = {
-    set, view: k => go([...VIEWS[k], zoom]), zoom: by => go([az, po, Math.min(1.9, Math.max(.8, zoom * by))]), turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
-    twirl: d => { whip = { t: 0, from: az, to: 2 * Math.PI - .05, d }; wake(); }, spin: on => { spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
-    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; stage.size(); return c; },
-    dispose() { ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
+    set, view: k => { stopIdle(); go([...VIEWS[k], zoom]); }, get idle() { return idle; }, zoom: by => { if (idle) lookFront(); go([az, po, Math.min(1.9 / Math.sqrt(size.x), Math.max(.8, zoom * by))]); }, turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
+    twirl: d => { if (still) return set(d); goal = null; if (spinning === 'slow') spinning = false; if (idle) lookFront(); whip = { t: 0, from: az, to: 2 * Math.PI - .05, d }; wake(); }, spin: on => { idle = false; clearTimeout(back); goal = null; spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
+    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const was = size.x, on = ruler; if (on) { on.visible = false; clip.scale.setScalar(1); clip.position.set(0, .25, 0); target.y = .1; place(); } const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; if (on) { on.visible = true; sized(size.x = was); target.y = aim(); place(); } stage.size(); return c; },
+    dispose() { clearTimeout(back); idle = false; ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
   };
-  set(design); stage.size(); api.ready = stage.begin(); onReady?.(api); return api;
+  set(design); stage.size(); if (idle) back = setTimeout(() => { if (idle) { spinning = 'slow'; wake(); } }, 1600); api.ready = stage.begin(); onReady?.(api); return api;
 }

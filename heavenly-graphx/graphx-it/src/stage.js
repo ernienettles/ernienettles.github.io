@@ -66,7 +66,7 @@ export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8
   const begin = () => { renderer.setRenderTarget(moving); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); return p.catch(() => {}).then(() => { if (!alive) return; ready = true; size(); }); };
   return {
     scene, cam, renderer, cv, soft, wake, size, begin, touch: () => { moved = true; wake(); },
-    quick,
+    quick, get slow() { return slow; },
     photo(w, h, count = 20) {
       const pr = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); fit(w, h); n = 0; for (let i = 0; i < count; i++) sample(); put(sum.texture, 1 / n);
       const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.drawImage(cv, 0, 0); renderer.setPixelRatio(pr); return c;

@@ -14,7 +14,7 @@ function syncItems() {
 syncItems();
 const TOOLS_FOR_SALE = { 'name-clip': 'GraphX It name clip', 'logo-clip': 'Business logo hair clip', 'pay-wood': 'Scan to pay sign in wood', 'pay-acrylic': 'Scan to pay sign in acrylic', 'hanger-kit': 'Door hanger kit, their own design', 'wax-bar': 'Wax Melt Bar box', drawing: 'Drawings and handwriting' };
 /* starting prices for the newer ones. They are placeholders until she sets them. */
-const TOOL_PRICE = { 'logo-clip': 20, 'pay-wood': 30, 'pay-acrylic': 35, 'hanger-kit': 30 }, toolPrice = k => num((S.settings.toolPrices || {})[k], TOOL_PRICE[k]);
+const TOOL_PRICE = { 'logo-clip': 14, 'pay-wood': 30, 'pay-acrylic': 35, 'hanger-kit': 25 }, toolPrice = k => num((S.settings.toolPrices || {})[k], TOOL_PRICE[k]);
 const showItem = k => rule(k).st !== 'hide' && !GX.blanks[k]?.gone, blanksShown = () => Object.keys(GX.blanks).filter(showItem);
 
 /* ---------- dates ---------- */

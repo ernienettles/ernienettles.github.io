@@ -73,22 +73,37 @@ function lay(parts, k, kit) {
     for (const p of list) { if (x && x + p.w > W + .01) { x = 0; y += row + GAP; row = 0; } if (y && y + p.h > H + .01) open(); s.parts.push({ ...p, x, y }); s.w = Math.max(s.w, x + p.w); s.h = Math.max(s.h, y + p.h); x += p.w + GAP; row = Math.max(row, p.h); }
   } return out;
 }
-/* written at 96 dots an inch as well as in millimeters, so a program that skips the millimeters still opens it at the right size */
-const PX = 96 / 25.4, lines = (l, p, k) => l.map(o => 'M' + o.map(q => `${f(((q.X / K - p.o[0]) * k + p.x) * PX)} ${f(((p.o[3] - q.Y / K) * k + p.y) * PX)}`).join('L') + 'Z').join('');
-const svg = (s, k, glue) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(s.w)}mm" height="${f(s.h)}mm" viewBox="0 0 ${f(s.w * PX)} ${f(s.h * PX)}">\n${s.parts.map(p => { const n = p.n.replace(/[&<>"]/g, ''); return `<g id="${n.replace(/[^\w]+/g, '-')}"><title>${n}</title>${glue && p.g?.length ? `<path fill="none" stroke="#0000FF" stroke-width="0.38" d="${lines(p.g, p, k)}"/>` : ''}<path fill="none" stroke="#FF0000" stroke-width="0.38" d="${lines(p.l, p, k)}"/></g>\n`; }).join('')}</svg>\n`;
+/* pictures are drawn in millimeters. Cut files are written at 96 dots an inch as well as in millimeters, so a program that skips the millimeters still opens it at the right size */
+const PX = 96 / 25.4, lines = (l, p, k, u = 1) => l.map(o => 'M' + o.map(q => `${f(((q.X / K - p.o[0]) * k + p.x) * u)} ${f(((p.o[3] - q.Y / K) * k + p.y) * u)}`).join('L') + 'Z').join('');
+const svg = (s, k, glue) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(s.w)}mm" height="${f(s.h)}mm" viewBox="0 0 ${f(s.w * PX)} ${f(s.h * PX)}">\n${s.parts.map(p => { const n = p.n.replace(/[&<>"]/g, ''); return `<g id="${n.replace(/[^\w]+/g, '-')}"><title>${n}</title>${glue && p.g?.length ? `<path fill="none" stroke="#0000FF" stroke-width="0.38" d="${lines(p.g, p, k, PX)}"/>` : ''}<path fill="none" stroke="#FF0000" stroke-width="0.38" d="${lines(p.l, p, k, PX)}"/></g>\n`; }).join('')}</svg>\n`;
 function picture(s, k) {
   const z = Math.min(300 / 25.4, 9000 / Math.max(s.w, s.h), Math.sqrt(4e7 / (s.w * s.h))), c = document.createElement('canvas'); c.width = Math.round(s.w * z); c.height = Math.round(s.h * z); const x = c.getContext('2d'); let any = false; x.scale(c.width / s.w, c.height / s.h); x.lineJoin = 'round';
   for (const q of s.parts.flatMap(p => [p, ...(p.art || []).map(a => ({ ...p, f: a.f, l: a.l, g: null, thin: 1 }))])) {
     const p = q, F = p.f, plain = F.k === 'wood' && !F.dark; if (!plain) { any = true; let ink = F.c; const pic = F.k === 'pattern' ? front(F.p, !p.tile).color : F.k === 'wood' ? woodTile('walnut') : null;
-      if (pic) { const [tx, ty] = p.tile || (F.k === 'wood' ? [6, 3] : [9.7, 6.2]); ink = x.createPattern(pic, 'repeat'); const M = new DOMMatrix([1, 0, 0, 1, p.x - p.o[0] * k, p.y + p.o[3] * k]); if (p.turned) M.rotateSelf(-90); ink.setTransform(M.translateSelf(-tx * k / 2, -ty * k / 2).scaleSelf(tx * k / pic.width, ty * k / pic.height)); }
+      if (pic) { const [tx, ty] = (p.tile || (F.k === 'wood' ? [6, 3] : [9.7, 6.2])).map(v => v * (p.by || 1)); ink = x.createPattern(pic, 'repeat'); const M = new DOMMatrix([1, 0, 0, 1, p.x - p.o[0] * k, p.y + p.o[3] * k]); if (p.turned) M.rotateSelf(-90); ink.setTransform(M.translateSelf(-tx * k / 2, -ty * k / 2).scaleSelf(tx * k / pic.width, ty * k / pic.height)); }
       const d = new Path2D(lines(p.l, p, k)); x.fillStyle = x.strokeStyle = ink; x.lineWidth = BLEED * 2; x.fill(d, 'evenodd'); if (!p.thin) x.stroke(d); }
     if (p.g?.length) { any = true; x.strokeStyle = '#8A7A6C'; x.lineWidth = .25; x.stroke(new Path2D(lines(p.g, p, k))); } /* covered up once the piece is glued on */
   } return any ? { canvas: c, dpi: c.width / s.w * 25.4 } : null;
 }
 /* kits are for painting by hand, so they only get cut lines */
 const fewest = (parts, k, kit) => { const cut = parts.flatMap(p => split1(p, k, kit)), tall = p => { const o = box(p.l); return o[3] - o[2]; }, a = lay(cut, k, kit), b = lay([...cut].sort((p, q) => tall(q) - tall(p)), k, kit); return b.length < a.length ? b : a; };
-const files = (parts, k, kit) => fewest(parts, k, kit).map(s => ({ w: f(s.w), h: f(s.h), mat: s.mat, puzzle: s.parts.some(p => p.puzzle), svg: svg(s, k, kit), print: () => s.mat || kit ? null : picture(s, k) }));
+const files = (parts, k, kit) => fewest(parts, k, kit).map(s => finished(s, k, kit));
 export const boardSheets = (d, lib) => { const { parts, k } = boardParts(d, lib); return files(parts, k, d.kit); };
+/* for a batch: the biggest pieces go down first, and little ones fill in the empty spots around them */
+function nest(parts) {
+  const out = [], over = (a, b) => a.x < b.x + b.w - .01 && b.x < a.x + a.w - .01 && a.y < b.y + b.h - .01 && b.y < a.y + a.h - .01, inside = (a, b) => a.x >= b.x - .01 && a.y >= b.y - .01 && a.x + a.w <= b.x + b.w + .01 && a.y + a.h <= b.y + b.h + .01;
+  const l = parts.map(p => { const o = box(p.l); return { ...p, o, w: o[1] - o[0], h: o[3] - o[2], mat: sheet(p.f) ? p.f.n : '' }; }).sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h);
+  for (const p of l) {
+    const bed = p.mat ? CUT : PRINT, w = p.w + GAP, h = p.h + GAP; let best = null;
+    for (const s of out) { if (s.mat !== p.mat) continue; for (const r of s.free) if (w <= r.w + .01 && h <= r.h + .01) { const spare = Math.min(r.w - w, r.h - h); if (!best || spare < best.spare) best = { s, r, spare }; } if (best) break; }
+    if (!best) { const s = { mat: p.mat, parts: [], w: 0, h: 0, free: [{ x: 0, y: 0, w: Math.max(bed[0], p.w) + GAP, h: Math.max(bed[1], p.h) + GAP }] }; out.push(s); best = { s, r: s.free[0] }; }
+    const { s, r } = best, at = { x: r.x, y: r.y, w, h }; s.parts.push({ ...p, x: at.x, y: at.y }); s.w = Math.max(s.w, at.x + p.w); s.h = Math.max(s.h, at.y + p.h);
+    s.free = s.free.flatMap(q => over(q, at) ? [{ ...q, w: at.x - q.x }, { ...q, x: at.x + w, w: q.x + q.w - at.x - w }, { ...q, h: at.y - q.y }, { ...q, y: at.y + h, h: q.y + q.h - at.y - h }].filter(z => z.w > GAP && z.h > GAP) : [q]); s.free = s.free.filter((a, i) => !s.free.some((b, j) => i !== j && inside(a, b) && (!inside(b, a) || j < i)));
+  } return out;
+}
+const finished = (s, k, kit) => ({ w: f(s.w), h: f(s.h), mat: s.mat, puzzle: s.parts.some(p => p.puzzle), svg: svg(s, k, kit), print: () => s.mat || kit ? null : picture(s, k) });
+/* a whole batch of orders on as few sheets as it takes. Everything is brought to real size first, so different things can share a sheet. */
+export const manySheets = (list, lib, table) => nest(list.flatMap(q => { const { parts, k } = q.clip ? clipParts(q.clip, lib.fonts || lib, q.mm, table) : boardParts(q.board, lib), up = l => l.map(o => o.map(p => ({ X: Math.round(p.X * k), Y: Math.round(p.Y * k) }))), real = parts.flatMap(p => split1(p, k)).map(p => ({ ...p, n: `${q.no} ${p.n}`, by: k, l: up(p.l), g: p.g?.length ? up(p.g) : p.g, ...(p.art ? { art: p.art.map(a => ({ ...a, l: up(a.l) })) } : {}) })); return Array.from({ length: q.qty }, () => real).flat(); })).map(s => finished(s, 1));
 /* printed right on one piece, or cut in layers */
 export const nameFiles = parts => files(parts, 1);
 export const clipSheets = (d, fonts, mm, table) => { const { parts, k } = clipParts(d, fonts, mm, table); return files(parts, k); };

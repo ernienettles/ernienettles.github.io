@@ -5,4 +5,4 @@ export { nameView, nameSheets } from './names.js';
 export { weldLoops, boolLoops, growLoops, strokeLoops, clipLines } from './studio.js';
 export { trace } from './trace.js';
 export { front, woodTile } from './textures.js';
-export { boardSheets, clipSheets } from './sheets.js';
+export { boardSheets, clipSheets, manySheets } from './sheets.js';

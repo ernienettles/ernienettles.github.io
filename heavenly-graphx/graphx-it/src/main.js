@@ -2,6 +2,7 @@ export { createStudio } from './studio.js';
 export { createWaxBar } from './wax.js';
 export { createBoard, strokePiece, wordWidth, boardSize, flatParts } from './board.js';
 export { nameView, nameSheets } from './names.js';
+export { weldLoops } from './studio.js';
 export { trace } from './trace.js';
 export { front, woodTile } from './textures.js';
 export { boardSheets, clipSheets } from './sheets.js';

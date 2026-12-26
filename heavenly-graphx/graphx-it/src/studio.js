@@ -54,6 +54,8 @@ export function flatten(font, text) {
   return paths;
 }
 export function weld(paths) { const c = new CL.Clipper(), out = new CL.Paths(); c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, out, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero); return CL.Clipper.CleanPolygons(out, 2); }
+/* loops of [x, y] in, the same shape out with every overlap melted together: [{ o: outside, h: [holes] }] */
+export function weldLoops(loops, rule = 'nonzero', S = 100) { const c = new CL.Clipper(), t = new CL.PolyTree(), out = [], f = rule === 'evenodd' ? CL.PolyFillType.pftEvenOdd : CL.PolyFillType.pftNonZero, back = p => CL.Clipper.CleanPolygon(p, 1.2).map(q => [q.X / S, q.Y / S]); c.AddPaths(loops.map(l => l.map(([x, y]) => ({ X: Math.round(x * S), Y: Math.round(y * S) }))), CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, t, f, f); const go = n => n.Childs().forEach(o => { const p = back(o.Contour()); if (p.length > 2) out.push({ o: p, h: o.Childs().map(h => back(h.Contour())).filter(h => h.length > 2) }); o.Childs().forEach(go); }); go(t); return out; }
 export function grow(paths, d) { const o = new CL.ClipperOffset(2, 4), out = new CL.Paths(); o.AddPaths(paths, CL.JoinType.jtRound, CL.EndType.etClosedPolygon); o.Execute(out, d * K); return out; }
 export function shapes(paths, fill) {
   const c = new CL.Clipper(), tree = new CL.PolyTree(), list = []; c.AddPaths(paths, CL.PolyType.ptSubject, true); c.Execute(CL.ClipType.ctUnion, tree, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero);

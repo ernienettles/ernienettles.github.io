@@ -1,13 +1,13 @@
 /* A design as files other programs and her laser can open: a layered SVG with every word turned into shapes,
    a PNG at its real size, and a matching pair for the laser (a picture to print, and the line to cut after). */
-import { pics, sheet, render, drawAll, drawBack, drawItem, BASIC, shapeOf, setText, setKit } from './draw.js';
+import { pics, sheet, render, drawAll, drawBack, drawItem, BASIC, shapeOf, setText, setKit, weldText, loopsPath, boxOf } from './draw.js';
 import { need, needAll } from './store.js';
 
 const n = v => +v.toFixed(2), rad = r => (r || 0) * Math.PI / 180, hex = c => /^#/.test(c || '');
 export const vectorOnly = d => !d.items.some(i => i.t === 'pic' && !i.hide) && !(d.bg && typeof d.bg === 'object');
 export const mmOf = d => [d.w / d.dpi * 25.4, d.h / d.dpi * 25.4];
 /* everything a design needs before it can be drawn: lettering, pictures and the shape cutter */
-export async function getReady(d) { const m = await load3d(); setKit(m); GLYPHS = m.fonts; await needAll(d); return m; }
+export async function getReady(d) { const m = await load3d(); setKit(m); kit = m; GLYPHS = m.fonts; await needAll(d); return m; }
 
 /* ---------- outlines ---------- */
 /* a round corner written as the curves every cutting program understands */
@@ -28,16 +28,15 @@ export function loopsOf(l, fine = 14) { const out = []; let o = null, x = 0, y =
 const roundRect = (w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); const a = w / 2, b = h / 2; return steps(r < .01 ? `M${-a} ${-b}H${a}V${b}H${-a}Z` : `M${-a + r} ${-b}H${a - r}A${r} ${r} 0 0 1 ${a} ${-b + r}V${b - r}A${r} ${r} 0 0 1 ${a - r} ${b}H${-a + r}A${r} ${r} 0 0 1 ${-a} ${b - r}V${-b + r}A${r} ${r} 0 0 1 ${-a + r} ${-b}Z`); };
 /* a shape in place around its own middle, stretched the way she stretched it */
 export function shapeSteps(i) { const { w, h, sh, round = 0 } = i; if (sh === 'round' || (sh === 'rect' && round)) return roundRect(w, h, Math.min(w, h) / 2 * (sh === 'round' ? (round || 30) : round) / 100); const s = shapeOf(sh), d = s.d === 'round' ? BASIC.rect[1] : s.d; return move(steps(d), new DOMMatrix([w / s.w, 0, 0, h / s.h, -w / 2, -h / 2])); }
-const JOINS = new Set(['brush', 'fancy', 'hand']); let ruler;
+let ruler, kit = null; export const svgKit = m => kit = m;
 export function boxOfPath(d) { ruler ||= (() => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden'); s.setAttribute('aria-hidden', 'true'); s.append(p); return p; })(); if (!ruler.isConnected) document.body.append(ruler.parentNode); ruler.setAttribute('d', d); const b = ruler.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }
 /* the letters of a text item, as steps around its middle. Emoji have no outline, so they come back in `odd`. */
 export function textSteps(it) { const k = it.size / 1000, l = [], odd = []; for (const g of setText(it).out) { if (!g.g) { if (!/\s/.test(g.c)) odd.push(g.c); continue; } if (!g.g.p) continue; const m = new DOMMatrix().translate(g.x, g.y).rotate(g.r * 180 / Math.PI).translate(g.mid ? -g.a / 2 : 0, 0).scale(k, -k); l.push(...move(steps(g.g.p, 1), m)); } return { l, odd }; }
-/* script letters run into each other, so join each word into one shape: cutting it won't slice through the joins */
-async function joined(it, l) {
-  const kind = STYLES.get(it.font)?.g; if (!(it.font === 'brush' || JOINS.has(kind)) || it.curve || Math.abs(it.ls || 0) > .001) return l;
-  try { const m = await load3d(), rows = []; let y = null; for (const g of setText(it).out) { if (g.y !== y) { rows.push([]); y = g.y; } rows.at(-1).push(g); } const out = [], k = it.size / 1000;
-    for (const r of rows) { const words = r.map(g => g.g ? g.c : ' ').join('').trim(); if (!words) continue; const row = []; for (const g of r) if (g.g?.p) row.push(...move(steps(g.g.p, 1), new DOMMatrix([k, 0, 0, -k, g.x, g.y]))); const b = boxOfPath(write(row)), q = m.flatParts({ blank: 'sign', base: 'circle', fill: 'white', pieces: [{ type: 'text', text: words, font: it.font, x: 0, y: 0, r: 0, s: 6, fill: 'black', edge: 'none' }] }, LIB(), true); if (!q.list[0] || Math.abs(q.w / q.h / (b.w / b.h) - 1) > .04) { out.push(...row); continue; } out.push(...move(steps(q.list[0].d), new DOMMatrix([b.w / q.w, 0, 0, b.h / q.h, b.x, b.y]))); } return out; } catch (e) { console.warn(e); return l; }
-}
+/* one item's outline where it sits on the page, for welding it to others */
+export function onPage(i) { const M = new DOMMatrix().translate(i.x, i.y).rotate(i.r || 0).scale(i.fx ? -1 : 1, i.fy ? -1 : 1), fine = Math.max(8, Math.min(24, Math.round((i.size || Math.min(i.w, i.h) / 2) / 14))); if (i.t === 'text') return (weldText(i)?.all || []).flatMap(q => [q.o, ...q.h]).map(o => o.map(([x, y]) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f])); const l = loopsOf(move(shapeSteps(i), M), fine); return kit.weldLoops(l, 'evenodd').flatMap(q => [q.o, ...q.h]); }
+/* turn every outline the same way around so overlapping holes don't cancel each other */
+export function meld(items) { let all = []; for (const i of items) { const q = kit.weldLoops(onPage(i), 'evenodd'); all.push(...q.flatMap(p => [turned(p.o, 1), ...p.h.map(h => turned(h, -1))])); } return kit.weldLoops(all); }
+const turned = (o, way) => { const a = o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); return (a > 0) === (way > 0) ? o : [...o].reverse(); };
 
 /* ---------- the layered SVG ---------- */
 const dataUrl = (c, clear) => c.toDataURL(clear ? 'image/png' : 'image/jpeg', .92), clean = t => String(t).replace(/[^\w &'-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -52,11 +51,12 @@ export async function designSvg(d) {
   };
   const stroke = (l, m, c, w, dash) => `<path d="${write(move(l, m))}" fill="none" stroke="${c}" stroke-width="${n(w)}" stroke-linejoin="round" ${dash ? `stroke-dasharray="${n(w * 2.2)} ${n(w * 1.8)}"` : 'stroke-linecap="round"'}/>`;
   if (d.bg && d.bg !== 'none') { if (typeof d.bg === 'object' || d.bg[0] === 'p') { const k = Math.min(1.5, 2400 / Math.max(d.w, d.h)), c = sheet(d.w * k, d.h * k), x = c.getContext('2d'); x.scale(c.width / d.w, c.height / d.h); drawBack(x, d, k); body.push(`<g id="${name('Background')}"><image x="0" y="0" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${dataUrl(c)}"/></g>`); } else body.push(`<g id="${name('Background')}">${filled(roundRect(d.w, d.h, 0), d.bg, d.w, d.h, new DOMMatrix().translate(d.w / 2, d.h / 2), 'nonzero')}</g>`); }
-  for (const i of d.items) {
-    if (i.hide) continue; const M = new DOMMatrix().translate(i.x, i.y).rotate(i.r || 0).scale(i.fx ? -1 : 1, i.fy ? -1 : 1); let draw, label;
+  const melted = new Set(); for (const i of d.items) {
+    if (i.hide || melted.has(i.wid)) continue;
+    if (i.wid) { melted.add(i.wid); const all = d.items.filter(q => q.wid === i.wid && !q.hide), b = boxOf(all), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, l = move(steps(loopsPath(meld(all))), new DOMMatrix().translate(-cx, -cy)), at = new DOMMatrix().translate(cx, cy), ln = all.find(q => q.line), lw = !ln ? 0 : ln.t === 'text' ? ln.size * ln.line.w / 50 : ln.line.w / 100 * Math.min(ln.w, ln.h) * .5; body.push(`<g id="${name(all.find(q => q.t === 'text')?.text || 'Welded')}"${(i.o ?? 100) < 100 ? ` opacity="${n(i.o / 100)}"` : ''}>${ln ? stroke(l, at, ln.line.c, ln.t === 'text' ? lw : lw) : ''}${filled(l, i.fill || '#38402B', b[2] - b[0], b[3] - b[1], at, 'evenodd')}</g>`); continue; } const M = new DOMMatrix().translate(i.x, i.y).rotate(i.r || 0).scale(i.fx ? -1 : 1, i.fy ? -1 : 1); let draw, label;
     if (i.t === 'pic') { if (!i.src || !pics.has(i.src)) continue; const k = Math.min(2, 2200 / Math.max(i.w, i.h), pics.get(i.src).w / i.w * 1.2 || 1), pad = i.edge ? i.edge.w / 100 * Math.min(i.w, i.h) * .25 + 4 : 0, W = i.w + pad * 2, H = i.h + pad * 2, c = sheet(W * k, H * k), x = c.getContext('2d'); x.scale(c.width / W, c.height / H); drawItem(x, { ...i, x: W / 2, y: H / 2, r: 0, fx: 0, fy: 0, o: 100, shade: null }, k, unit); label = 'Picture'; draw = () => `<image x="${n(-W / 2)}" y="${n(-H / 2)}" width="${n(W)}" height="${n(H)}" preserveAspectRatio="none" transform="matrix(${[M.a, M.b, M.c, M.d, M.e, M.f].map(v => +v.toFixed(5)).join(' ')})" href="${dataUrl(c, 1)}"/>`; }
     else if (i.t === 'text') {
-      const { l: raw, odd } = textSteps(i), l = await joined(i, raw); label = i.text; if (!l.length && !odd.length) continue; const box = () => { const p = i.size * .32; return roundRect(i.w + p * 2, i.h + p * .6, Math.min(i.w + p * 2, i.h + p * .6) / 2 * (i.boxr ?? 30) / 100); };
+      const { l: raw, odd } = textSteps(i), one = i.weld !== 0 && weldText(i)?.d, l = one ? steps(one) : raw; label = i.text; if (!l.length && !odd.length) continue; const box = () => { const p = i.size * .32; return roundRect(i.w + p * 2, i.h + p * .6, Math.min(i.w + p * 2, i.h + p * .6) / 2 * (i.boxr ?? 30) / 100); };
       draw = (m, c) => `${i.box ? filled(box(), c || i.box, i.w + i.size * .64, i.h + i.size * .2, m, 'nonzero') : ''}${i.line2 ? stroke(l, m, c || i.line2.c, i.size * ((i.line?.w || 0) + i.line2.w) / 50) : ''}${i.line ? stroke(l, m, c || i.line.c, i.size * i.line.w / 50) : ''}${i.hollow ? '' : filled(l, c || i.fill || '#38402B', i.w, i.h, m, 'nonzero')}`;
       if (odd.length) { const k = Math.min(3, 1600 / Math.max(i.w, i.h)), p = i.size * .3, W = i.w + p * 2, H = i.h + p * 2, c = sheet(W * k, H * k), x = c.getContext('2d'); x.scale(k, k); drawItem(x, { ...i, x: W / 2, y: H / 2, r: 0, fx: 0, fy: 0, o: 100, shade: null }, k, unit); const was = draw; draw = (m, q) => q ? was(m, q) : `<image x="${n(-W / 2)}" y="${n(-H / 2)}" width="${n(W)}" height="${n(H)}" preserveAspectRatio="none" transform="matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(v => +v.toFixed(5)).join(' ')})" href="${dataUrl(c, 1)}"/>`; }
     } else if (i.t === 'draw') { label = 'Pen drawing'; const l = move(steps(i.d), new DOMMatrix([i.w / i.w0, 0, 0, i.h / i.h0, 0, 0])); draw = (m, c) => stroke(l, m, c || i.fill, i.pen * Math.min(i.w / i.w0, i.h / i.h0)); }

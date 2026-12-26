@@ -55,8 +55,8 @@ const solid = c => !c || c === 'none' ? '' : c[0] === 'g' ? c.slice(2).split(','
 const areaOf = o => o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2, inside = (o, [x, y]) => { let r = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) if (o[i][1] > y !== o[j][1] > y && x < (o[j][0] - o[i][0]) * (y - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) r = !r; return r; };
 export async function toBoard(d, blankId) {
   const m = await getReady(d), B = GX.blanks[blankId], left = new Set(), parts = []; let full = 0; let fill = solid(typeof d.bg === 'string' ? d.bg : '') || B.fill || 'wood', base = B.base; const path = l => l.map(([c, ...v]) => c + v.join(' ')).join('');
-  for (const i of d.items) {
-    if (i.hide) continue; if (i.t === 'pic') { left.add(i.src ? 'pictures' : 'empty picture spots'); continue; } if (i.t === 'shape' && i.w >= d.w * .92 && i.h >= d.h * .92 && !parts.length) { full = 1; fill = solid(i.fill) || fill; if (i.sh === 'circle' && B.bases?.includes('circle')) base = 'circle'; if (i.sh === 'scallop' && B.bases?.includes('scallop')) base = 'scallop'; continue; }
+  for (let i of d.items) {
+    if (i.hide) continue; if (i.bits) i = { ...i, fill: i.cs[i.bits.find(b => b.c != null)?.c] || 'none' }; if (i.t === 'pic') { left.add(i.src ? 'pictures' : 'empty picture spots'); continue; } if (i.t === 'shape' && i.w >= d.w * .92 && i.h >= d.h * .92 && !parts.length) { full = 1; fill = solid(i.fill) || fill; if (i.sh === 'circle' && B.bases?.includes('circle')) base = 'circle'; if (i.sh === 'scallop' && B.bases?.includes('scallop')) base = 'scallop'; continue; }
     const a = (i.r || 0) * Math.PI / 180, spin = (x, y) => [i.x + x * Math.cos(a) - y * Math.sin(a), i.y + x * Math.sin(a) + y * Math.cos(a)];
     if (i.t === 'text') {
       if (i.curve) left.add('curves in words (they’ll be straight)'); const { odd } = textSteps(i); if (odd.length) left.add('emoji'); const rows = []; let y = null; const flat = { ...i, curve: 0 }; for (const g of setText(flat).out) { if (g.y !== y) { rows.push([]); y = g.y; } rows.at(-1).push(g); }

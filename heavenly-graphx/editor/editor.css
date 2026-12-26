@@ -92,3 +92,4 @@
 @media(min-width:860px){.pe-bar .pe-hint{flex:1 1 12rem;min-width:0;white-space:normal}}
 .pe-mx,.pe-my{display:none;position:absolute;left:0;top:0;background:#B3264F;pointer-events:none}@media(min-width:860px){.pe-stage:hover>.pe-mx,.pe-stage:hover>.pe-my{display:block}}.pe-mx{width:1px;height:28px}.pe-my{height:1px;width:28px}
 .pe-kinds{margin:0 0 .8rem}
+.pe-dg .pe-geo{grid-template-columns:repeat(3,1fr);gap:.45rem .5rem}.pe-dg .pe-geo input,.pe-dg .pe-geo select{padding:0 .4rem;font-size:1rem}.pe-dg{min-height:196px}

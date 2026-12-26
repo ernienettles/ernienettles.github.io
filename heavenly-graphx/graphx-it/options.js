@@ -13,15 +13,25 @@ const GX = {
     teal: ['Teal', '#2F8F8B'], blue: ['Dusty blue', '#7F9DB0'], lavender: ['Lavender', '#B49CCB'], white: ['White', '#FFFDF8'], black: ['Black', '#2B2826'], wood: ['Natural wood', '#D0A062']
   },
   backs: { none: ['None', 'transparent'], black: ['Black', '#2B2826'], white: ['White', '#FFFDF8'], wood: ['Natural wood', '#D0A062'], walnut: ['Walnut', '#5A3A24'] },
-  claws: { clear: ['Clear', '#E9EEEE'], sage: ['Sage', '#94AD9C'], blush: ['Blush', '#E2ACA8'], lavender: ['Lavender', '#C3A9C4'], cream: ['Cream', '#F0E6CC'], tortoise: ['Tortoise', '#8A4B1C'], black: ['Black', '#201D1C'] },
+  claws: {
+    white: ['White', '#ECEEF1'], cream: ['Cream', '#E6D3C4'], tan: ['Tan', '#DDC39A'], taupe: ['Taupe', '#A98A81'], rose: ['Dusty rose', '#E0A3B2'], hotpink: ['Hot pink', '#F0809E'], coral: ['Coral', '#EC8A70'],
+    lavender: ['Lavender', '#C0BCEF'], blue: ['Dusty blue', '#8CB1BF'], slate: ['Slate blue', '#727F96'], sage: ['Sage', '#A6BDAE'], black: ['Black', '#201F23'],
+    ivory: ['Cream', '#EEDDCC'], nude: ['Tan', '#CFA28A'], terracotta: ['Terracotta', '#BC7162'], petal: ['Pale blush', '#EBD8D5'], pink: ['Pink', '#EFA9C2'], clear: ['Clear', '#E9EEEE'], blush: ['Blush', '#E2ACA8'], tortoise: ['Tortoise', '#8A4B1C']
+  },
+  /* the claws she buys come in different colors for each size, matched to the packs she orders */
+  clawsFor: {
+    in5: ['clear', 'ivory', 'nude', 'terracotta', 'black'],
+    in4: ['clear', 'white', 'cream', 'tan', 'taupe', 'rose', 'hotpink', 'coral', 'lavender', 'blue', 'slate', 'sage', 'black'],
+    in2: ['clear', 'white', 'petal', 'tan', 'taupe', 'pink', 'hotpink', 'coral', 'lavender', 'blue', 'slate', 'sage', 'black']
+  },
   lens: { in5: ['5 inch', 1.25], in4: ['4 inch', 1], in2: ['2 inch', .5] },
   extras: { none: 'None', bow: 'Clay bow', flowers: 'Clay flowers', heart: 'Heart' },
   start: { name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'black', claw: 'clear', extra: 'none', len: 'in4', size: 1, x: 0, y: 0 },
   ideas: [
     { id: 'mama', title: 'Leopard and pink', d: { name: 'Mama', font: 'brush', front: 'leopard', color: 'pink', back: 'black', claw: 'clear', extra: 'none' } },
     { id: 'nana', title: 'Eucalyptus', d: { name: 'Nana', font: 'retro', front: 'eucalyptus', color: 'wood', back: 'walnut', claw: 'sage', extra: 'none' } },
-    { id: 'howdy', title: 'Ranch day', d: { name: 'HOWDY', font: 'western', front: 'cow', color: 'wood', back: 'black', claw: 'tortoise', extra: 'none' } },
-    { id: 'teacher', title: 'Garden bow', d: { name: 'Ellie', font: 'brush', front: 'white', color: 'sage', back: 'none', claw: 'blush', extra: 'bow' } },
+    { id: 'howdy', title: 'Ranch day', d: { name: 'HOWDY', font: 'western', front: 'cow', color: 'wood', back: 'black', claw: 'taupe', extra: 'none' } },
+    { id: 'teacher', title: 'Garden bow', d: { name: 'Ellie', font: 'brush', front: 'white', color: 'sage', back: 'none', claw: 'rose', extra: 'bow' } },
     { id: 'sunny', title: 'Sunflower field', d: { name: 'Sunny', font: 'playful', front: 'sunflower', color: 'white', back: 'walnut', claw: 'black', extra: 'none' } },
     { id: 'coach', title: 'Game day', d: { name: 'COACH', font: 'block', front: 'gingham', color: 'red', back: 'white', claw: 'cream', extra: 'heart' } }
   ]

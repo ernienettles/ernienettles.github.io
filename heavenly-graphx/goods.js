@@ -1,5 +1,5 @@
 'use strict';
-/* Things for other small businesses (their logo on hair clips, and scan to pay signs), and which parts of the shop are turned on. */
+/* Things for other small businesses (their logo on hair claw clips, and scan to pay signs), and which parts of the shop are turned on. */
 
 /* ---------- parts of the shop ---------- */
 const partOff = k => k.startsWith('p:') ? !!prod(k.slice(2))?.hidden || !prod(k.slice(2)) : k.startsWith('pg:') ? !!(S.settings.pages || {})[k.slice(3)] : rule(k).st === 'hide';
@@ -7,11 +7,13 @@ const partOff = k => k.startsWith('p:') ? !!prod(k.slice(2))?.hidden || !prod(k.
 const PART_SPOTS = { 'logo-clip': 'a[href="#/graphx-it/logo"]', drawing: 'a[href="#/graphx-it/drawing"]', nursery: 'a[href="#/graphx-it/nursery"]', 'wax-bar': 'a[href="#/wax-melt-bar"]', 'melt-box': 'a[href^="#/wax-melt-bar/box"]', 'p:wildflower-kit': 'a[href="#/product/wildflower-kit"]', 'p:hanger-kit': 'a[href="#/product/hanger-kit"]', 'p:gift-card': 'a[href="#/product/gift-card"]', 'pg:events': 'a[href="#/events"]', 'pg:blog': 'a[href="#/blog"]', 'pg:reviews': '.reviews, a[href="#/reviews"]', 'pg:files': 'a[href="#/shop/laser-files"]' };
 const payOff = () => partOff('pay-wood') && partOff('pay-acrylic');
 /* the front page, in the order she wants it */
-const HOME_PARTS = { pic: 'My own big picture', names: 'Name clips for Mama, Gigi, Nana and more', drawing: 'Turn your drawings into a masterpiece', nursery: 'Personalized nursery signs', clips: 'Ready-made hair clips', yaya: 'Handmade in Macclenny, Florida', biz: 'For your business', ears: 'Earrings', wax: 'Make your own wax melts', events: 'Where I’ll be next', reviews: 'From people who ordered', kits: 'Paint your own wildflowers', cats: 'Shop by category', blog: 'From the blog' };
+const HOME_PARTS = { pic: 'My own big picture', clips: 'Ready-made hair claw clips', cats: 'Shop by category', yaya: 'Handmade in Macclenny, Florida', names: 'Name clips for Mama, Gigi, Nana and more', drawing: 'Turn your drawings into a masterpiece', nursery: 'Personalized nursery signs', biz: 'For your business', ears: 'Earrings', wax: 'Make your own wax melts', events: 'Where I’ll be next', reviews: 'From people who ordered', kits: 'Paint your own wildflowers', blog: 'From the blog' };
+/* kept short on purpose. She can turn any of these back on under Arrange my front page. */
+const HOME_OFF = ['names', 'drawing', 'nursery', 'biz', 'ears', 'wax', 'kits', 'blog'], homeOff = () => S.settings.home?.off || HOME_OFF;
 const homeOrder = () => { const there = k => HOME_PARTS[k] && (k !== 'pic' || S.settings.homePic), h = (S.settings.home?.order || []).filter(there); return [...h, ...Object.keys(HOME_PARTS).filter(k => !h.includes(k) && there(k))]; };
 /* a picture she made in the editor and put on the front page. Only there once she adds one. */
 const homePic = () => { const p = S.settings.homePic, pic = p && `<img src="${esc(p.img)}" alt="${esc(p.alt || p.say || '')}" width="${num(p.w) || 1400}" height="${num(p.h) || 875}">`; return p ? `<section class="wrap sec home-pic" data-home="pic">${p.to ? `<a href="#/${esc(p.to)}">${pic}${p.say ? `<span>${esc(p.say)}</span>` : ''}</a>` : `${pic}${p.say ? `<span>${esc(p.say)}</span>` : ''}`}</section>` : ''; };
-function arrangeHome() { const h = S.settings.home; if (ROUTE.page === '' && S.settings.homePic && !$('.home-pic')) $('.hero')?.insertAdjacentHTML('afterend', homePic()); if (ROUTE.page !== '' || !h) return; const main = $('#main'); for (const k of homeOrder()) { const e = $(`[data-home="${k}"]`, main); if (e) (h.off || []).includes(k) ? e.remove() : main.append(e); } }
+function arrangeHome() { if (ROUTE.page === '' && S.settings.homePic && !$('.home-pic')) $('.hero')?.insertAdjacentHTML('afterend', homePic()); if (ROUTE.page !== '') return; const main = $('#main'); for (const k of homeOrder()) { const e = $(`[data-home="${k}"]`, main); if (e) homeOff().includes(k) ? e.remove() : main.append(e); } }
 function sweepParts() {
   if (ROUTE.page === 'owner') return; arrangeHome(); const gone = Object.entries(PART_SPOTS).filter(([k]) => partOff(k)).map(([, q]) => q); if (payOff()) gone.push('a[href="#/graphx-it/pay"]');
   for (const k of [...Object.keys(PART_SPOTS), ...(payOff() ? ['pay'] : [])]) if (k === 'pay' || partOff(k)) $$(`[data-part="${k}"]`).forEach(e => e.remove());
@@ -20,7 +22,7 @@ function sweepParts() {
 ACT.menu = (was => el => { was(el); sweepParts(); })(ACT.menu);
 const notHere = () => `<div class="wrap page"><div class="empty"><h1>This isn’t available right now</h1><p>Take a look at everything else in the shop.</p><a class="btn" href="#/shop">Go to the shop</a></div></div>`;
 const bizCards = () => { const card = (h, pic, k, t, p) => `<a class="promo" href="#/graphx-it/${h}"><img src="img/${pic}.webp" alt="" width="560" height="350" loading="lazy"><span><b>${t}</b>${p}${k ? fullFlag(k) : ''}</span></a>`;
-  return card('logo', 'on-logo', 'logo-clip', 'Your logo on a hair clip', `Hair clips with your logo for the whole team. ${money(toolPrice('logo-clip'))} each.`) + card('pay', 'on-pay', partOff('pay-wood') ? 'pay-acrylic' : 'pay-wood', 'Scan to pay sign', `Customers scan it with a phone and pay you directly. From ${money(Math.min(...['pay-wood', 'pay-acrylic'].filter(k => !partOff(k)).map(toolPrice)))}.`); };
+  return card('logo', 'on-logo', 'logo-clip', 'Your logo on a hair claw clip', `Hair claw clips with your logo for the whole team. ${money(toolPrice('logo-clip'))} each.`) + card('pay', 'on-pay', partOff('pay-wood') ? 'pay-acrylic' : 'pay-wood', 'Scan to pay sign', `Customers scan it with a phone and pay you directly. From ${money(Math.min(...['pay-wood', 'pay-acrylic'].filter(k => !partOff(k)).map(toolPrice)))}.`); };
 
 /* ---------- shared bits ---------- */
 const lumOf = c => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; };
@@ -58,13 +60,13 @@ function putInCart(l) { const was = goodsLine && S.cart.find(x => x.key === good
 /* what to know before printing these on her machine */
 const whiteNote = d => d.mat === 'acrylic' ? 'Spray the primer on first and let it dry, print it, cut it, then seal it.' : d.fill === 'wood' ? 'Print this one right on the wood.' : 'Paint the front white and let it dry, then print the color on top. Your printer doesn’t print white, so the paint is what makes the code easy to scan.';
 
-/* ==================== a business logo on a hair clip ==================== */
+/* ==================== a business logo on a hair claw clip ==================== */
 const LOGO_WAYS = { mid: ['Just the logo', '<rect x="22" y="6" width="16" height="12" rx="2"/>'], words: ['Logo and words', '<rect x="6" y="6" width="14" height="12" rx="2"/><path d="M26 10h26M26 15h18"/>'], names: ['A name on each one', '<rect x="6" y="6" width="14" height="12" rx="2"/><path d="M27 12h22"/><circle cx="54" cy="7" r="1.6"/>'], row: ['All the way across', '<rect x="5" y="7" width="13" height="10" rx="2"/><rect x="23.5" y="7" width="13" height="10" rx="2"/><rect x="42" y="7" width="13" height="10" rx="2"/>'] };
 const LOGO_START = { src: '', biz: '', clean: 1, way: 'mid', size: 1, fill: 'white', ink: 'black', font: 'block', claw: 'clear', words: '', names: '', qty: 1, sample: 0, len: 'in4' };
 const logoPrice = d => Math.max(0, toolPrice('logo-clip') + clipPrice(d) - clipPrice({}));
 const LOGO_FILLS = ['white', 'cream', 'blush', 'pink', 'hotpink', 'red', 'mustard', 'butter', 'mint', 'sage', 'teal', 'sky', 'navy', 'lavender', 'black', 'wood', 'walnut', 'p-leopard', 'p-cow', 'p-gingham'];
 let lg = null; /* {api, art, tones, i, v} while the page is open */
-const LOGO = () => ({ ...LOGO_START, ...S.logo }), logoNames = d => d.way === 'names' ? d.names.split('\n').map(n => canSay(n, 14).trim()).filter(Boolean).slice(0, 40) : [];
+const LOGO = () => { const d = { ...LOGO_START, ...S.logo }; d.claw = clawFit(lenOf(d), d.claw); return d; }, logoNames = d => d.way === 'names' ? d.names.split('\n').map(n => canSay(n, 14).trim()).filter(Boolean).slice(0, 40) : [];
 const logoCount = d => d.way === 'names' ? Math.max(1, logoNames(d).length) : Math.max(1, d.qty);
 const logoMaker = (d, i = 0) => d.way === 'words' ? d.words : d.way === 'names' ? logoNames(d)[i] || '' : '';
 /* keep the see-through parts of a logo, and keep the file small */
@@ -100,14 +102,14 @@ function drawLogoFront(d, art, text, m, print, c = newCanvas(2048, 656)) {
 const logoSay = d => { const n = logoCount(d); return `${lenSay(d)}, ${finOf(d.fill).n} front, ${GX.claws[d.claw][0].toLowerCase()} claw${n > 1 ? `, ${n} clips` : ''}`; };
 function logoPage() {
   const d = LOGO();
-  return `<div class="tool-page goods-page logo-page"><header class="wrap tool-head"><div>${allItems}<h1>Your logo on a hair clip</h1><p>Custom clips for salons, restaurants and any crew that keeps its hair up. Add your logo, see it in 3D and order a set for the whole team.</p></div></header>
+  return `<div class="tool-page goods-page logo-page"><header class="wrap tool-head"><div>${allItems}<h1>Your logo on a hair claw clip</h1><p>Custom clips for salons, restaurants and any crew that keeps its hair up. Add your logo, see it in 3D and order a set for the whole team.</p></div></header>
   <div class="wrap tool"><section class="tool-stage" aria-label="Your clip"><div class="stage-wrap gx-stage"><div id="lg-stage" class="stage" role="img" aria-label="3D view of your clip. Drag to turn it."></div><p class="stage-load" role="status">Loading…</p><p class="stage-hint">Drag to turn it</p></div>
     <div class="stage-bar"><div class="seg" role="group" aria-label="View">${[['front', 'Front'], ['angle', 'Angle'], ['back', 'Back']].map(([v, t]) => `<button data-act="lg-view" data-v="${v}" aria-pressed="${v === 'front'}">${t}</button>`).join('')}</div><button class="tool-btn" data-act="lg-squeeze">${icon('pinch')}<span>Squeeze</span></button><button class="tool-btn" data-act="gx-ruler" aria-pressed="false">${icon('ruler')}<span>Ruler</span></button>${soundButton()}</div><div id="lg-who" class="lg-who"></div></section>
   <section class="tool-side" aria-label="Choices"><ol class="how now"><li id="lg-up">${logoUp(d)}</li>
     <li><b>How should it look?</b><div class="ways" role="group" aria-label="How should it look?">${Object.entries(LOGO_WAYS).map(([k, [t, s]]) => `<button data-act="lg-way" data-v="${k}" aria-pressed="${d.way === k}"><svg viewBox="0 0 60 24" aria-hidden="true">${s}</svg><span>${t}</span></button>`).join('')}</div><div id="lg-words">${logoWords(d)}</div><div class="slides"><label>Logo size<input type="range" data-in="lg-size" min=".5" max="1.15" step=".01" value="${d.size}"></label></div></li>
     <li><b>Pick the background</b><div id="lg-fills">${logoFills(d)}</div></li>
     <li><b>Pick the size</b>${lenPicks('data-act="lg-len"', lenOf(d), logoPrice)}</li>
-    <li><b>Pick the claw</b><div class="opts" role="group" aria-label="Claw color">${Object.entries(GX.claws).filter(([k]) => on('claws', k)).map(([k, v]) => `<button data-act="lg-claw" data-v="${k}" aria-pressed="${d.claw === k}"><i class="dot ${k}" style="--c:${v[1]}"></i><span>${v[0]}</span></button>`).join('')}</div></li>
+    <li><b>Pick the claw</b><p class="claw-note" id="lg-swap" role="status" hidden></p><div id="lg-claws">${clawPicks('data-act="lg-claw"', lenOf(d), d.claw)}</div></li>
     <li id="lg-many" ${d.way === 'names' ? 'hidden' : ''}><b>How many do you need?</b>${logoQty(d)}</li></ol>
     ${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="lg-file" data-v="print"', 'data-act="lg-file" data-v="cut"')}</div></div>` : ''}
     <label class="agree"><input type="checkbox" id="lg-ok"><span>This is my business’s logo, or I have permission to use it.</span></label>
@@ -159,12 +161,12 @@ Object.assign(ACT, {
   'lg-fill': el => { sound('tick'); const v = el.dataset.v, dark = lumOf(finOf(v).c) < 110, ink = LOGO().ink; logoSet({ fill: v, ...(ink === 'black' && dark ? { ink: 'white' } : ink === 'white' && !dark ? { ink: 'black' } : {}) }); pressed('lg-fill', v); pressed('lg-ink', LOGO().ink); },
   'lg-who': el => { lg.i = +el.dataset.v; sound('tick'); logoShow(); $(`[data-act="lg-who"][data-v="${lg.i}"]`)?.focus({ preventScroll: true }); }, 'lg-qty': el => { logoSet({ qty: Math.min(200, Math.max(1, LOGO().qty + +el.dataset.by)) }, 1); $('[data-in="lg-qty"]').value = LOGO().qty; sound('tick'); },
   'lg-view': el => { lg.api?.view(el.dataset.v); pressed('lg-view', el.dataset.v); }, 'lg-squeeze': () => { sound('click'); lg.api?.squeeze(); setTimeout(() => sound('snap'), 420); }, 'lg-file': el => LOGO().src ? logoFile(LOGO(), el.dataset.v) : toast('Add a logo first.'),
-  'lg-len': el => { $$('[data-act="lg-len"]').forEach(b => b.setAttribute('aria-pressed', b === el)); sound('tick'); logoSet({ len: el.dataset.v }); },
+  'lg-len': el => { $$('[data-act="lg-len"]').forEach(b => b.setAttribute('aria-pressed', b === el)); sound('tick'); const was = LOGO().claw; logoSet({ len: el.dataset.v }); const d = LOGO(), p = $('#lg-swap'); logoSet({ claw: d.claw }); $('#lg-claws').innerHTML = clawPicks('data-act="lg-claw"', d.len, d.claw); p.hidden = d.claw === was; if (!p.hidden) p.textContent = clawSwap(was, d); },
   'lg-add': el => {
     const d = LOGO(), stop = (msg, q) => { toast(msg); const e = $(q); showSpot(e); e.focus({ preventScroll: true }); }; const no = lineTaking({ custom: { logo: d } }); if (no) return closedNote(...no);
     if (!d.src) return stop('Add your logo first.', '[data-in="lg-file"]'); if (d.sample) return stop('That’s our example. Add your own logo before you order.', '[data-in="lg-file"]'); if (d.way === 'words' && !d.words.trim()) return stop('Type the words you want on it.', '[data-in="lg-text"]'); if (d.way === 'names' && !logoNames(d).length) return stop('Type the names, one on each line.', '[data-in="lg-names"]'); if (!$('#lg-ok').checked) return stop('Check the box to say you can use this logo.', '#lg-ok');
     busyBtn(el, () => { const names = logoNames(d), n = names.length; logoPaint(); let pic; try { pic = lg.api.snapshot(540, 405, 'front', 10).toDataURL('image/webp', .8); } catch { const t = newCanvas(540, 173); t.getContext('2d').drawImage(lg.cv, 0, 0, 540, 173); pic = t.toDataURL('image/webp', .8); }
-      putInCart({ id: 'custom-logo', custom: { logo: { ...d, count: n || 1, qty: 1 } }, title: `${n ? `Set of ${plural(n, 'logo hair clip')}` : 'Logo hair clip'}${d.biz.trim() ? ` for ${d.biz.trim()}` : ''}`, note: `${logoSay({ ...d, qty: 1, names: '' })}.${n ? ` Names: ${names.join(', ')}.` : d.way === 'words' ? ` Says “${d.words.trim()}”.` : ''}`, img: pic, price: logoPrice(d) * (n || 1), qty: n ? 1 : d.qty, edit: '#/graphx-it/logo' }); });
+      putInCart({ id: 'custom-logo', custom: { logo: { ...d, count: n || 1, qty: 1 } }, title: `${n ? `Set of ${plural(n, 'logo hair claw clip')}` : 'Logo hair claw clip'}${d.biz.trim() ? ` for ${d.biz.trim()}` : ''}`, note: `${logoSay({ ...d, qty: 1, names: '' })}.${n ? ` Names: ${names.join(', ')}.` : d.way === 'words' ? ` Says “${d.words.trim()}”.` : ''}`, img: pic, price: logoPrice(d) * (n || 1), qty: n ? 1 : d.qty, edit: '#/graphx-it/logo' }); });
   }
 });
 

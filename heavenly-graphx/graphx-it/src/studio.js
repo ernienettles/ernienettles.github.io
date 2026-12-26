@@ -106,7 +106,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const burnt = std({ color: '#4A2C18', roughness: .85 }), gold = new T.MeshStandardMaterial({ color: '#D9B25C', metalness: 1, roughness: .28 });
   const clay = c => std({ color: c, roughness: .78 });
   function clawMat(id) {
-    const p = { clear: ['#EAF1F1', .46, .06], sage: ['#8A9E8F', 1, .42], blush: ['#DFA7A2', 1, .4], lavender: ['#B79DBB', 1, .36], cream: ['#EFE4C9', 1, .3], tortoise: ['#ffffff', 1, .1], black: ['#171514', 1, .16] }[id] || ['#fff', 1, .3];
+    const p = { clear: ['#EAF1F1', .46, .06], tortoise: ['#ffffff', 1, .1], black: ['#1A191C', 1, .42] }[id] || [options.claws[id]?.[1] || '#fff', 1, .5]; /* the real ones are matte */
     return new T.MeshStandardMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], envMapIntensity: id === 'clear' ? 1.9 : 1.15, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: id === 'clear' ? T.DoubleSide : T.FrontSide, depthWrite: id !== 'clear' });
   }
   const mesh = (g, m, parent = clip, o = {}) => { const x = new T.Mesh(g, m); x.castShadow = o.cast !== false; x.receiveShadow = true; parent.add(x); return x; };

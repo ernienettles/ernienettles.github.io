@@ -39,28 +39,40 @@ function meltsPrice(n) { const packs = Object.keys(MELT_PRICES).filter(k => MELT
 const trayPrice = n => meltsPrice(n * 6);
 
 /* ---------- where everything goes ---------- */
-const PITCH = 1.14, GAP = .55, meltWords = d => d.words.toUpperCase().replace(/[^A-Z0-9&!. ]/g, '').split(/\s+/).filter(Boolean), lettersIn = d => meltWords(d).join('').length, meltCount = d => lettersIn(d) + d.n;
+/* The boxes she keeps on hand, by their size inside in inches: 7 by 5 for short messages, 11 by 8 for long ones, both 2 deep, and a deeper 12 by 9 for any order with the melter.
+   "across" and "down" are how many melts fit side by side. */
+const INCH = 1.1375, BOX_SIZES = { small: { name: 'small box', wide: 7, deep: 5, across: 7, down: 4 }, large: { name: 'large box', wide: 11, deep: 8, across: 11, down: 7 }, melter: { name: 'melter box', wide: 11.6, deep: 8.6, across: 11, down: 7 } }; /* a letter is .8 inch across */
+/* what the letter mold can make. It has a plus sign instead of an &. */
+const PITCH = 1.04, GAP = .55, roomIn = z => [z.wide * INCH - .45, z.deep * INCH - .45], moldText = t => t.toUpperCase().replace(/&/g, '+').replace(/[–—]/g, '-').replace(/[^A-Z0-9+=\- ]/g, ''), meltWords = d => moldText(d.words).split(/\s+/).filter(Boolean), lettersIn = d => meltWords(d).join('').length, meltCount = d => lettersIn(d) + d.n;
 const wide = row => row.reduce((n, w) => n + w.length, 0) * PITCH + (row.length - 1) * GAP;
+/* put the words in rows: a word to a row when there's room, and closer together when there isn't */
+function wordRows(d, z) {
+  const { down } = z, words = meltWords(d), W = z.across * PITCH + .02, pack = join => { const rows = []; for (const w of words) { const r = rows.at(-1); if (r && join(r, w) && wide([...r, w]) <= W) r.push(w); else rows.push([w]); } return rows; };
+  let rows = pack((r, w) => r.join('').length < 3 && r.join('').length + w.length <= 6); if (rows.length > down) rows = pack(() => true); return rows.length > down || rows.some(r => wide(r) > W) ? null : rows;
+}
+/* how the shapes fill in: beside the shorter words first, the same on both sides, then rows above and below */
+function fillBox(d, z) {
+  const words = wordRows(d, z); if (!words) return null; const [W] = roomIn(z), lines = words.map(r => ({ r, side: 0 })), free = z.down - lines.length; let left = d.n;
+  const beside = keep => { for (let on = true; on;) { on = false; for (const l of lines) if (left - 2 >= keep && l.side < Math.floor((W - wide(l.r)) / 2 / PITCH)) { l.side++; left -= 2; on = true; } } };
+  /* save a few for above and below, unless the box needs the room */
+  beside(free > 1 ? 6 : 0); if (left > free * z.across) beside(0); if (left > free * z.across) return null;
+  const k = !left ? 0 : Math.max(Math.ceil(left / z.across), Math.min(free, lines.length ? left >= 4 ? 2 : 1 : Math.round(Math.sqrt(left * z.down / z.across)) || 1)), over = [], under = [];
+  for (let i = 0; i < k; i++) { const n = Math.floor(left / k) + (i < left % k ? 1 : 0); if (over.length <= under.length && k > 1) over.unshift({ n }); else under.push({ n }); }
+  return [...over, ...lines, ...under];
+}
+const boxSize = d => d.melter ? 'melter' : fillBox(d, BOX_SIZES.small) ? 'small' : 'large', boxFits = d => !!fillBox(d, BOX_SIZES.large);
+/* a saved box with more in it than the large one holds still has to open */
 function boxLayout(d) {
-  const rows = []; for (const w of meltWords(d)) { const r = rows.at(-1); if (r && r.join('').length + w.length <= 6 && r.join('').length < 3) r.push(w); else rows.push([w]); }
-  let W = Math.max(...rows.map(wide), PITCH * (rows.length ? 4 : Math.min(6, Math.max(2, Math.ceil(Math.sqrt(d.n * 1.4))))));
-  const over = [], under = [], lines = rows.map(r => ({ r })), spots = []; let cols;
-  /* a box wider than it is tall looks better, so make room at the sides until it is */
-  for (;;) {
-    cols = Math.floor(W / PITCH + .02); let left = d.n; over.length = under.length = 0;
-    /* fill in beside the shorter words first, the same on both sides */
-    for (const l of lines) { l.side = Math.min(Math.floor((W - wide(l.r)) / 2 / PITCH + .06), Math.floor(left / 2)); left -= l.side * 2; }
-    if (!lines.length) while (left > 0) { under.push(Math.min(left, cols)); left -= cols; }
-    else { while (left > cols * 2) { if (over.length <= under.length) over.unshift(cols); else under.push(cols); left -= cols; } if (left >= 4) { over.unshift(Math.floor(left / 2)); under.push(left - Math.floor(left / 2)); } else if (left) under.push(left); }
-    const tall = over.length + lines.length + under.length; if (W >= tall * PITCH * 1.15 || W > PITCH * 9 || !lines.length) break; W += PITCH;
-  }
-  const all = [...over.map(n => ({ n })), ...lines, ...under.map(n => ({ n }))], D = Math.max(1, all.length) * PITCH, letters = [], z0 = -D / 2 + PITCH / 2;
-  all.forEach((l, i) => { const z = z0 + i * PITCH; if (l.n) { const p = l.n > 1 ? Math.min(PITCH * 1.7, (W - PITCH) / (l.n - 1)) : 0; for (let j = 0; j < l.n; j++) spots.push([(j - (l.n - 1) / 2) * Math.max(PITCH, p), z]); return; }
-    let x = -wide(l.r) / 2 + PITCH / 2; for (const w of l.r) { for (const c of w) { letters.push({ k: c, x, z }); x += PITCH; } x += GAP; } const room = (W - wide(l.r)) / 2, step = l.side ? room / l.side : 0; for (let j = 0; j < l.side; j++) for (const s of [-1, 1]) spots.push([s * (W / 2 - step * (j + .5)), z]); });
+  const size = boxSize(d); let z = BOX_SIZES[size], all; while (!(all = fillBox(d, z))) z = { ...z, across: Math.max(z.across, ...meltWords(d).map(w => w.length)), down: z.down + 1, deep: z.deep + 1 };
+  const [W, D] = roomIn(z), step = Math.min(D / all.length, PITCH * 1.7), z0 = -step * (all.length - 1) / 2, letters = [], spots = [];
+  /* with room to spare, spread the letters out a little, all the rows alike */
+  const airy = Math.max(1, Math.min(1.24, ...all.filter(l => l.r).map(l => (W - l.side * 2 * PITCH * 1.08) / wide(l.r))));
+  all.forEach((l, i) => { const y = z0 + i * step; if (l.n) { const p = Math.min(W / l.n, PITCH * 2.2); for (let j = 0; j < l.n; j++) spots.push([(j - (l.n - 1) / 2) * p, y]); return; }
+    const long = wide(l.r) * airy; let x = (PITCH * airy - long) / 2; for (const w of l.r) { for (const c of w) { letters.push({ k: c, x, z: y }); x += PITCH * airy; } x += GAP * airy; } const room = (W - long) / 2, s = l.side ? room / l.side : 0; for (let j = 0; j < l.side; j++) for (const m of [-1, 1]) spots.push([m * (W / 2 - s * (j + .5)), y]); });
   spots.sort((a, b) => a[1] - b[1] || a[0] - b[0]); const nk = d.kinds.length, nc = d.colors.length;
   letters.forEach((q, i) => Object.assign(q, { color: d.letter, id: 'L' + i }, d.odd['L' + i]));
-  const melts = spots.map(([x, z], i) => { const o = d.odd['M' + i] || {}, q = { k: d.kinds[i % nk], color: d.colors[(i + (nk % nc && nc % nk ? 0 : Math.floor(i / Math.max(nk, nc)))) % nc], shine: d.shine === 'all' || d.shine === 'some' && i % 2 === 0, id: 'M' + i, x, z, ...o }; q.r = q.k === 'daisy' || q.k === 'rose' ? i * .7 : 0; return q; });
-  return { w: W + 1, d: D + .9, items: [...letters, ...melts], paper: PAPER, melter: d.melter };
+  const melts = spots.map(([x, y], i) => { const o = d.odd['M' + i] || {}, q = { k: d.kinds[i % nk], color: d.colors[(i + (nk % nc && nc % nk ? 0 : Math.floor(i / Math.max(nk, nc)))) % nc], shine: d.shine === 'all' || d.shine === 'some' && i % 2 === 0, id: 'M' + i, x, z: y, s: .92, ...o }; q.r = q.k === 'daisy' || q.k === 'rose' ? i * .7 : 0; return q; });
+  return { w: W + .45, d: D + .45, items: [...letters, ...melts], paper: PAPER, melter: d.melter, size };
 }
 const boxPrice = d => meltsPrice(meltCount(d)) + (d.melter ? meltCost('melter') : 0);
 
@@ -78,10 +90,11 @@ function boxPage() {
   return `<div class="tool-page wax-page box-page"><header class="wrap tool-head"><div><h1>Wax Melt Bar</h1><p>Spell out a message in wax melts, then fill in around it with shapes.</p></div>${boxModes('wax-melt-bar/box')}</header>
   <div class="wrap tool"><section class="tool-stage" aria-label="Your box of wax melts"><div class="stage-wrap wx-stage"><img class="poster dim" src="img/box-thanks.webp" alt="" width="1200" height="900"><div id="mb-stage" class="stage"></div><p class="stage-load" role="status">Loading…</p><div id="mb-spots" class="spots" role="group" aria-label="Wax melts"></div>
       <div class="stage-top"><button class="tool-btn" data-act="mb-undo" disabled aria-label="Undo">${icon('undo')}</button></div></div>
-    <div class="stage-bar" id="mb-bar"><button class="tool-btn" data-act="mb-any">${icon('dice')}<span>Surprise me</span></button><span class="mb-tip">Tap any melt to change just that one.</span>${soundButton()}</div><div id="mb-one" class="mb-one" hidden></div></section>
-  <section class="tool-side" aria-label="Your choices"><h2 class="side-h">Start from a finished box</h2>${ideaRow()}
+    <div class="stage-bar" id="mb-bar"><button class="tool-btn" data-act="mb-any">${icon('dice')}<span>Surprise me</span></button><div class="seg" id="mb-which" role="group" aria-label="What to change"><button data-act="mb-done" aria-pressed="true">Change all</button><button data-act="mb-single" aria-pressed="false">Just one</button></div>${soundButton()}</div></section>
+  <section class="tool-side" aria-label="Your choices"><div id="mb-one" class="mb-one" hidden></div><h2 class="side-h">Start from a finished box</h2>${ideaRow()}
     <label class="field mb-words">What should it say?<input id="mb-words" data-in="mb-words" maxlength="34" autocomplete="off" spellcheck="false" placeholder="Happy Birthday"></label><p class="field-no" id="mb-no" role="status" hidden></p>
     <div class="mb-count"><div><b>Shapes around it</b><span id="mb-total"></span></div><span class="stepper"><button data-act="mb-n" data-by="-1" aria-label="One less shape">${icon('minus')}</button><b id="mb-n" aria-live="polite"></b><button data-act="mb-n" data-by="1" aria-label="One more shape">${icon('plus')}</button></span></div>
+    <p class="mb-tip">These change all the shapes at once. To change just one, tap it in the box.</p>
     <div id="mb-kinds">${meltPics('mb-kind', k => d.kinds.includes(k))}</div>
     <h2 class="side-h">Shape colors</h2><div id="mb-colors">${swatches('mb-color', waxList(), c => d.colors.includes(c))}</div>
     <h2 class="side-h">Letter color</h2><div id="mb-letter">${swatches('mb-letter', waxList(), c => d.letter === c)}</div>
@@ -89,7 +102,7 @@ function boxPage() {
     <h2 class="side-h">Scent <small>Pick up to three</small></h2><div class="scents" id="mb-scents" role="group" aria-label="Scents">${S.scents.map(s => `<button data-act="mb-scent" data-v="${esc(s.name)}" aria-pressed="${d.scents.includes(s.name)}"><i style="--c:${esc(s.color)}"></i><span><b>${esc(s.name)}</b>${esc(s.note || '')}</span></button>`).join('')}</div>
     <h2 class="side-h">Inside the lid</h2><label class="field">Your message<input id="mb-note" data-in="mb-note" maxlength="26" autocomplete="off"></label><label class="field">Add a line under it (optional)<input id="mb-line" data-in="mb-line" maxlength="38" placeholder="Love, all of us" autocomplete="off"></label><div class="labels" id="mb-label">${choices('mb-label', labelsOn().map(k => [k, LABELS[k][0]]), d.label)}</div>
     ${on('boxes', 'melter') ? `<label class="mb-melter"><input type="checkbox" data-in="mb-melter" ${d.melter ? 'checked' : ''}><img src="img/melter.webp" alt="" width="300" height="300" loading="lazy"><span><b>Add a white magnolia melter</b>A ceramic warmer with flowers cut into the sides, so they can use their melts right away.</span><em>+${money(meltCost('melter'))}</em></label>` : ''}
-    ${orderNote('melt-box')}<div class="tool-buy"><div><b id="mb-price"></b><span id="mb-say" role="status"></span></div><button class="btn" data-act="mb-add">${goodsLine && S.cart.some(l => l.key === goodsLine && l.custom?.wax?.box) ? 'Save changes' : orderWords('melt-box')}</button></div>${mark}</section></div>
+    ${orderNote('melt-box')}<div class="tool-buy"><div><b id="mb-price"></b><span id="mb-say"></span></div><span class="stepper mb-many"><button data-act="mb-n" data-by="-1" aria-label="One less melt">${icon('minus')}</button><span role="status"><b id="mb-many"></b><small id="mb-unit"></small></span><button data-act="mb-n" data-by="1" aria-label="One more melt">${icon('plus')}</button></span><button class="btn" data-act="mb-add">${goodsLine && S.cart.some(l => l.key === goodsLine && l.custom?.wax?.box) ? 'Save changes' : orderWords('melt-box')}</button></div>${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/box-melter.webp', 'A box of wax melts beside a white ceramic melter with flowers cut into the sides', 1000)}</div><div><h2>How the price works</h2><ul class="melt-prices">${['one', 'six', 'twelve', 'two4'].map(k => `<li><span>${plural(MELT_PRICES[k][1], 'melt')}</span><b>${money(meltCost(k))}</b></li>`).join('')}</ul><p>Letters and shapes both count as melts. For any number in between, you get the lowest price those add up to.</p><p class="small">Use a warmer made for wax melts, and keep hot wax away from kids and pets.</p></div></section></div>`;
 }
 const drawLid = (x, w, h) => { const d = BOX(), [ink, small, sign] = LABELS[labelsOn().includes(d.label) ? d.label : labelsOn()[0]][1](x, w, h), fit = (t, size, f, y, max) => { let s = size; do { x.font = `${s}px ${f}`; s -= 4; } while (x.measureText(t).width > max && s > 30); x.fillText(t, w / 2, y); }; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = ink; fit(d.note || 'Made for you', 150, 'Yeseva, serif', h * (d.line ? .46 : .54), w - 340); x.fillStyle = small; if (d.line) fit(d.line, 74, 'Pacifico, cursive', h * .62, w - 340); x.fillStyle = sign; fit(S.settings.labelLine || 'Heavenly GraphX', 46, 'Pacifico, cursive', h * .8, w - 360); };
@@ -97,7 +110,7 @@ function mbMark() { const d = BOX(), p = (id, f) => $$(`#${id} button`).forEach(
 function mbShow(o = {}) {
   if (!mb) return; const d = BOX(), l = mb.layout = boxLayout(d), n = l.items.length, L = lettersIn(d);
   if (!o.typing) for (const [id, v] of [['mb-words', d.words], ['mb-note', d.note], ['mb-line', d.line]]) if ($('#' + id).value !== v) $('#' + id).value = v;
-  $('#mb-n').textContent = d.n; $('#mb-total').textContent = `${plural(n, 'melt')} in the box${L && d.n ? `, ${plural(L, 'letter')} and ${plural(d.n, 'shape')}` : ''}`; $('#mb-price').textContent = money(boxPrice(d)); $('#mb-say').textContent = `${plural(n, 'melt')}${d.melter ? ' and a melter' : ''}`; $('[data-act="mb-undo"]').disabled = !mb.past.length; mbMark();
+  $('#mb-n').textContent = d.n; $('#mb-total').textContent = `${plural(n, 'melt')} in the ${BOX_SIZES[l.size].name}${L && d.n ? `, ${plural(L, 'letter')} and ${plural(d.n, 'shape')}` : ''}`; $('#mb-price').textContent = money(boxPrice(d)); $('#mb-say').textContent = d.melter ? 'with a melter' : ''; $('#mb-many').textContent = n; $('#mb-unit').textContent = n === 1 ? 'melt' : 'melts'; $('[data-act="mb-undo"]').disabled = !mb.past.length; mbMark();
   if (mb.at && !l.items.some(q => q.id === mb.at)) mbClose();
   const s = $('#mb-spots'); if (s.children.length !== n) s.innerHTML = l.items.map(() => '<button data-act="mb-pick"></button>').join(''); $$('button', s).forEach((b, i) => { const q = l.items[i]; b.dataset.id = q.id; b.setAttribute('aria-label', q.k.length === 1 ? `Letter ${q.k}, ${hueName(q.color)}` : `${ONE_MELT[q.k]}, ${hueName(q.color)}${q.shine ? ', gold glitter' : ''}`); });
   if (mb.api) { if (o.lid) mb.api.lid(false); mb.api.write(); mb.api.set(l, o.fast); if (mb.at) mb.api.pick(l.items.findIndex(q => q.id === mb.at)); mbLay(); } mbOne(); save();
@@ -108,28 +121,31 @@ const mbDo = (f, o) => { mbKeep(o?.tag); f(BOX()); sound('tick'); mbShow({ lid: 
 const mbClose = () => { mb.at = ''; mb.api?.pick(-1); mbOne(); };
 /* the little panel for one melt */
 function mbOne() {
-  const el = $('#mb-one'), q = mb.at && mb.layout.items.find(i => i.id === mb.at); $('#mb-bar').hidden = !!q; el.hidden = !q; $$('#mb-spots button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === mb.at)); if (!q) { el.innerHTML = ''; return; } const letter = q.k.length === 1;
-  el.innerHTML = `<header><h2>Just this ${letter ? 'letter' : ONE_MELT[q.k]}</h2><button class="btn btn-small" data-act="mb-done">Done</button></header>${letter ? '' : meltPics('mb-okind', k => k === q.k)}${swatches('mb-ocolor', waxList(), c => c === q.color)}<div class="row"><button class="btn btn-line btn-small" data-act="mb-oshine" aria-pressed="${!!q.shine}">${q.shine ? 'Take the glitter off' : 'Add gold glitter'}</button>${letter ? '' : '<button class="btn btn-line btn-small" data-act="mb-out">Take it out</button>'}</div>`;
+  const el = $('#mb-one'), q = mb.at && mb.layout.items.find(i => i.id === mb.at); $$('#mb-which button').forEach((b, i) => b.setAttribute('aria-pressed', !!i === !!q)); el.hidden = !q; $$('#mb-spots button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === mb.at)); if (!q) { el.innerHTML = ''; return; } const letter = q.k.length === 1;
+  el.innerHTML = `<header><h2>Just this ${letter ? 'letter' : ONE_MELT[q.k]}</h2><button class="btn btn-line btn-small" data-act="mb-done">Change all</button></header><p>Tap another one in the box to switch to it.</p>${letter ? '' : meltPics('mb-okind', k => k === q.k)}${swatches('mb-ocolor', waxList(), c => c === q.color)}<div class="row"><button class="btn btn-line btn-small" data-act="mb-oshine" aria-pressed="${!!q.shine}">${q.shine ? 'Take the glitter off' : 'Add gold glitter'}</button>${letter ? '' : '<button class="btn btn-line btn-small" data-act="mb-out">Take it out</button>'}</div>`;
 }
+/* bring the panel into view under the box, unless it's there already */
+const mbSee = () => { const el = $('#mb-one'), top = innerWidth < 981 ? $('.tool-stage').getBoundingClientRect().bottom : $('.tool-stage').getBoundingClientRect().top, y = el.getBoundingClientRect().top; if (y < top - 4 || y > innerHeight - 260) scrollBy({ top: y - top - 10, behavior: calm() ? 'instant' : 'smooth' }); };
 const mbChange = o => { if (mb.at) mbDo(d => { d.odd = { ...d.odd, [mb.at]: { ...d.odd[mb.at], ...o } }; }); };
 function boxMount() {
   let dead = false; const box = $('#mb-stage'), wrap = box.closest('.stage-wrap'), here = { api: null, past: [], at: '', layout: null }; mb = here; mbShow({ fast: 1 });
   const ro = new ResizeObserver(() => requestAnimationFrame(mbLay)); ro.observe(box); const key = e => { if (e.key === 'Escape' && mb?.at) mbClose(); }; document.addEventListener('keydown', key);
-  Promise.all([load3d(), document.fonts.load('40px Yeseva'), document.fonts.load('40px Pacifico')]).then(([m]) => { if (dead) return; mb.api = m.createMeltBox(box, { fonts: m.fonts, stage: '#E9EEE8', label: drawLid, sound }); mbShow({ fast: 1 }); return mb.api.begin().then(() => { if (!dead) { mbLay(); wrap.classList.add('ready'); } }); })
+  Promise.all([load3d().then(async m => { await needFonts([{ font: 'archivo-black' }]).catch(() => {}); return m; }), document.fonts.load('40px Yeseva'), document.fonts.load('40px Pacifico')]).then(([m]) => { if (dead) return; mb.api = m.createMeltBox(box, { fonts: { mold: m.fonts['archivo-black'], block: m.fonts.block }, stage: '#E9EEE8', label: drawLid, sound }); mbShow({ fast: 1 }); return mb.api.begin().then(() => { if (!dead) { mbLay(); wrap.classList.add('ready'); } }); })
     .catch(() => { if (dead) return; noGl(box); wrap.classList.add('ready'); mb.api = null; mbShow(); });
   return () => { dead = true; ro.disconnect(); document.removeEventListener('keydown', key); here.api?.dispose(); mb = null; };
 }
 const toggled = (l, v, max, no) => { if (l.includes(v)) { if (l.length === 1) { toast(no); return null; } return l.filter(x => x !== v); } return [...l, v].slice(-max); };
 Object.assign(ACT, {
   'mb-idea'(el) { const id = el.dataset.v; mb.at = ''; mbDo(() => { const { melter, scents } = BOX(); S.meltBox = { ...fromIdea(id), melter, scents }; }); $('#mb-no').hidden = true; if (innerWidth < 900) $('.wx-stage').scrollIntoView({ block: 'nearest', behavior: calm() ? 'instant' : 'smooth' }); },
-  'mb-n'(el) { const d = BOX(), n = d.n + +el.dataset.by; if (n > 24) return toast('That’s as many shapes as the box can hold.'); if (n < 0 || n + lettersIn(d) < 1) return; mbDo(b => b.n = n, { tag: 'n' }); },
-  'mb-kind'(el) { const l = toggled(BOX().kinds, el.dataset.v, 9, 'Pick another shape first, then you can take this one out.'); if (l) mbDo(d => { d.kinds = l; for (const k in d.odd) if (k[0] === 'M') delete d.odd[k].k; }); },
-  'mb-color'(el) { const l = toggled(BOX().colors, el.dataset.v, 14, 'Pick another color first, then you can take this one out.'); if (l) mbDo(d => { d.colors = l; for (const k in d.odd) if (k[0] === 'M') delete d.odd[k].color; }); },
-  'mb-letter'(el) { mbDo(d => { d.letter = el.dataset.v; for (const k in d.odd) if (k[0] === 'L') delete d.odd[k].color; }); }, 'mb-shine'(el) { mbDo(d => { d.shine = el.dataset.v; for (const k in d.odd) delete d.odd[k].shine; }); },
+  'mb-n'(el) { const d = BOX(), n = d.n + +el.dataset.by; if (n < 0 || n + lettersIn(d) < 1) return; if (n > d.n && !boxFits({ ...d, n })) return toast('That’s as many as the large box can hold.'); mbDo(b => b.n = n, { tag: 'n' }); },
+  'mb-kind'(el) { const l = toggled(BOX().kinds, el.dataset.v, 9, 'Pick another shape first, then you can take this one out.'); if (l) mbDo(d => { mb.at = ''; d.kinds = l; for (const k in d.odd) if (k[0] === 'M') delete d.odd[k].k; }); },
+  'mb-color'(el) { const l = toggled(BOX().colors, el.dataset.v, 14, 'Pick another color first, then you can take this one out.'); if (l) mbDo(d => { mb.at = ''; d.colors = l; for (const k in d.odd) if (k[0] === 'M') delete d.odd[k].color; }); },
+  'mb-letter'(el) { mbDo(d => { mb.at = ''; d.letter = el.dataset.v; for (const k in d.odd) if (k[0] === 'L') delete d.odd[k].color; }); }, 'mb-shine'(el) { mbDo(d => { mb.at = ''; d.shine = el.dataset.v; for (const k in d.odd) delete d.odd[k].shine; }); },
   'mb-scent'(el) { const l = toggled(BOX().scents, el.dataset.v, 3, 'Pick another scent first, then you can take this one out.'); if (l) mbDo(d => d.scents = l); },
   'mb-label'(el) { mbDo(d => d.label = el.dataset.v); },
   'mb-undo'() { if (!mb?.past.length) return; S.meltBox = mb.past.pop(); mb.tag = ''; mb.at = ''; sound('tick'); mbShow({ lid: 1 }); },
-  'mb-pick'(el) { if (mb.at === el.dataset.id) return mbClose(); mb.at = el.dataset.id; sound('click'); mb.api?.lid(false); mb.api?.pick(mb.layout.items.findIndex(q => q.id === mb.at)); mbOne(); }, 'mb-done'() { mbClose(); },
+  'mb-pick'(el) { if (mb.at === el.dataset.id) return mbClose(); mb.at = el.dataset.id; sound('click'); mb.api?.lid(false); mb.api?.pick(mb.layout.items.findIndex(q => q.id === mb.at)); mbOne(); mbSee(); },
+  'mb-single'() { if (mb.at) return; const l = $$('#mb-spots button'), b = l.find(b => b.dataset.id === 'M0') || l[0]; if (b) ACT['mb-pick'](b); }, 'mb-done'() { mbClose(); },
   'mb-okind'(el) { mbChange({ k: el.dataset.v }); }, 'mb-ocolor'(el) { mbChange({ color: el.dataset.v }); }, 'mb-oshine'() { mbChange({ shine: !mb.layout.items.find(q => q.id === mb.at)?.shine }); },
   /* everything else stays exactly the way it was */
   'mb-out'() { const d = BOX(), i = +mb.at.slice(1), was = mb.layout.items.filter(q => q.id[0] === 'M' && q.id !== mb.at); if (meltCount(d) < 2) return toast('The box needs at least one melt.'); mb.at = ''; mbDo(b => { const odd = {}; for (const k in b.odd) if (k[0] === 'L') odd[k] = b.odd[k]; was.forEach((q, j) => { if (j >= i || b.odd['M' + j]) odd['M' + j] = { k: q.k, color: q.color, shine: q.shine }; }); b.n--; b.odd = odd; }); },
@@ -145,9 +161,9 @@ const boxTitle = d => { const w = meltWords(d).join(' '); return w ? `“${w}”
 /* the order in words, the way she needs it to pour them */
 const tally = l => { const m = new Map(); l.forEach(k => m.set(k, (m.get(k) || 0) + 1)); return [...m]; };
 const boxPours = d => { const { items } = boxLayout(d), L = items.filter(q => q.k.length === 1), M = items.filter(q => q.k.length > 1), hue = q => hueName(q.color).toLowerCase() + (q.shine ? ' with gold glitter' : ''); return { letters: tally(L.map(hue)).map(([c]) => [c, tally(L.filter(q => hue(q) === c).map(q => q.k)).sort((a, b) => a[0].localeCompare(b[0]))]), shapes: tally(M.map(q => q.k + '|' + hue(q))).map(([k, n]) => [n, k.split('|')[0], k.split('|')[1]]).sort((a, b) => a[1].localeCompare(b[1])) }; };
-const boxSays = d => { const p = boxPours(d), scents = d.scents.filter(Boolean); return [`${plural(meltCount(d), 'melt')}${d.melter ? ' and the white magnolia melter' : ''}`, p.letters.length ? `Letters in ${p.letters.map(l => l[0]).join(' and ')}` : '', p.shapes.length ? p.shapes.map(([n, k, c]) => `${n} ${c.replace(' with gold glitter', '')} ${n === 1 ? ONE_MELT[k] : MELTS[k].replace(/^(?!Easter|Christmas)./, x => x.toLowerCase())}${/glitter/.test(c) ? ' with gold glitter' : ''}`).join(', ') : '', scents.length ? `Scent: ${scents.join(', ')}` : '', `Inside the lid: “${d.note || 'Made for you'}”${d.line ? `, “${d.line}”` : ''}, ${LABELS[d.label]?.[0].toLowerCase() || 'simple'} label`].filter(Boolean).join('. ') + '.'; };
-INPUT['mb-words'] = el => { const long = el.value.toUpperCase().replace(/[^A-Z0-9&!. ]/g, '').split(/\s+/).find(w => w.length > 9), odd = el.value.replace(/[A-Za-z0-9&!. '’]/g, ''), no = $('#mb-no'); no.hidden = !long && !odd; no.textContent = long ? `“${long}” is too long for one row. Each word can have up to 9 letters.` : odd ? 'The box can use letters, numbers and the signs & ! and a period.' : ''; if (long) return;
-  mbKeep('words'); const d = BOX(), was = meltWords(d).join(' ').toLowerCase(); const same = !d.note || d.note.toLowerCase().replace(/[’']/g, '') === was; d.words = el.value; for (const k in d.odd) if (k[0] === 'L') delete d.odd[k]; if (!meltCount(d)) d.n = 1; if (same) { d.note = el.value.trim().slice(0, 26).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); $('#mb-note').value = d.note; } mbShow({ typing: 1, lid: 1 }); };
+const boxSays = d => { const p = boxPours(d), scents = d.scents.filter(Boolean); return [`${plural(meltCount(d), 'melt')} in the ${BOX_SIZES[boxSize(d)].name}${d.melter ? ' and the white magnolia melter' : ''}`, p.letters.length ? `Letters in ${p.letters.map(l => l[0]).join(' and ')}` : '', p.shapes.length ? p.shapes.map(([n, k, c]) => `${n} ${c.replace(' with gold glitter', '')} ${n === 1 ? ONE_MELT[k] : MELTS[k].replace(/^(?!Easter|Christmas)./, x => x.toLowerCase())}${/glitter/.test(c) ? ' with gold glitter' : ''}`).join(', ') : '', scents.length ? `Scent: ${scents.join(', ')}` : '', `Inside the lid: “${d.note || 'Made for you'}”${d.line ? `, “${d.line}”` : ''}, ${LABELS[d.label]?.[0].toLowerCase() || 'simple'} label`].filter(Boolean).join('. ') + '.'; };
+INPUT['mb-words'] = el => { const long = moldText(el.value).split(/\s+/).find(w => w.length > 11), full = !long && !wordRows({ words: el.value }, BOX_SIZES.large), odd = el.value.replace(/[A-Za-z0-9+=\-–— .,'’]/g, ''), no = $('#mb-no'); no.hidden = !long && !full && !odd; no.textContent = long ? `“${long}” is too long for one row. Each word can have up to 11 letters.` : full ? 'That’s more than the large box can hold. Try a shorter message.' : odd === '&' ? 'We use a plus sign for “and”.' : odd ? 'The box can use letters, numbers, and the signs + - and =.' : ''; if (long || full) return;
+  mbKeep('words'); const d = BOX(), was = meltWords(d).join(' ').toLowerCase(); const same = !d.note || d.note.toLowerCase().replace(/[’']/g, '') === was; d.words = el.value; for (const k in d.odd) if (k[0] === 'L') delete d.odd[k]; if (!meltCount(d)) d.n = 1; while (d.n && !boxFits(d)) d.n--; if (same) { d.note = el.value.trim().slice(0, 26).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); $('#mb-note').value = d.note; } mbShow({ typing: 1, lid: 1 }); };
 for (const [id, k] of [['mb-note', 'note'], ['mb-line', 'line']]) INPUT[id] = el => { mbKeep(id); BOX()[k] = el.value.trim(); mbShow({ typing: 1, lid: 1 }); };
 INPUT['mb-melter'] = el => mbDo(d => d.melter = el.checked ? 1 : 0);
 

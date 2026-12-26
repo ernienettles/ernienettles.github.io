@@ -6,7 +6,7 @@ const px = (g, n, w, h) => ({ g, n, w, h, dpi: 96 }), inch = (g, n, w, h, dpi = 
 export const FORMATS = {
   square: px('Online', 'Square post', 1080, 1080), post: px('Online', 'Tall post', 1080, 1350), story: px('Online', 'Story', 1080, 1920), wide: px('Online', 'Wide post', 1200, 630), cover: px('Online', 'Facebook cover', 1640, 624), shop: px('My shop', 'Product photo', 1200, 1200), front: px('My shop', 'Front page or blog picture', 1600, 1000),
   flyer: inch('Print', 'Flyer', 8.5, 11, 200), card: inch('Print', 'Card, 4 × 6', 4, 6), wcard: inch('Print', 'Card, 6 × 4', 6, 4), biz: inch('Print', 'Business card', 3.5, 2), tag: inch('Print', 'Hang tag', 2, 3.5), label: inch('Print', 'Candle label', 3, 2), sticker: inch('Print', 'Sticker', 3, 3),
-  round: inch('For the laser', 'Round sign or 10 inch square', 10, 10, 200), sign: inch('For the laser', 'Wide sign', 11, 8, 200), hang: inch('For the laser', 'Door hanger', 8, 11, 200), clipf: inch('For the laser', 'Hair clip front', 4, 1.5), orn: inch('For the laser', 'Ornament or keychain', 3.5, 3.5)
+  round: inch('For the laser', 'Round sign or 10 inch square', 10, 10, 200), sign: inch('For the laser', 'Wide sign', 11, 8, 200), hang: inch('For the laser', 'Door hanger', 8, 11, 200), clipf: inch('For the laser', 'Hair claw clip front', 4, 1.5), orn: inch('For the laser', 'Ornament or keychain', 3.5, 3.5)
 };
 for (const k in SIZEMORE) FORMATS[k] ||= SIZEMORE[k];
 /* move a design to a new size. Things that cover the whole page still do; everything else keeps its shape and its place. */

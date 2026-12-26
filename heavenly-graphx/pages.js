@@ -4,7 +4,7 @@
 /* ---------- a present to unwrap ---------- */
 const GIFT = { name: 'Mom', font: 'brush', front: 'wildflower', color: 'white', back: 'walnut', claw: 'sage', extra: 'none' };
 /* once it is open, the clip shows off for a moment and then settles back on Mom */
-const GIFT_SHOW = [{ name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'walnut', claw: 'blush', extra: 'none' }, { name: 'Mama', font: 'brush', front: 'gingham', color: 'white', back: 'walnut', claw: 'sage', extra: 'none' }, GIFT];
+const GIFT_SHOW = [{ name: 'Yaya', font: 'brush', front: 'leopard', color: 'pink', back: 'walnut', claw: 'rose', extra: 'none' }, { name: 'Mama', font: 'brush', front: 'gingham', color: 'white', back: 'walnut', claw: 'sage', extra: 'none' }, GIFT];
 const bulbs = Array.from({ length: 13 }, (_, i) => `<i style="--i:${i};--c:${['#F7C9A8', '#F2C3BB', '#CFE3D4', '#F6DE9B'][i % 4]}"></i>`).join('');
 PAGES.gift = () => `<section class="gift"><h1 class="sr">A present for you</h1><div class="lights" aria-hidden="true">${bulbs}</div><canvas class="snow" aria-hidden="true"></canvas>
   <div class="present-wrap"><p class="p-top">For the best mom ever</p><button class="present" data-act="unwrap" aria-label="Open your present"><span class="p-rays"></span><span class="p-glow"></span><span class="p-lid"><i class="p-bow"></i></span><span class="p-box"></span><span class="p-tag">To: Mom<br>From: Ernie</span></button><p class="p-hint" role="status">Tap to open</p></div>

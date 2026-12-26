@@ -2,8 +2,8 @@
 const inchSize = mm => `${+(Math.round(mm / 25.4 * 4) / 4)} inch`;
 const pourSays = d => boxPours(d).letters.map(([c, l]) => `<b>${esc(c.replace(/^./, x => x.toUpperCase()))} letters:</b> ${l.map(([k, n]) => esc(k) + (n > 1 ? ` (${n})` : '')).join(', ')}`).join('<br>');
 const makeKind = i => {
-  if (i.clip) return ['Hair clips', num(clipWide(i.clip)), `${lenSay(i.clip)}`, 'Wood'];
-  if (i.logo) return ['Hair clips', num(clipWide(i.logo)), `${lenSay(i.logo)}`, 'Wood'];
+  if (i.clip) return ['Hair claw clips', num(clipWide(i.clip)), `${lenSay(i.clip)}`, 'Wood'];
+  if (i.logo) return ['Hair claw clips', num(clipWide(i.logo)), `${lenSay(i.logo)}`, 'Wood'];
   if (i.pay) { const s = PAY_SHAPES[i.pay.shape]; return ['Scan to pay signs', s?.w || 0, s ? inchSize(s.w) : '', i.pay.mat === 'acrylic' ? 'Acrylic' : 'Wood']; }
   if (i.wax?.box) return ['Wax melt gift boxes', 0, '', '']; if (i.wax) return ['Wax melts', 0, '', '']; const b = GX.blanks[i.board?.blank];
   if (b) { const mm = i.board.mm || b.mm; return [i.board.kit ? `${b.n} kits` : b.n + (/s$/.test(b.n) ? '' : 's'), mm, inchSize(mm), i.board.kit ? 'Wood, only cut' : 'Wood']; }
@@ -23,7 +23,7 @@ OWN_VIEWS.make = () => {
   ${G.map(({ g, l }) => { const n = l.filter(r => !r.i.made).reduce((a, r) => a + r.i.qty, 0); return `<section class="make-group"><h2>${esc(makeTitle(g))} <span>${n ? `${n} to make` : 'All made'}</span></h2>${g[3] ? `<p>${g[3]}</p>` : ''}<ul>${l.map(({ o, i, k }) => `<li class="${i.made ? 'made' : ''}"><label><input type="checkbox" data-in="make-done" data-no="${o.no}" data-i="${k}" ${i.made ? 'checked' : ''}><span class="sr">Made</span></label>${i.img ? `<img src="${esc(i.img)}" alt="" width="72" height="72">` : ''}<div><b>${i.qty} × ${esc(i.name)}</b>${i.note ? `<p>${esc(i.note)}</p>` : ''}${i.wax?.box ? `<p class="make-pour">${pourSays(i.wax.box)}</p>` : ''}${hasGift(o, k) ? '<p>Plus the little clip and card that go with it.</p>' : ''}<p class="make-for"><button class="link" data-act="make-order" data-no="${o.no}">Order ${o.no}, ${esc(whoOf(o))}</button> ${dueSay(o)}</p></div>${i.made || !(i.clip || i.board || i.logo || i.pay) ? '' : `<div class="own-files">${i.board?.kit ? `<button class="btn btn-line btn-small" data-act="own-cut" data-no="${o.no}" data-i="${k}">${icon('down')} Get the cut lines</button>` : fileButtons('data-act="own-print"', 'data-act="own-cut"', `data-no="${o.no}" data-i="${k}"`)}</div>`}</li>`).join('')}</ul></section>`; }).join('') || none(any ? 'Nothing due in the next 3 days' : 'Nothing to make right now', any ? 'Press “Everything” to see the rest.' : 'When an order comes in, what to make shows up here.')}
   <div class="row">${rows.length ? '<button class="btn btn-line" data-act="make-print">Print this list</button>' : ''}<a class="btn btn-line" href="#/owner/orders">See my orders</a></div>`, 'Every open order, sorted by what you’re making and how big it is. Check things off as you go.');
 };
-HOWTO.make = ['Pick a group, like 4 inch hair clips, and make them all at once.', 'Get the picture and the cut lines right here, one at a time or all together.', 'Check it off. When everything in an order is made, the order moves to “Ready to go”.'];
+HOWTO.make = ['Pick a group, like 4 inch hair claw clips, and make them all at once.', 'Get the picture and the cut lines right here, one at a time or all together.', 'Check it off. When everything in an order is made, the order moves to “Ready to go”.'];
 Object.assign(ACT, {
   'make-when': el => { makeWhen = el.dataset.v; render(true); $(`[data-act="make-when"][data-v="${makeWhen}"]`)?.focus({ preventScroll: true }); },
   'make-order': el => { const no = el.dataset.no; orderTab = 'open'; go('owner/orders'); setTimeout(() => $(`.own-order [data-no="${no}"]`)?.closest('.own-order').scrollIntoView({ block: 'start' }), 120); },

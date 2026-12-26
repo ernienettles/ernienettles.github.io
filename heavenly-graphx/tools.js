@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635962'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635963'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -38,6 +38,13 @@ const PARTS = { front: 'fronts', font: 'fonts', color: 'colors', back: 'backs', 
 const lenOf = d => GX.lens[d?.len] ? d.len : 'in4', lenSay = d => GX.lens[lenOf(d)][0], clipPrice = d => num((S.settings.clipPrices || {})[lenOf(d)], num(S.settings.customClip, 10)), clipWide = d => { const k = lenOf(d); return num((S.settings.clipWidths || {})[k], Math.round(num(S.settings.clipWidth, 100) * GX.lens[k][1])); };
 const lenPicks = (act, now, say = clipPrice) => { const l = Object.keys(GX.lens).filter(k => on('lens', k)), apart = new Set(l.map(k => say({ len: k }))).size > 1; return `<div class="opts lens" role="group" aria-label="Clip size">${l.map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i style="width:${GX.lens[k][1] * 44}px"></i><span>${GX.lens[k][0]}${apart ? `, ${money(say({ len: k }))}` : ''}</span></button>`).join('')}</div>`; };
 const on = (set, k) => !S.settings.off.includes(set + ':' + k);
+/* claw colors depend on the size of the clip */
+const clawOn = (len, k) => on('claws', k) && on('claws.' + len, k), clawsOf = len => { const l = GX.clawsFor[len].filter(k => clawOn(len, k)); return l.length ? l : GX.clawsFor[len]; };
+/* closest by hue first, then by how light it is */
+const rgb = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return [r - g, g - b, (r + g + b) * .15]; }, clawFit = (len, k) => { const l = clawsOf(len); if (l.includes(k)) return k; if (!GX.claws[k]) return l[0]; const a = rgb(GX.claws[k][1]), far = x => rgb(GX.claws[x][1]).reduce((s, v, i) => s + (v - a[i]) ** 2, 0); return l.filter(x => x !== 'clear').sort((x, y) => far(x) - far(y))[0] || l[0]; };
+const clawPicks = (act, len, now) => `<div class="opts" role="group" aria-label="Claw color">${clawsOf(len).map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i class="dot ${k}" style="--c:${GX.claws[k][1]}"></i><span>${GX.claws[k][0]}</span></button>`).join('')}</div>`;
+/* said only when a new size doesn't come in the color they had */
+const clawSwap = (was, d) => `The ${GX.lens[d.len][0]} clip doesn’t come in ${GX.claws[was][0].toLowerCase()}, so yours is ${GX.claws[d.claw][0].toLowerCase()} now.`;
 const tidy = n => [...String(n || '')].filter(c => /[A-Za-z0-9 &'\-.!#]/.test(c === '’' ? "'" : c)).map(c => c === '’' ? "'" : c).join('').slice(0, GX.max);
 /* a customer's own picture as the pattern, kept in this browser */
 let OWN = null;
@@ -48,6 +55,7 @@ async function useOwn(src) {
 }
 const frontName = k => k === 'own' ? 'Own picture' : GX.fronts[k][0];
 function sane(d) { const o = { name: tidy(d.name) }; for (const k in PARTS) { const set = PARTS[k]; o[k] = (k === 'font' ? canFont(d[k]) : GX[set][d[k]] && on(set, d[k])) ? d[k] : on(set, GX.start[k]) ? GX.start[k] : Object.keys(GX[set]).find(x => on(set, x)) || GX.start[k]; }
+  o.claw = clawFit(o.len, GX.claws[d.claw] ? d.claw : GX.start.claw);
   const near = (v, lo, hi, z) => { v = parseFloat(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : z; };
   o.size = near(d.size, .5, 1.2, 1); o.x = near(d.x, -3, 3, 0); o.y = near(d.y, -.9, .9, 0);
   if (d.front === 'own' && OWN) { o.front = 'own'; o.own = OWN.id; }
@@ -97,10 +105,10 @@ const TABS = { name: 'Name', front: 'Pattern', letters: 'Letters', claw: 'Claw',
 const dots = (part, cls = '') => { const set = PARTS[part], d = DESIGN(); return `<div class="opts ${cls}" role="group" aria-label="${{ front: 'Pattern', color: 'Letter color', back: 'Edge color', claw: 'Claw color', extra: 'Extras' }[part]}">${Object.entries(GX[set]).filter(([k]) => on(set, k)).map(([k, v]) => { const n = Array.isArray(v) ? v[0] : v; return `<button data-act="gx" data-part="${part}" data-v="${k}" aria-pressed="${d[part] === k}">${part === 'front' ? `<img src="img/fronts/${k}.webp" alt="" width="160" height="160" loading="lazy">` : part === 'extra' ? '' : `<i class="dot ${k}" style="--c:${v[1]}"></i>`}<span>${n}</span></button>`; }).join('')}</div>`; };
 function panel(tab) {
   const d = DESIGN();
-  if (tab === 'name') return `<label class="field big">Name or word<input id="gx-name" data-in="gx-name" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false" aria-describedby="gx-left"></label><p class="small" id="gx-left">Up to ${GX.max} letters. Capitals and lowercase both work.</p><h3>Clip size</h3>${lenPicks('data-act="gx" data-part="len"', d.len)}<button class="tot-go" data-act="tot-start"><span class="tot-pics"><img src="img/fronts/wildflower.webp" alt="" width="52" height="52"><img src="img/fronts/leopard.webp" alt="" width="52" height="52"></span><span><b>Not sure? Play This or That</b>Pick your favorite five times and get a finished clip.</span></button><h3>Start from an idea</h3><ul class="ideas">${GX.ideas.map(x => `<li><button data-act="gx-idea" data-v="${x.id}"><img src="img/idea-${x.id}.webp" alt="" width="280" height="210"><span>${x.title}</span></button></li>`).join('')}</ul>`;
+  if (tab === 'name') return `<label class="field big">Name or word<input id="gx-name" data-in="gx-name" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false" aria-describedby="gx-left"></label><p class="small" id="gx-left">Up to ${GX.max} letters. Capitals and lowercase both work.</p><h3>Clip size</h3>${lenPicks('data-act="gx" data-part="len"', d.len)}<p class="claw-note" id="gx-swap" role="status" hidden></p><button class="tot-go" data-act="tot-start"><span class="tot-pics"><img src="img/fronts/wildflower.webp" alt="" width="52" height="52"><img src="img/fronts/leopard.webp" alt="" width="52" height="52"></span><span><b>Not sure? Play This or That</b>Pick your favorite five times and get a finished clip.</span></button><h3>Start from an idea</h3><ul class="ideas">${GX.ideas.map(x => `<li><button data-act="gx-idea" data-v="${x.id}"><img src="img/idea-${x.id}.webp" alt="" width="280" height="210"><span>${x.title}</span></button></li>`).join('')}</ul>`;
   if (tab === 'front') return `<h3>Pattern</h3>${dots('front', 'pics')}<h3>Or use your own</h3><p class="small">A drawing, fabric you love, a photo of handwriting. Wide pictures fit best.</p><div class="own">${OWN ? `<button class="own-now" data-act="gx" data-part="front" data-v="own" aria-pressed="${d.front === 'own'}"><img src="${OWN.src}" alt=""><span>Your picture</span></button>` : ''}<label class="btn btn-line btn-small">${OWN ? 'Choose a different picture' : 'Choose a picture'}<input class="sr" type="file" accept="image/*" data-in="gx-own"></label></div>`;
   if (tab === 'letters') return `<h3>Lettering</h3><div class="fonts" role="group" aria-label="Lettering" id="gx-fonts">${fontButtons()}</div><h3>Letter color</h3>${dots('color')}<h3>Edge behind the letters</h3>${dots('back')}<h3>Size and place</h3><div class="slides">${[['size', 'Size', .5, 1.2, .05], ['x', 'Left and right', -3, 3, .1], ['y', 'Up and down', -.9, .9, .05]].map(([k, n, a, b, s]) => `<label>${n}<input type="range" data-in="gx-move" data-v="${k}" min="${a}" max="${b}" step="${s}" value="${d[k]}"></label>`).join('')}</div><button class="link" data-act="gx-center">Put it back in the middle</button>`;
-  if (tab === 'claw') return `<h3>Claw color</h3>${dots('claw')}<p class="small">Dark claws blend into dark hair. Clear and cream stand out.</p>`;
+  if (tab === 'claw') return `<h3>Claw color</h3>${clawPicks('data-act="gx" data-part="claw"', d.len, d.claw)}<p class="small">These are the colors the ${GX.lens[d.len][0]} claw comes in. Dark claws blend into dark hair, and light ones stand out.</p>`;
   return `<h3>Something extra</h3>${dots('extra', 'text')}<p class="small">Bows and flowers are shaped from clay, so each one comes out a little different. Extras take up room, so short names look best with them.</p>`;
 }
 const fontButtons = () => { const d = DESIGN(); return fontRow('gx', d.font, d.name, 'data-part="font"'); };
@@ -167,7 +175,8 @@ const fileButtons = (print, cut, more = '') => `<button class="btn btn-line btn-
 async function cutFor(d, kind = 'cut') { try { const m = await load3d(); await needFonts(d); await saveSheets(m.clipSheets(d, m.fonts, clipWide(d), GX), kind, fileName(d)); } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); } }
 const setView = v => $$('[data-act="gx-view"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
 Object.assign(ACT, {
-  gx(el) { const k = el.dataset.part, was = DESIGN()[k]; gxSet({ ...DESIGN(), [k]: el.dataset.v }); if (k === 'claw' && was !== el.dataset.v) { sound('click'); gx.api?.squeeze(); setTimeout(() => sound('snap'), 420); } else sound(k === 'extra' && el.dataset.v !== 'none' ? 'snap' : 'tick'); },
+  gx(el) { const k = el.dataset.part, was = DESIGN()[k], claw = DESIGN().claw; gxSet({ ...DESIGN(), [k]: el.dataset.v }); if (k === 'len') { const p = $('#gx-swap'), d = DESIGN(); if (d.claw !== claw) { p.innerHTML = `${clawSwap(claw, d)} <button class="link" data-act="gx-claws">Pick a claw color</button>`; p.hidden = false; } else p.hidden = true; } if (k === 'claw' && was !== el.dataset.v) { sound('click'); gx.api?.squeeze(); setTimeout(() => sound('snap'), 420); } else sound(k === 'extra' && el.dataset.v !== 'none' ? 'snap' : 'tick'); },
+  'gx-claws'() { $('#tab-claw').click(); },
   'gx-tab'(el) { gx.tab = el.dataset.v; $$('[role="tab"]').forEach(b => { const me = b === el; b.setAttribute('aria-selected', me); b.tabIndex = me ? 0 : -1; }); const p = $('#gx-panel'); p.setAttribute('aria-labelledby', el.id); p.innerHTML = panel(gx.tab); el.scrollIntoView({ block: 'nearest', inline: 'center' }); },
   'gx-idea'(el) { sound('sprinkle'); const mine = DESIGN(), idea = GX.ideas.find(x => x.id === el.dataset.v).d, typed = mine.name && mine.name !== GX.start.name && !GX.ideas.some(x => x.d.name === mine.name); gxSet({ ...idea, len: mine.len, name: typed ? mine.name : idea.name }); gxShow(DESIGN(), true); },
   'gx-center'() { gxSet({ ...DESIGN(), size: 1, x: 0, y: 0 }); gxShow(DESIGN(), true); },

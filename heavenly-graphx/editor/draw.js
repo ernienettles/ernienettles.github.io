@@ -49,8 +49,8 @@ const tiles = {}; export function tileOf(id) {
   if (tiles[id]) return tiles[id]; if (id === 'gingham') { const c = sheet(240, 240), x = c.getContext('2d'); x.fillStyle = '#FBF9F4'; x.fillRect(0, 0, 240, 240); x.fillStyle = 'rgba(122,154,132,.5)'; for (let i = 0; i < 4; i++) { x.fillRect(i * 60, 0, 30, 240); x.fillRect(0, i * 60, 240, 30); } return tiles[id] = c; }
   return tiles[id] = kit.front(id, 1).color;
 }
-function ink(x, f, w, h, unit) {
-  if (f[0] === 'p') { f = newer(f); if (f[1] === ':') return patternInk(x, f, w, h, unit) || '#C9A27A'; }
+function ink(x, f, w, h, unit, whole) {
+  if (f[0] === 'p') { f = newer(f); if (f[1] === ':') return patternInk(x, f, w, h, unit, whole) || '#C9A27A'; }
   if (f[0] === 'p' && kit) { let c = null; try { c = tileOf(f.slice(2)); } catch { } if (c) { const p = x.createPattern(c, 'repeat'), k = unit * (f === 'p-gingham' ? .4 : .62 * (c.width / 2048)) / c.width; p.setTransform(new DOMMatrix([k, 0, 0, k, -w / 2, -h / 2])); return p; } return '#C9A27A'; }
   if (f[0] === 'g') { const [a, b, t] = f.slice(2).split(','), r = ((+t || 0) - 90) * PI / 180, L = (Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r))) / 2, g = x.createLinearGradient(-L * Math.cos(r), -L * Math.sin(r), L * Math.cos(r), L * Math.sin(r)); try { g.addColorStop(0, a); g.addColorStop(1, b); } catch { return '#888'; } return g; }
   return f;
@@ -147,7 +147,7 @@ function drawFlat(x, it, z) {
 function body(x, it, z, unit) {
   x.scale(it.fx ? -1 : 1, it.fy ? -1 : 1); if (it.t === 'text') return drawText(x, it, unit); if (it.t === 'pic') return drawPic(x, it, z); if (it.t === 'draw') { x.lineJoin = x.lineCap = 'round'; x.strokeStyle = it.fill; x.lineWidth = it.pen * Math.min(it.w / it.w0, it.h / it.h0); const p = new Path2D(); p.addPath(new Path2D(it.d), new DOMMatrix([it.w / it.w0, 0, 0, it.h / it.h0, 0, 0])); x.stroke(p); return; }
   const sh = shaped(it); if (it.bits) { x.lineJoin = x.lineCap = 'round'; for (const [n, b] of it.bits.entries()) { const q = sh ? new Path2D(sh.bits[n]) : ownPath(it, b.d); if (b.c != null) { x.fillStyle = ink(x, it.cs[b.c], it.w, it.h, unit); x.fill(q, b.nz ? 'nonzero' : 'evenodd'); } if (b.s != null) { x.strokeStyle = ink(x, it.cs[b.s], it.w, it.h, unit); x.lineWidth = b.sw * (it.w / it.w0 + it.h / it.h0) / 2; x.stroke(q); } } return; }
-  const p = sh ? new Path2D(sh.d) : it.sh === 'own' ? ownPath(it) : shapePath(it.sh, it.w, it.h, it.round); if (it.under && it.line) { x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; x.stroke(p); } if (it.fill && it.fill !== 'none') { x.fillStyle = ink(x, it.fill, it.w, it.h, unit); x.fill(p, it.nz ? 'nonzero' : 'evenodd'); }
+  const p = sh ? new Path2D(sh.d) : it.sh === 'own' ? ownPath(it) : shapePath(it.sh, it.w, it.h, it.round); if (it.under && it.line) { x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; x.stroke(p); } if (it.fill && it.fill !== 'none') { x.fillStyle = ink(x, it.fill, it.w, it.h, unit, it.sh === 'rect'); x.fill(p, it.nz ? 'nonzero' : 'evenodd'); }
   if (it.line && !it.under) { x.save(); x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; if (it.dash) { const [l, e] = dashOf(it.dash, x.lineWidth); x.setLineDash(l); x.lineCap = e; } x.stroke(p); x.restore(); }
 }
 export function drawItem(x, it, z, unit) {
@@ -159,7 +159,7 @@ export function drawItem(x, it, z, unit) {
 }
 export function drawBack(x, d, z) {
   const b = d.bg; if (!b || b === 'none') return; if (typeof b === 'object') { const p = pics.get(b.src); x.save(); x.translate(d.w / 2, d.h / 2); if (p) { const k = Math.max(d.w / p.w, d.h / p.h), it = { t: 'pic', src: b.src, w: d.w, h: d.h, look: b.look, adj: b.adj, crop: { w: d.w / k / p.w, h: d.h / k / p.h, x: (1 - d.w / k / p.w) * (b.px ?? .5), y: (1 - d.h / k / p.h) * (b.py ?? .5) } }; drawPic(x, it, z); if (b.o != null && b.o < 100) { x.fillStyle = `rgba(255,255,255,${1 - b.o / 100})`; x.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); } } x.restore(); return; }
-  x.save(); x.translate(d.w / 2, d.h / 2); x.fillStyle = ink(x, b, d.w, d.h, Math.min(d.w, d.h) * (d.bgk || 1)); x.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); x.restore();
+  x.save(); x.translate(d.w / 2, d.h / 2); x.fillStyle = ink(x, b, d.w, d.h, Math.min(d.w, d.h) * (d.bgk || 1), 1); x.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); x.restore();
 }
 /* pieces joined with Weld, Subtract and the rest act like one shape while each one can still be changed.
    svg.js knows how to work the shape out and hands the way to do it over here. */

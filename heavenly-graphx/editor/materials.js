@@ -1,0 +1,103 @@
+/* Leather, foil, cloth, wood, stone and paper. Each one is built as a real surface with bumps and folds, then a light is shined across it,
+   so it looks like the thing itself and not a drawing of it. All of it is made here with math, repeats without a seam, and takes any colors. */
+const PI = Math.PI, TAU = PI * 2, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, step = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
+const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* every layer gets its own run of chance, so the small picture on screen and the big one that prints come out the same */
+const own = R => rng(R() * 1e9 | 0);
+
+/* ---------- building blocks. Every one fills a G by G grid that meets itself at the edges ---------- */
+/* smooth random hills: a across, b down */
+function hills(G, R, a, b, out, amt = 1) {
+  R = own(R);   const gx = new Float32Array(a * b), gy = new Float32Array(a * b); for (let i = 0; i < a * b; i++) { const t = R() * TAU; gx[i] = Math.cos(t); gy[i] = Math.sin(t); }
+  const X = new Int32Array(G), X1 = new Int32Array(G), U = new Float32Array(G), S = new Float32Array(G); for (let i = 0; i < G; i++) { const x = i / G * a, f = Math.floor(x), t = x - f; X[i] = f % a; X1[i] = (f + 1) % a; U[i] = t; S[i] = t * t * t * (t * (t * 6 - 15) + 10); }
+  for (let j = 0; j < G; j++) { const y = j / G * b, f = Math.floor(y), v = y - f, t = v * v * v * (v * (v * 6 - 15) + 10), A = f % b * a, B = (f + 1) % b * a; for (let i = 0; i < G; i++) { const p = A + X[i], q = A + X1[i], r = B + X[i], s = B + X1[i], u = U[i], k = S[i], m = gx[p] * u + gy[p] * v, n = gx[q] * (u - 1) + gy[q] * v, o = gx[r] * u + gy[r] * (v - 1), w = gx[s] * (u - 1) + gy[s] * (v - 1), e = m + (n - m) * k; out[j * G + i] += amt * (e + (o + (w - o) * k - e) * t); } } return out;
+}
+const flat = G => new Float32Array(G * G), many = (G, R, a, n = 4, b = a, gain = .5) => { const o = flat(G); R = own(R); for (let i = 0, k = 1; i < n && Math.max(a, b) << i <= G / 2; i++, k *= gain) hills(G, R, a << i, b << i, o, k); return o; };
+const grain = (G, R, amt) => { R = own(R); const o = flat(G); for (let i = 0; i < o.length; i++) o[i] = (R() - .5) * amt; return o; };
+/* look up a spot that may fall between two dots, or over the edge */
+const at = (F, G, x, y) => { x = (x % G + G) % G; y = (y % G + G) % G; const i = x | 0, j = y | 0, u = x - i, v = y - j, i1 = (i + 1) % G, A = (j % G) * G, B = (j + 1) % G * G, a = F[A + i % G], c = F[B + i % G]; return (a + (F[A + i1] - a) * u) * (1 - v) + (c + (F[B + i1] - c) * u) * v; };
+const push = (F, G, X, Y, k) => { const o = flat(G); k *= G; for (let j = 0, n = 0; j < G; j++) for (let i = 0; i < G; i++, n++) o[n] = at(F, G, i + X[n] * k, j + Y[n] * k); return o; };
+const smooth = (F, G, r) => { r = Math.max(1, Math.round(r)); for (const up of [0, 1]) { const o = flat(G), k = 1 / (2 * r + 1), s = up ? G : 1, t = up ? 1 : G; for (let a = 0; a < G; a++) { let m = 0; const p = i => F[a * t + (i + G * 2) % G * s]; for (let i = -r; i <= r; i++) m += p(i); for (let i = 0; i < G; i++) { o[a * t + i * s] = m * k; m += p(i + r + 1) - p(i - r); } } F = o; } return F; };
+/* how far each dot is from the nearest pebble, and from the edge between two */
+function pebbles(G, R, n, X, Y, k = 0) { const P = Array.from({ length: n * n }, () => [R() * .84 + .08, R() * .84 + .08, R()]), gap = flat(G), who = flat(G); for (let j = 0, m = 0; j < G; j++) for (let i = 0; i < G; i++, m++) { const u = (i / G + (X ? X[m] * k : 0) + 1) * n, v = (j / G + (Y ? Y[m] * k : 0) + 1) * n, a = Math.floor(u), b = Math.floor(v); let d1 = 9, d2 = 9, w = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const c = P[(b + q + n) % n * n + (a + p + n) % n], x = a + p + c[0] - u, y = b + q + c[1] - v, d = x * x + y * y; if (d < d1) { d2 = d1; d1 = d; w = c[2]; } else if (d < d2) d2 = d; } gap[m] = Math.sqrt(d2) - Math.sqrt(d1); who[m] = w; } return { gap, who }; }
+/* shine a light across the bumps from the upper left. `f` gets how lit each dot is, how much it glints, and which way it faces */
+function light(H, G, deep, f, gloss = 24) { const k = deep * G / 1024 * 512, L = [-.47, -.6, .647], h = Math.hypot(L[0], L[1], L[2] + 1), hx = L[0] / h, hy = L[1] / h, hz = (L[2] + 1) / h; for (let j = 0, n = 0; j < G; j++) { const A = (j + G - 1) % G * G, B = (j + 1) % G * G, C = j * G; for (let i = 0; i < G; i++, n++) { let x = (H[C + (i + G - 1) % G] - H[C + (i + 1) % G]) * k, y = (H[A + i] - H[B + i]) * k; const z = 1 / Math.sqrt(x * x + y * y + 1); x *= z; y *= z; const d = x * L[0] + y * L[1] + z * L[2], s = x * hx + y * hy + z * hz; f(n, d < 0 ? 0 : d / L[2], s > 0 ? Math.pow(s, gloss) : 0, x, y); } } }
+
+/* ---------- turning a surface into color ---------- */
+/* a surface is kept as three layers: where it falls between its colors, how lit it is, and its shine */
+const surface = G => ({ G, t: new Uint8ClampedArray(G * G), l: new Uint8ClampedArray(G * G), s: new Uint8ClampedArray(G * G) }), set = (S, n, t, l = 1, s = 0) => { S.t[n] = t * 255; S.l[n] = l * 128; S.s[n] = s * 255; };
+const kept = new Map();
+const made = (name, build, tint) => { const f = (x, C) => {
+  const N = x.canvas.width, G = N <= 512 ? 512 : N <= 1024 ? 1024 : 2048, key = name + G; let S = kept.get(key); if (S) kept.delete(key); else S = build(G, surface(G)); kept.set(key, S); let sum = 0; for (const [k, v] of [...kept].reverse()) { sum += v.G * v.G; if (sum > 9e6 && v !== S) kept.delete(k); }
+  const c = sheet(G, G), y = c.getContext('2d'), I = y.createImageData(G, G), d = I.data, K = (tint ? tint(C) : C).map(rgb), m = K.length - 1, ramp = new Float32Array(768); for (let i = 0; i < 256; i++) { const p = Math.min(m - 1e-4, i / 255 * m), a = m ? p | 0 : 0, f = p - a, A = K[a], B = K[Math.min(m, a + 1)]; for (let q = 0; q < 3; q++) ramp[i * 3 + q] = A[q] + (B[q] - A[q]) * f; }
+  for (let i = 0, n = 0; i < S.t.length; i++, n += 4) { const r = S.t[i] * 3, l = S.l[i] / 128, s = S.s[i] / 255; for (let q = 0; q < 3; q++) { const v = Math.min(255, ramp[r + q] * l); d[n + q] = v + (255 - v) * s; } d[n + 3] = 255; } y.putImageData(I, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 1000, 1000);
+}; f.slow = 1; return f; };
+const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+
+/* ---------- the materials ---------- */
+/* soft pebbled hide with fine creases running through it */
+export const leather = made('leather', (G, S) => {
+  const R = rng(31), X = many(G, R, 9, 2), Y = many(G, R, 9, 2), a = pebbles(G, R, 64, X, Y, .014), b = pebbles(G, R, 118, X, Y, .008), w = many(G, R, 3, 4), c = many(G, R, 5, 3), cr = many(G, R, 5, 3), f = many(G, R, 170, 2), H = flat(G);
+  for (let i = 0; i < H.length; i++) { const p = Math.sqrt(clamp(a.gap[i] / .62)), q = Math.sqrt(clamp(b.gap[i] / .6)), fold = Math.exp(-Math.abs(cr[i]) * 26) * step(.02, .3, w[i] + .12); H[i] = p * .0044 + q * .0011 + w[i] * .014 - fold * .006 + f[i] * .0007; } const H2 = smooth(H, G, G / 700);
+  light(H2, G, 1, (n, d, s) => { const p = step(0, .34, a.gap[n]); set(S, n, clamp(.46 + c[n] * .4 - w[n] * .16 + (1 - p) * .24 + (a.who[n] - .5) * .06), .42 + d * .58, s * .14); }, 12); return S;
+}, C => [mix(C[0], '#FFFFFF', .08), C[0], C[1] || mix(C[0], '#000000', .5)]);
+/* a sheet of thin metal that's been creased and smoothed back out, reflecting a bright room */
+const sheetMetal = (name, seed) => made(name, (G, S) => {
+  const R = rng(seed), wx = many(G, R, 6, 3), wy = many(G, R, 6, 3), sw = many(G, R, 1, 2, 2), calm = many(G, R, 3, 2), g = grain(G, R, 1), H = flat(G);
+  /* creases: every one is a straight fold that fades in and out, so the sheet breaks up into sharp little facets */
+  const M4 = Array.from({ length: 4 }, () => many(G, R, 5, 2)), F = Array.from({ length: 18 }, (_, i) => { const k = 3 + i * 1.15, t = R() * TAU, p = Math.round(Math.cos(t) * k), q = Math.round(Math.sin(t) * k); return [p, q || 1, R(), .15 / (k + 3), M4[i % 4], i % 8 < 4 ? 1 : -1]; });
+  for (let j = 0, n = 0; j < G; j++) for (let i = 0; i < G; i++, n++) { const u = i / G + wx[n] * .035, v = j / G + wy[n] * .035; let h = 0; for (let c = 0; c < 18; c++) { const f = F[c], k = f[4][n] * f[5] * 3 + .35; if (k <= 0) continue; let t = u * f[0] + v * f[1] + f[2]; t -= Math.floor(t); h += Math.abs(t - .5) * f[3] * (k > 1 ? 1 : k); } H[n] = h; }
+  /* what it reflects: slow sweeps of light and shade across the whole sheet, broken up by the folds */
+  light(smooth(H, G, G / 1024), G, 1, (n, d, s, x, y) => { const i = n % G / G, j = (n / G | 0) / G, e = -(x * .62 + y * .78), sweep = Math.sin((i + j * 2) * TAU + sw[n] * 5), v = .44 + sweep * .16 + e * .95 + step(.28, .5, e) * .2; set(S, n, clamp(v + g[n] * .03), 1, clamp(step(.4, .72, e + sweep * .1) * .7)); }); return S;
+});
+export const foil = sheetMetal('foil', 27);
+/* corrugated tin with rust that starts in patches and runs down */
+export const tin = made('tin', (G, S) => {
+  const R = rng(17), a = many(G, R, 3, 6), run = many(G, R, 26, 3, 2), f = many(G, R, 90, 3), sp = pebbles(G, R, 40, a, a, .02), k = many(G, R, 6, 4), H = flat(G), n = 9; for (let j = 0, m = 0; j < G; j++) for (let i = 0; i < G; i++, m++) { const rust = step(-.02, .34, a[m] + run[m] * .3 + f[m] * .1); S.t[m] = rust * 255; H[m] = Math.cos(i / G * n * TAU) * .0095 + rust * f[m] * .0016 + k[m] * .0016; }
+  light(H, G, 1.25, (m, d, s) => { const r = S.t[m] / 255, metal = clamp(.06 + (sp.who[m] - .5) * .05 + k[m] * .14 + step(-.15, .02, a[m] + run[m] * .22) * .12), v = r > .02 ? metal + (.5 + clamp(.3 + k[m] * .55 + f[m] * .5 + a[m] * .45) * .5 - metal) * step(.02, .55, r) : metal; set(S, m, clamp(v), .3 + d * .7, s * .4 * (1 - r)); }, 20); return S;
+}, C => [mix(C[0], '#FFFFFF', .22), mix(C[0], '#000000', .12), C[1], mix(C[1], '#000000', .22), mix(C[1], '#1A0E08', .6)]);
+
+/* woven cloth, thread by thread. `under` says when the thread going across is the one on top */
+const cloth = (name, seed, o) => made(name, (G, S) => {
+  const { n, over, fat = .92, uneven = .2, slub = .3, fuzz = .3, bump = .004, tone, wob = .2 } = o, R = rng(seed), wx = many(G, R, 9, 2, n), wy = many(G, R, n, 2, 9), sx = hills(G, R, 5, n * 2, flat(G)), sy = hills(G, R, n * 2, 5, flat(G)), fx = hills(G, R, Math.min(G / 2, n * 2), Math.min(G / 2, n * 8), flat(G)), fy = hills(G, R, Math.min(G / 2, n * 8), Math.min(G / 2, n * 2), flat(G)), big = many(G, R, 3, 3), A = Array.from({ length: n }, () => [1 + (R() - .5) * uneven * 2, R() - .5]), B = Array.from({ length: n }, () => [1 + (R() - .5) * uneven * 2, R() - .5]), H = flat(G), V = flat(G), D = flat(G);
+  for (let j = 0, m = 0; j < G; j++) for (let i = 0; i < G; i++, m++) { const u = i / G * n + wy[m] * wob + n, v = j / G * n + wx[m] * wob + n, a = Math.floor(u), b = Math.floor(v), p = u - a - .5, q = v - b - .5, down = A[a % n], across = B[b % n], wa = fat * .5 * down[0] * (1 + sy[m] * slub), wb = fat * .5 * across[0] * (1 + sx[m] * slub), P = Math.abs(p) < wa ? Math.sqrt(1 - (p / wa) ** 2) : 0, Q = Math.abs(q) < wb ? Math.sqrt(1 - (q / wb) ** 2) : 0, top = over(a % n, b % n), za = P ? P * .6 + (top ? -.35 : .35) * Math.cos(q * PI) + .3 : 0, zb = Q ? Q * .6 + (top ? .35 : -.35) * Math.cos(p * PI) + .3 : 0, up = zb > za, z = Math.max(za, zb); H[m] = z * bump + (up ? fx[m] : fy[m]) * bump * fuzz; D[m] = z; V[m] = tone(up, up ? across[1] : down[1], up ? sx[m] : sy[m], big[m], up ? fx[m] : fy[m]); }
+  light(H, G, 1, (m, d) => set(S, m, clamp(V[m] + step(.5, 0, D[m]) * (o.hole ?? .4)), (.4 + d * .6) * (.62 + .38 * step(0, .8, D[m])))); return S;
+}, o.tint);
+export const burlap = cloth('burlap', 8, { n: 44, over: (a, b) => (a + b) % 2, fat: .8, uneven: .22, slub: .5, fuzz: .5, bump: .011, hole: .7, tone: (up, own, sl, big, f) => .3 + own * .3 + sl * .3 + big * .22 + f * .28 });
+export const linen = cloth('linen', 12, { n: 104, over: (a, b) => (a + b) % 2, fat: .97, uneven: .16, slub: .45, fuzz: .5, bump: .0026, hole: .25, wob: .1, tone: (up, own, sl, big, f) => .34 + own * .62 + sl * .5 + big * .12 + f * .1 });
+export const denim = cloth('denim', 14, { n: 168, over: (a, b) => (a + b) % 4 === 0, fat: 1.02, uneven: .1, slub: .4, fuzz: .4, bump: .0016, hole: .22, wob: .06, tone: (up, own, sl, big, f) => up ? .2 + own * .2 : .6 + own * .5 + sl * .4 + big * .4 + f * .16, tint: C => [mix(C[0], '#FFFFFF', .6), mix(C[0], '#FFFFFF', .12), C[1] || mix(C[0], '#000000', .4)] });
+
+/* polished stone: clouds, a few strong veins that branch, and lots of hairlines */
+const stone = (name, seed, strong = 1) => made(name, (G, S) => {
+  const R = rng(seed), W = [many(G, R, 3, 6, 3, .5), many(G, R, 3, 6, 3, .5)], lean = q => { const o = flat(G); for (let j = 0, n = 0; j < G; j++) for (let i = 0; i < G; i++, n++) o[n] = q[(j + i) % G * G + i]; return o; }, raw = [lean(many(G, R, 1, 2, 2)), lean(many(G, R, 2, 2, 4)), many(G, R, 5, 3, 6)], fade = [many(G, R, 2, 3), many(G, R, 3, 3), many(G, R, 4, 3)], cloud = many(G, R, 2, 5), f = grain(G, R, 1), V = raw.map((q, i) => push(q, G, W[0], W[1], [.12, .1, .08][i]));
+  const vein = (F, n, w) => { const i = n % G, j = n - i, a = F[j + (i + 1) % G] - F[j + (i + G - 1) % G], b = F[(n + G) % (G * G)] - F[(n - G + G * G) % (G * G)]; return Math.abs(F[n]) / (Math.hypot(a, b) * .5 * G / 1024 + .0004) / w; };
+  for (let n = 0; n < G * G; n++) { const a = step(-.12, .42, fade[0][n]), b = step(-.05, .4, fade[1][n]), c = step(0, .45, fade[2][n]), d0 = vein(V[0], n, 1.3 + a * 3), d1 = vein(V[1], n, .9 + b * 1.2), d2 = vein(V[2], n, 1.1), soft = Math.exp(-Math.abs(V[0][n]) * 15) * a * .3 + Math.exp(-Math.abs(V[1][n]) * 22) * b * .12, v = Math.exp(-d0 * d0) * a * .75 + Math.exp(-d1 * d1) * b * .5 + Math.exp(-d2 * d2) * c * .22; set(S, n, clamp(.05 + step(-.5, .6, cloud[n]) * .15 + (soft + v) * strong + f[n] * .012)); } return S;
+});
+export const marble = stone('marble', 3), marbleGold = stone('marbleg', 61, 1.05), marbleDark = stone('marbled', 101, .9);
+/* wet paint on rough paper: it pools, dries darker along some edges, and settles into the paper */
+export const water = seed => made('wash' + seed, (G, S) => {
+  const R = rng(seed), wx = many(G, R, 3, 6, 3, .58), wy = many(G, R, 3, 6, 3, .58), a = push(many(G, R, 2, 4), G, wx, wy, .11), b = push(many(G, R, 2, 4), G, wy, wx, .14), c = push(many(G, R, 3, 4), G, wx, wy, .09), dry = many(G, R, 4, 3), p = many(G, R, 100, 2), g = grain(G, R, 1), H = flat(G); for (let i = 0; i < H.length; i++) H[i] = p[i] * .0012 + g[i] * .0003;
+  /* one layer of paint: soft inside, with a crisp darker line only where it dried first */
+  const coat = (F, n, t, w) => { const e = F[n] - t, k = step(-.08, .28, dry[n] * w); return step(-.2 + k * .185, .22 - k * .2, e) * (1 - .32 * step(0, .3, e)) + (e > 0 ? Math.exp(-e * 60) * k * .45 : 0); };
+  light(H, G, 1, (n, d) => { const v = coat(a, n, -.12, 1) * .34 + coat(b, n, .02, -1) * .3 + coat(c, n, .1, 1) * .24; set(S, n, clamp(.04 + v + p[n] * .1 * (.3 + v) + g[n] * .02), .9 + d * .1); }); return S;
+});
+/* a hand-troweled wall */
+export const plaster = made('plaster', (G, S) => { const R = rng(5), w = many(G, R, 3, 3), a = push(many(G, R, 5, 5, 3, .52), G, w, w, .1), b = push(many(G, R, 14, 3, 5), G, a, w, .1), f = many(G, R, 120, 2), c = many(G, R, 2, 4), H = flat(G); for (let i = 0; i < H.length; i++) H[i] = Math.abs(a[i]) * .011 + b[i] * .0042 + f[i] * .0004; light(smooth(H, G, G / 1024), G, .85, (n, d, s) => set(S, n, clamp(.4 + c[n] * .4 + a[n] * .16), .45 + d * .55, 0)); return S; });
+/* poured concrete: cloudy, sandy, with little air holes */
+export const concrete = made('concrete', (G, S) => { const R = rng(9), a = many(G, R, 2, 6, 2, .58), b = many(G, R, 9, 4), f = many(G, R, 170, 2), g = grain(G, R, 1), H = flat(G); for (let i = 0; i < H.length; i++) H[i] = f[i] * .0005 + b[i] * .0016 + g[i] * .0005; const pit = flat(G); for (let i = 0; i < 230; i++) { const X = R() * G, Y = R() * G, r = (1 + R() ** 4 * 5.5) * G / 1024, q = Math.ceil(r + 1); for (let y = -q; y <= q; y++) for (let x = -q; x <= q; x++) { const d = Math.hypot(x, y * 1.15) / r; if (d < 1.2) { const n = (Math.round(Y + y) + G) % G * G + (Math.round(X + x) + G) % G; pit[n] = Math.max(pit[n], step(1.2, .5, d)); } } } for (let i = 0; i < H.length; i++) H[i] -= pit[i] * .006; light(H, G, .9, (n, d) => set(S, n, clamp(.42 + a[n] * .5 + b[n] * .14 + g[n] * .07 + pit[n] * .5), .5 + d * .5)); return S; });
+/* old paper that was folded up in a pocket */
+export const oldPaper = made('oldpaper', (G, S) => { const R = rng(41), wx = many(G, R, 5, 3), wy = many(G, R, 5, 3), H = flat(G), a = many(G, R, 2, 6, 2, .56), b = many(G, R, 5, 4), f = many(G, R, 200, 1), g = grain(G, R, 1), m = many(G, R, 3, 3), F = [[2, .02], [4, .014], [8, .008]].map(([k, z]) => [push(hills(G, R, k, k, flat(G)), G, wx, wy, .05), z]); for (let n = 0; n < H.length; n++) { let h = 0; F.forEach(([q, z], i) => { h += Math.abs(q[n]) * z * clamp(.5 + m[n] * (i % 2 ? 2 : -2)) * .6; }); H[n] = h + f[n] * .0003; } light(smooth(H, G, G / 1024), G, 1, (n, d) => set(S, n, clamp(.2 + step(-.2, .75, a[n]) * .5 + b[n] * .2 + g[n] * .06), .4 + d * .6)); return S; });
+/* a chalkboard that's been wiped with a dry eraser */
+export const board = made('board', (G, S) => { const R = rng(23), w = many(G, R, 2, 3), a = push(many(G, R, 2, 5, 5, .6), G, w, w, .07), b = push(many(G, R, 3, 4, 34, .6), G, w, w, .07), c = many(G, R, 3, 4), g = grain(G, R, 1), f = many(G, R, 180, 1); for (let n = 0; n < G * G; n++) set(S, n, clamp(.1 + step(-.25, .7, a[n] + c[n] * .5) * .42 + step(0, .8, b[n]) * step(-.2, .4, c[n]) * .4 + (g[n] + f[n]) * .07)); return S; });
+
+/* boards sawn from a log. The grain is the log's rings, seen where the saw went through them. */
+export const wood = (name, seed, n, { gap = 0, paint = 0, rough = 0, rings = 1, pores = 1, knots = .4 } = {}) => made(name, (G, S) => {
+  const R = rng(seed), wob = many(G, R, 2, 4, n * 3), wide = many(G, R, 3, 3, n), fine = many(G, R, 5, 2, 150), pore = hills(G, R, 22, G / 4, flat(G)), dirt = many(G, R, 4, 4, 10), low = many(G, R, 2, 3, n), g = grain(G, R, 1), H = flat(G), V = flat(G), J = flat(G), P = Array.from({ length: n }, () => ({ y: (R() - .5) * 1.5, d: .1 + R() * .5, c: R() * TAU, amp: .16 + R() * .34, o: R() * 50, t: R() - .5, f: 15 + R() * 9, k: R() < knots ? [R(), .28 + R() * .44, .05 + R() * .035] : null }));
+  for (let j = 0, m = 0; j < G; j++) { const v = j / G * n, b = Math.min(n - 1, v | 0), p = P[b], f = v - b; for (let i = 0; i < G; i++, m++) {
+    const u = i / G; let y = f - .5 + p.y + wob[m] * .13, z = p.d + p.amp * Math.sin(u * TAU + p.c) + wide[m] * .16, near = 0, dark = 0; if (p.k) { let e = u - p.k[0]; e -= Math.round(e); const dx = e * n * .85, dy = f - p.k[1], q = Math.hypot(dx, dy * 1.15) + wob[m] * .02, r = p.k[2]; near = Math.exp(-((q / r) ** 2) * .16); dark = step(r * 1.12, r * .8, q); y += Math.sign(dy) * r * 1.5 * Math.exp(-Math.abs(dx) / r * .55) * Math.exp(-Math.abs(dy) / r * .3); if (dark) { z = q * 2.6; y *= 1 - dark; } }
+    const r = Math.sqrt(y * y + z * z) * p.f * rings * 1.5 + p.o, c = Math.floor(r), t = r - c, own = .35 + .65 * Math.abs(Math.sin(c * 12.9898 + b * 4.1)), ring = (t < .72 ? Math.pow(t / .72, 1.8) : 1 - step(.72, 1, t)) * own, streak = clamp(pore[m] * 2.6 - .2) * (.45 + ring * .7), k = .25 + ring * .24 + fine[m] * .42 + streak * .26 * pores + p.t * .3 + low[m] * .26 + near * .12 + dark * .3 + (p.k && near > .3 ? Math.exp(-Math.abs(Math.sqrt(-Math.log(near) / .16) - 1) * 7) * .34 : 0) + g[m] * .05;
+    V[m] = k; H[m] = (-ring * .0003 * rough - streak * .0007 * pores * (1 + rough) + fine[m] * .0008 * (1 + rough * 2.4)) * (paint && paint < .5 ? .4 : 1); const edge = Math.min(f, 1 - f) * G / n * 1024 / G; J[m] = gap ? step(gap, gap * .45, edge) : 0; if (gap) H[m] -= step(gap * 2.4, gap * .6, edge) * .006; } }
+  light(H, G, paint ? 1.6 : 1.1, (m, d) => { const j = J[m]; if (paint) { const worn = step(.2, .5, dirt[m] + V[m] * .35 - .12) * paint; set(S, m, clamp((.12 + low[m] * .22 + (V[m] - .4) * .28 + worn * .24) * (1 - j) + j), (.45 + d * .55) * (1 - j * .15)); } else set(S, m, clamp((V[m] + (rough ? dirt[m] * .3 * rough : 0)) * .7 * (1 - j) + j), (.5 + d * .5)); }); return S;
+}, C => paint ? [C[0], C[1], C[2]] : [C[0], C[1], C[1] && mix(C[1], C[2] || '#000000', .55), C[2] || '#000000'].filter(Boolean));

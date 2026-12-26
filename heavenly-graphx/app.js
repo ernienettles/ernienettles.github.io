@@ -18,6 +18,7 @@ try { const old = JSON.parse(localStorage.getItem(KEY) || '{}'); S = { ...S, ...
   once('dollhouse', () => { for (const id of ['dollhouse-kit', 'dollhouse-file']) if (!S.products.some(p => p.id === id)) S.products.push(copy(START.products.find(p => p.id === id))); });
   once('no-parties', () => { S.posts = S.posts.filter(p => p.id !== 'paint-party'); S.events = S.events.filter(e => !(e.demo && e.kind === 'party')); S.inbox = S.inbox.filter(m => !(m.demo && m.type === 'A paint party')); });
   once('printed', () => { const e = S.categories.find(c => c.id === 'earrings'); if (e?.blurb.startsWith('Laser cut, hand painted')) e.blurb = START.categories.find(c => c.id === 'earrings').blurb; for (const id of ['bow-earrings', 'strawberry-clip']) { const p = S.products.find(x => x.id === id); if (p && /painted by hand in two pinks|Cute on kids/.test(p.desc)) p.desc = START.products.find(x => x.id === id).desc; } });
+  once('extras', () => { for (const id of ['highland-sign', 'wildflower-kit']) { const p = S.products.find(x => x.id === id), q = START.products.find(x => x.id === id); if (p && !p.extra) { p.extra = copy(q.extra); if (q.personal && !p.personal) { p.personal = 1; p.personalLabel = q.personalLabel; } } } });
   once('soon', () => { if (!S.settings.messages.some(m => m.id === 'soon')) S.settings.messages.push(copy(START.settings.messages.find(m => m.id === 'soon'))); });
 }
 function save() {
@@ -109,7 +110,7 @@ function cartView() {
     ${shipsOut() ? `<div class="meter"><p>${left > 0 ? `${money(left)} more and shipping is free.` : 'Your order ships free.'}</p><div><i style="width:${pct}%"></i></div></div>` : ''}
     <ul class="lines">${S.cart.map(lineView).join('')}</ul>
     <footer>${codeForm()}${sums()}<a class="btn btn-wide" href="#/checkout" data-act="close">Check out</a><button class="link center" data-act="close">Keep shopping</button></footer>` : `
-    <div class="empty"><p>Nothing in here yet.</p><a class="btn" href="#/shop/hair-clips" data-act="close">See the hair clips</a><a class="btn btn-line" href="#/graphx-it/clip" data-act="close">Design your own</a></div>`);
+    <div class="empty"><p>Nothing in here yet.</p><a class="btn" href="#/shop/hair-clips" data-act="close">See the hair clips</a><a class="btn btn-line" href="#/shop" data-act="close">See everything</a><a class="btn btn-line" href="#/graphx-it/clip" data-act="close">Design your own</a></div>`);
 }
 function openCart() { cartView(); const d = $('#cart'); if (!d.open) d.showModal(); }
 const cartChanged = () => { save(); header(); if ($('#cart').open) cartView(); if (ROUTE.page === 'checkout') $('#summary') && ($('#summary').innerHTML = summary()); };
@@ -125,7 +126,7 @@ Object.assign(ACT, {
   drop(el) { S.cart = S.cart.filter(x => x.key !== el.dataset.k); cartChanged(); },
   uncode() { S.code = ''; cartChanged(); },
   add(el) {
-    const p = prod(el.dataset.id); if (p.personal || p.gift) return go('product/' + p.id);
+    const p = prod(el.dataset.id); if (picky(p)) return go('product/' + p.id);
     if (addLine({ id: p.id, qty: 1, price: price(p) })) openCart();
   },
   wish(el) {
@@ -164,7 +165,11 @@ ACT.search = () => {
   d.showModal(); hits('');
 };
 const words = p => `${p.name} ${p.desc || ''} ${p.alt || ''} ${cat(p.cat)?.name || ''}`.toLowerCase();
-const find = q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean).map(x => x.length > 3 ? x.replace(/s$/, '') : x); return shown().filter(p => w.every(x => words(p).includes(x))).sort((a, b) => w.some(x => b.name.toLowerCase().includes(x)) - w.some(x => a.name.toLowerCase().includes(x))); };
+/* names for grandmas, and other words people use for the same thing */
+const KIN = new Set('mama mom mommy momma mother gigi nana yaya mimi granny grandma grandmother grammy nonna nanny memaw meemaw mawmaw mamaw nanna abuela lola oma honey lolli lovey'.split(' ')), kin = q => q.trim().toLowerCase().split(/\s+/).some(w => KIN.has(w));
+const ALSO = { 'door hanger': 'door sign', 'door hangers': 'door sign', 'stove cover': 'noodle board', 'stove board': 'noodle board', barrette: 'clip', scrunchie: 'clip', 'claw clip': 'clip' };
+const find = q => { const plain = findIn(q), t = q.trim().toLowerCase(), more = ALSO[t] ? findIn(ALSO[t]) : kin(q) ? shown().filter(p => p.cat === 'hair-clips' && p.personal && !p.choices) : []; return [...new Set([...plain, ...more])]; };
+const findIn = q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean).map(x => x.length > 3 ? x.replace(/s$/, '') : x); return shown().filter(p => w.every(x => words(p).includes(x))).sort((a, b) => w.some(x => b.name.toLowerCase().includes(x)) - w.some(x => a.name.toLowerCase().includes(x))); };
 function hits(q) {
   const list = q ? find(q) : [], posts = q ? S.posts.filter(p => (p.title + p.body).toLowerCase().includes(q.toLowerCase())).slice(0, 2) : [];
   $('#hits').innerHTML = !q ? `<p class="small">Popular</p><div class="chips">${['Mama', 'Leopard', 'Earrings', 'Sunflower', 'Easter', 'Noodle board'].map(t => `<button class="chip" data-act="hint">${t}</button>`).join('')}</div>`
@@ -177,10 +182,14 @@ FORM.search = f => { const q = $('#q', f).value.trim(); $('#search').close(); if
 
 /* ---------- shared pieces ---------- */
 const FLAT = p => (p.more || []).find(x => x.includes('/flat-'));
+const picky = p => !!(p.personal || p.gift || p.choices?.length || p.extra?.name);
+/* what to ask for. "Name; Shape: Carrot, Bunny" makes a box to type in and a list to pick from */
+const asks = p => p.choices?.length ? [{ n: 'Which one?', pick: p.choices }] : !p.personal ? [] : !p.personalLabel ? [{ n: 'Name or word (optional)', free: 1 }] : p.personalLabel.split(';').map(t => t.trim()).filter(Boolean).map(t => { const [n, l] = t.split(/:\s*/); return { n, pick: l && l.split(',').map(v => v.trim()).filter(Boolean), free: /\(optional\)/i.test(t) }; });
+const askBoxes = p => asks(p).map((q, i) => `<label class="field">${esc(q.n)}${q.pick ? `<select name="ask${i}">${q.pick.map(c => `<option>${esc(c)}</option>`).join('')}</select>` : `<input name="ask${i}" maxlength="40" ${q.free ? (p.personalLabel ? '' : 'placeholder="Leave blank to get it as shown"') : 'required'}>`}</label>`).join('') + (p.extra?.name ? `<label class="add-on"><input type="checkbox" name="extra" data-in="extra"> ${esc(p.extra.name)}, ${money(p.extra.price)} more</label>` : '');
 const card = p => `<li class="card ${soldOut(p) ? 'out' : ''}"><a class="card-pic" href="#/product/${p.id}">${img(p.img, p.alt || p.name)}${FLAT(p) ? `<img class="alt" src="${esc(FLAT(p))}" alt="" loading="lazy" width="852" height="852">` : ''}${soldOut(p) ? '<span class="flag">Sold out</span>' : !taking('p:' + p.id).ok ? '<span class="flag">Full right now</span>' : p.sample ? '<span class="flag">Sample item</span>' : price(p) < p.price ? '<span class="flag">On sale</span>' : ''}${p.digital && !p.gift ? '<span class="flag flag-dl">Digital download</span>' : ''}</a>
   <button class="ico wish" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${icon('heart')}</button>
   <div class="card-text"><h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>${priceTag(p)}</div>
-  ${soldOut(p) ? '' : `<button class="btn btn-line btn-small" data-act="add" data-id="${p.id}" aria-label="${p.personal || p.gift ? 'Choose options for' : 'Add'} ${esc(p.name)}${p.personal || p.gift ? '' : ' to cart'}">${p.personal || p.gift ? 'Choose options' : 'Add to cart'}</button>`}</li>`;
+  ${soldOut(p) ? '' : `<button class="btn btn-line btn-small" data-act="add" data-id="${p.id}" aria-label="${picky(p) ? 'Choose options for' : 'Add'} ${esc(p.name)}${picky(p) ? '' : ' to cart'}">${picky(p) ? 'Choose options' : 'Add to cart'}</button>`}</li>`;
 const grid = list => `<ul class="grid">${list.map(card).join('')}</ul>`;
 const crumbs = (...c) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${[['', 'Home'], ...c].map(([h, t], i, a) => `<li>${i === a.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="#/${h}">${esc(t)}</a>`}</li>`).join('')}</ol></nav>`;
 
@@ -189,10 +198,12 @@ const SHOW = [['leopard-clip', 'leopard', '#F2C3BB'], ['sage-clip', 'sage', '#AC
 PAGES[''] = () => {
   const T = S.settings, d = DESIGN(), five = ['Mama', 'Gigi', 'Nana', 'Yaya', 'Mimi'], show = SHOW.filter(([id]) => prod(id) && !prod(id).hidden);
   return `<section class="hero"><div class="wrap hero-in"><div class="hero-text"><h1>${esc(T.headline)}</h1><p>${esc(T.intro)}</p>
-      <form class="hero-form" data-form="hero"><label for="hero-name">Whose name goes on it?</label><div><input id="hero-name" data-in="hero" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false"><button class="btn">GraphX it</button></div></form>
+      <form class="hero-form" data-form="hero"><label for="hero-name">Your family’s name for you</label><div><input id="hero-name" data-in="hero" maxlength="${GX.max}" value="${esc(d.name)}" autocomplete="off" spellcheck="false"><button class="btn">Design my clip</button></div></form>
       <div class="swatches" role="group" aria-label="Pattern">${['leopard', 'cow', 'eucalyptus', 'wildflower', 'sunflower', 'gingham'].filter(k => on('fronts', k)).map(k => `<button type="button" class="sw" data-act="hero-front" data-v="${k}" aria-pressed="${d.front === k}" aria-label="${GX.fronts[k][0]}"><img src="img/fronts/${k}.webp" alt="" width="44" height="44"></button>`).join('')}</div>
-      <a class="hero-link" href="#/shop/hair-clips">Or shop the ready-made clips</a></div>
+      <p class="hero-more">Name clips are ${money(S.settings.customClip)}. Or <a class="hero-link" href="#/shop/hair-clips">shop the ready-made clips</a>.</p></div>
     <div class="hero-stage"><img class="poster" src="img/hero-clip.webp" alt="A clear claw clip with a leopard front and the name Yaya in pink" width="1200" height="1000" fetchpriority="high"><div id="hero-stage" class="stage"></div></div></div></section>
+
+  <section class="names" data-home="names"><div class="wrap names-in"><div class="names-pic">${img('img/names.webp', 'Five cowhide print claw clips that say Mama, Gigi, Nana, Yaya and Mimi')}</div><div><h2>Here are some I’ve made</h2><p>Tap a name to start with that one. If yours is something else, just type it in.</p><div class="name-list">${five.map(n => `<a href="${gxLink({ ...GX.ideas[2].d, name: n.toUpperCase(), claw: 'black' })}">${n}</a>`).join('')}<a href="#/graphx-it/clip">Something else</a></div></div></div></section>
 
   <section class="wrap sec drawn" data-home="drawing" data-part="drawing"><div class="drawn-pics"><figure>${img('img/draw-before.webp', 'A child’s pen drawing of a dog on paper', 1000, 750)}<figcaption>Her drawing</figcaption></figure><figure>${img('img/draw-after.webp', 'The same drawing as a painted wood ornament', 1000, 1000)}<figcaption>Your ornament</figcaption></figure></div><div class="drawn-text"><h2>Turn your drawings into a masterpiece</h2><p>Upload a photo of your kid’s drawing or your grandma’s handwriting and we’ll cut it out of wood. Pick what you want it on, and you’ll see how it looks before you order.</p>${itemTiles('draw-on', '', 6)}<div class="row"><a class="btn" href="#/graphx-it/drawing">Upload a drawing</a><a class="btn btn-line" href="#/graphx-it/scratch">Design from scratch</a></div></div></section>
 
@@ -200,11 +211,11 @@ PAGES[''] = () => {
   <section class="wrap sec" data-home="clips"><div class="sec-head"><h2>Ready-made hair clips</h2><a class="more" href="#/shop/hair-clips">All ${inCat('hair-clips').length} hair clips</a></div>
     <ul class="tray">${show.map(([id, f, c]) => { const p = prod(id); return `<li style="--c:${c}"><a href="#/product/${id}"><img src="img/cut-${f}.webp" alt="${esc(p.alt || p.name)}" width="900" height="520" loading="lazy"><span>${esc(p.name)}</span>${priceTag(p)}</a></li>`; }).join('')}</ul></section>
 
-  <section class="names" data-home="names"><div class="wrap names-in"><div class="names-pic">${img('img/names.webp', 'Five cowhide print claw clips that say Mama, Gigi, Nana, Yaya and Mimi')}</div><div><h2>What do your grandkids call you?</h2><p>We have clips for Mama, Gigi, Nana, Yaya and Mimi. If yours is something else, just type it in.</p><div class="name-list">${five.map(n => `<a href="${gxLink({ ...GX.ideas[2].d, name: n.toUpperCase(), claw: 'black' })}">${n}</a>`).join('')}<a href="#/graphx-it/clip">Something else</a></div></div></div></section>
+  <section class="wrap sec yaya" data-home="yaya"><figure>${img('img/studio.webp', 'Painted signs on rope-hung shelves')}<figcaption>My old paint studio</figcaption></figure><figure>${img('img/market.webp', 'A market board full of handmade hair clips')}<figcaption>My board at the market</figcaption></figure><div><h2>It started with painting signs</h2><p>I had a little paint studio, and my husband built me those hanging shelves to put my signs on. Then I got a laser cutter and started making smaller things, like clips and earrings.</p><p>I still design it, cut it, put it together and pack it up myself.</p><a class="btn" href="#/about">More about me</a></div></section>
 
   <section class="wrap sec" data-home="biz" data-part="biz"><div class="sec-head"><h2>Got a business?</h2></div><div class="pick-two">${bizCards()}</div></section>
 
-  <section class="wrap sec ears" data-home="ears"><div class="ears-text"><h2>Earrings are $5 a pair</h2><p>They’re cut from thin wood, so they’re really light.</p><a class="btn" href="#/shop/earrings">Shop earrings</a></div>
+  <section class="wrap sec ears" data-home="ears"><div class="ears-text"><h2>Earrings are $5 a pair</h2><p>Most of them are cut from thin wood, so they’re really light.</p><a class="btn" href="#/shop/earrings">Shop earrings</a></div>
     ${[['ribbon-earrings', 'ear-ribbon'], ['bow-earrings', 'ear-bow'], ['state-earrings', 'ear-florida'], ['cross-earrings', 'ear-cross']].filter(([id]) => prod(id)).map(([id, f], i) => `<a class="ears-${i}" href="#/product/${id}">${img(`img/${f}.webp`, prod(id).alt)}</a>`).join('')}</section>
 
   <section class="band" data-home="wax" data-part="wax-bar"><div class="wrap band-in"><div><h2>Make your own wax melts</h2><p>Pick your scents, swirl two together if you want, and add toppings like rose petals. You get six cubes in a box, and you can name it.</p><a class="btn" href="#/wax-melt-bar">Open the Wax Melt Bar</a></div><a class="band-pic" href="#/wax-melt-bar" tabindex="-1" aria-hidden="true">${img('img/wax-band.webp', '', 1200, 900)}</a></div></section>
@@ -242,7 +253,7 @@ PAGES.product = id => {
   const care = { 'hair-clips': 'Wipe with a soft dry cloth. Keep it out of water, and take it out before you swim or shower.', earrings: 'Wipe with a soft dry cloth and keep them away from water and hairspray.' }[p.cat] || (p.digital ? '' : 'Dust with a soft dry cloth. Keep painted wood out of rain and direct sun when you can.');
   return `<div class="wrap page">${crumbs(['shop', 'Shop'], ['shop/' + p.cat, c?.name || 'Shop'], ['', p.name])}<div class="prod"><div class="gallery"><button class="main-pic" data-act="zoom" aria-label="See a larger photo">${img(pics[0], p.alt || p.name, 852, 852, 1)}</button>${pics.length > 1 ? `<div class="thumbs" role="group" aria-label="Photos">${pics.map((s, i) => `<button data-act="thumb" data-v="${esc(s)}" aria-pressed="${!i}" aria-label="Photo ${i + 1}">${img(s, '', 96)}</button>`).join('')}</div>` : ''}</div>
   <div class="buy"><h1>${esc(p.name)}</h1><p class="buy-price">${priceTag(p)}${p.tbd ? '<span class="small">Preview price</span>' : ''}</p>${paras(p.desc || (START.products.some(x => x.id === p.id) ? 'This is a sample item. The real one will get its own photos and description.' : ''))}
-    <form data-form="buy" data-id="${p.id}">${p.gift ? `<fieldset class="amounts"><legend>Amount</legend>${[10, 25, 50, 75].map((v, i) => `<label><input type="radio" name="amount" value="${v}" ${i === 1 ? 'checked' : ''}><span>${money(v)}</span></label>`).join('')}</fieldset>` : ''}${p.choices?.length ? `<label class="field">Which one?<select name="note">${p.choices.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>` : p.personal ? `<label class="field">${esc(p.personalLabel || 'Name or word (optional)')}<input name="note" maxlength="40" ${p.personalLabel ? 'required' : 'placeholder="Leave blank to get it as shown"'}></label>` : ''}
+    <form data-form="buy" data-id="${p.id}">${p.gift ? `<fieldset class="amounts"><legend>Amount</legend>${[10, 25, 50, 75].map((v, i) => `<label><input type="radio" name="amount" value="${v}" ${i === 1 ? 'checked' : ''}><span>${money(v)}</span></label>`).join('')}</fieldset>` : ''}${askBoxes(p)}
     ${out ? '<p class="notice">Sold out right now. Save it to your wishlist, or ask us to make another.</p>' : !taking('p:' + p.id).ok ? `${orderNote('p:' + p.id).replace('You can still design one and save it.', '')}<button type="button" class="btn btn-wide" data-act="closed-note" data-k="p:${p.id}">Notify me when it’s back</button>` : `${orderNote('p:' + p.id)}<div class="buy-row">${p.digital ? '' : `<label class="qty">Quantity<select name="qty">${Array.from({ length: Math.min(10, num(p.stock)) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>`}<button class="btn btn-wide">Add to cart</button></div>`}</form>
     <button class="link wish-link" data-act="wish" data-id="${p.id}" aria-pressed="${S.wish.includes(p.id)}">${icon('heart')} Save to wishlist</button>
     ${!p.digital && !out && num(p.stock) < 4 ? `<p class="small">Only ${p.stock} made.</p>` : ''}
@@ -259,9 +270,10 @@ MOUNT.product = (el, id) => { if (!taking('p:' + id).ok) $('.stick')?.remove();
 ACT.thumb = el => { const m = $('.main-pic img'); m.src = el.dataset.v; $$('.thumbs button').forEach(b => b.setAttribute('aria-pressed', b === el)); };
 ACT.zoom = el => { const d = $('#zoom'); d.innerHTML = `<button class="ico" data-act="close" aria-label="Close photo">${icon('close')}</button><img src="${esc($('img', el).src)}" alt="${esc($('img', el).alt)}">`; d.showModal(); };
 ACT['buy-now'] = () => { const f = $('[data-form="buy"]'); if (f.reportValidity()) f.requestSubmit(); };
+INPUT.extra = el => { const p = prod(el.form.dataset.id); $('.buy-price').innerHTML = el.checked ? `<b>${money(price(p) + num(p.extra.price))}</b>` : priceTag(p); };
 FORM.buy = f => {
-  const p = prod(f.dataset.id), g = p.gift && +new FormData(f).get('amount');
-  if (addLine({ id: p.id, qty: +(f.qty?.value || 1), note: f.note?.value.trim() || '', price: g || price(p) })) { f.reset(); openCart(); }
+  const p = prod(f.dataset.id), g = p.gift && +new FormData(f).get('amount'), more = f.extra?.checked, l = asks(p), said = l.map((q, i) => { const v = f['ask' + i].value.trim(); return v && (l.length > 1 ? `${q.n.replace(/\s*\(optional\)/i, '')}: ${v}` : v); }).filter(Boolean);
+  if (addLine({ id: p.id, qty: +(f.qty?.value || 1), note: [...said, ...(more ? [p.extra.name] : [])].join(', '), price: g || price(p) + (more ? num(p.extra.price) : 0) })) { f.reset(); openCart(); }
 };
 
 /* ---------- wishlist, account, checkout ---------- */

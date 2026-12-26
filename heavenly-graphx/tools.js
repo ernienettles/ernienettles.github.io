@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635954'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635955'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,7 +54,7 @@ function sane(d) { const o = { name: tidy(d.name) }; for (const k in PARTS) { co
   return o; }
 const DESIGN = () => sane(S.design || GX.start);
 const setDesign = d => { S.design = sane(d); save(); return S.design; };
-const gxLink = d => '#/graphx-it/' + [d.name || '', d.font, d.front === 'own' ? 'white' : d.front, d.color, d.back, d.claw, d.extra, ...(d.size !== 1 || d.x || d.y || lenOf(d) !== 'in4' ? [d.size, d.x, d.y] : []), ...(lenOf(d) !== 'in4' ? [d.len] : [])].map(encodeURIComponent).join('~');
+const gxLink = d => '#/graphx-it/' + [d.name || '', d.font, d.front === 'own' ? 'white' : d.front, d.color, d.back, d.claw, d.extra, ...((d.size ?? 1) !== 1 || d.x || d.y || lenOf(d) !== 'in4' ? [d.size ?? 1, d.x || 0, d.y || 0] : []), ...(lenOf(d) !== 'in4' ? [d.len] : [])].map(encodeURIComponent).join('~');
 const readLink = a => { const v = a.split('~').map(x => { try { return decodeURIComponent(x); } catch { return ''; } }); return [7, 10, 11].includes(v.length) ? sane({ len: v[10], name: v[0], font: v[1], front: v[2], color: v[3], back: v[4], claw: v[5], extra: v[6], size: v[7], x: v[8], y: v[9] }) : null; };
 const spell = d => `${lenSay(d)}, ${frontName(d.front).toLowerCase()} front, ${GX.colors[d.color][0].toLowerCase()} letters${d.back === 'none' ? '' : ` with ${GX.backs[d.back][0].toLowerCase()} edge`}, ${GX.claws[d.claw][0].toLowerCase()} claw${d.extra === 'none' ? '' : `, ${GX.extras[d.extra].toLowerCase()}`}`;
 
@@ -104,7 +104,7 @@ const fontButtons = () => { const d = DESIGN(); return fontRow('gx', d.font, d.n
 let GLYPHS = null;
 PAGES['graphx-it'] = arg => {
   const d = arg && readLink(arg); if (d) S.design = d; const D = DESIGN();
-  return `<div class="tool-page gx-page"><header class="wrap tool-head"><div><h1>GraphX It</h1><p>Design your own name clip and we’ll make it by hand.</p></div></header>
+  return `<div class="tool-page gx-page"><header class="wrap tool-head"><div><h1>GraphX It</h1><p>Design your own name clip and I’ll make it for you.</p></div></header>
   <div class="wrap tool"><section class="tool-stage" aria-label="Your clip"><div class="stage-wrap gx-stage"><img class="poster" src="img/hero-clip.webp" alt="" width="1200" height="1000"><div id="gx-stage" class="stage" role="img" aria-label="3D view of your clip. Drag to turn it."></div><p class="stage-load" role="status">Loading…</p>
       <div class="stage-top"><button class="tool-btn" data-act="gx-undo" disabled aria-label="Undo">${icon('undo')}</button><button class="tool-btn" data-act="gx-redo" disabled aria-label="Redo">${icon('redo')}</button></div>
       <div class="stage-zoom"><button class="tool-btn" data-act="gx-zoom" data-v="1.2" aria-label="Zoom in">${icon('plus')}</button><button class="tool-btn" data-act="gx-zoom" data-v=".83" aria-label="Zoom out">${icon('minus')}</button></div><p class="stage-hint">Drag to turn it</p></div>

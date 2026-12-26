@@ -1,16 +1,17 @@
 import * as T from 'three';
 import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
 
-/* The three claws, shaped after the real ones. Everything is measured with the long side 10.35 wide.
-   The front of the plate faces +z at z = 0. Both sides of a clip are the same part, turned around.
-   deep: from the plate to the middle. curl: how round the bottom edge is. slot: where the teeth split, measured down from the flat part.
-   gap: how wide the split starts. lean: how far the teeth slant. tab: [wide at the bottom, wide at the top, tall, how far it tips out].
-   tilt: how much each side leans out, so the two sit closer at the hinge than at the teeth */
-const LONG = { W: 10.35, flat: 1.72, top: 1.62, deep: 1.45, curl: 1.2, turn: 1.25, reach: .82, corner: .42, hole: [7.1, 1.5] };
+/* The three claws, shaped after stills from videos of the real ones. Everything is measured with the long side 10.35 wide.
+   The front of the plate faces +z at z = 0. Both sides of a clip are the same part, the back one turned around.
+   deep: from the plate to the pin. curl: how round the bottom edge is. strip: how far in the teeth split.
+   teeth: how many on each side, all the same size. root and tip: how wide a tooth is there, as a share of the space each one gets.
+   tab: [wide at the bottom, wide at the top, tall, how far it tips out]. tilt: how much each side leans out, so the clip is wider at the teeth than at the pin.
+   pegs: the little points inside that hold on to hair */
+const LONG = { W: 10.35, flat: 1.72, top: 1.62, corner: .42, hole: [7.1, 1.5] };
 export const CLAWS = {
-  in4: { ...LONG, pitch: 1.15, slot: 1, gap: .22, lean: .12, tab: [3.5, 4.2, 1.95, .72] },
-  in5: { ...LONG, deep: 1.1, curl: .5, turn: 1.65, reach: 1.8, pitch: 1.33, slot: .75, gap: .46, lean: 0, tab: [2.9, 3.4, 2.05, .8], tilt: .085 },
-  in2: { W: 10.35, flat: 2.72, top: 2.7, deep: 2.35, curl: 1.7, turn: 1.25, reach: 1.48, corner: .75, hole: [6.4, 2.1], pitch: 1.72, slot: .3, gap: .34, lean: .75, tab: [4.1, 4.7, 3.5, .26] }
+  in4: { ...LONG, deep: 1.12, curl: .3, teeth: 7, root: .42, tip: .29, strip: .5, tab: [3.6, 4.05, 1.95, .95], tilt: .15, pegs: 8 },
+  in5: { ...LONG, deep: .9, curl: .24, teeth: 8, root: .38, tip: .27, strip: .4, tab: [2.9, 3.4, 2.05, .9], tilt: .13, pegs: 12 },
+  in2: { W: 10.35, flat: 2.72, top: 2.7, corner: .6, hole: [6.4, 2.1], deep: 1.3, curl: .7, teeth: 4, root: .45, tip: .33, strip: .85, tab: [4.1, 4.35, 3.1, .95], tilt: .29, pegs: 4 }
 };
 const THICK = .2;
 
@@ -24,9 +25,25 @@ export const archOf = q => {
 };
 
 const fine = new TessellateModifier(.45, 22);
+/* cuts every triangle along level lines, so a fold bends in even rows and comes out smooth */
+function rows(g, levels) {
+  let P = [...g.attributes.position.array], N = [...g.attributes.normal.array];
+  for (const L of levels) {
+    const p = [], n = [], put = v => { p.push(v[0], v[1], v[2]); n.push(v[3], v[4], v[5]); };
+    for (let i = 0; i < P.length; i += 9) {
+      const t = [0, 3, 6].map(k => [P[i + k], P[i + k + 1], P[i + k + 2], N[i + k], N[i + k + 1], N[i + k + 2]]);
+      if (!t.some(v => v[1] > L + 1e-5) || !t.some(v => v[1] < L - 1e-5)) { t.forEach(put); continue; }
+      const over = [], under = [];
+      t.forEach((a, k) => { const b = t[(k + 1) % 3], da = a[1] - L, db = b[1] - L; if (da > -1e-5) over.push(a); if (da < 1e-5) under.push(a); if ((da > 1e-5 && db < -1e-5) || (da < -1e-5 && db > 1e-5)) { const m = a.map((v, q) => v + (b[q] - v) * da / (da - db)); m[1] = L; over.push(m); under.push(m); } });
+      for (const f of [over, under]) for (let k = 1; k + 1 < f.length; k++) { put(f[0]); put(f[k]); put(f[k + 1]); }
+    }
+    P = p; N = n;
+  }
+  const out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return out;
+}
 /* a flat outline given some thickness, then folded: put(x, y, depth) says where each point goes */
-function fold(shape, put, thick = THICK, bevel = .06) {
-  let g = new T.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 8 }); g.deleteAttribute('uv'); g.translate(0, 0, bevel - thick); g = fine.modify(g);
+function fold(shape, put, thick = THICK, bevel = .06, levels = []) {
+  let g = new T.ExtrudeGeometry(shape, { depth: thick - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 3, curveSegments: 8 }); g.deleteAttribute('uv'); g.translate(0, 0, bevel - thick); if (g.index) g = g.toNonIndexed(); g = rows(g, levels); g = fine.modify(g);
   const P = g.attributes.position, N = g.attributes.normal, E = .004, a = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), n = new T.Vector3(), uv = new Float32Array(P.count * 2);
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i); a.set(...put(x, y, z)); X.set(...put(x + E, y, z)).sub(a).normalize(); Y.set(...put(x, y + E, z)).sub(a).normalize(); Z.crossVectors(X, Y).normalize();
@@ -34,22 +51,19 @@ function fold(shape, put, thick = THICK, bevel = .06) {
   }
   g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
-const mixOf = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+const mixOf = (a, b, t) => a + (b - a) * t;
 
-/* the plate and its teeth, laid out flat. Tips sit a quarter step off center, so a turned-around copy passes exactly between them. */
+/* the plate and its teeth, laid out flat. Every tooth is the same. The first sits flush with one end, so the same part turned around fills the gaps and ends flush at the other. */
 function plate(c) {
-  const s = new T.Shape(), w = c.W / 2, r = c.corner, top = c.top + .2, S0 = -c.flat - c.slot, S1 = -c.flat - c.curl * c.turn - c.reach, p = c.pitch, tip = p * .15, L = c.lean;
-  const at = []; for (let i = -20; i < 20; i++) { const x = p * (i + .25); if (Math.abs(x) + tip < w - .3) at.push(x); }
-  const half = q => mixOf(c.gap / 2, p / 2 - tip, q ** 1.05), y = q => mixOf(S0, S1, q), mid = (x, q) => x - L * (1 - q), n = 12, last = at.length - 1;
-  s.moveTo(-w + r, top); s.lineTo(w - r, top); s.quadraticCurveTo(w, top, w, top - r); s.lineTo(w, S0 + .2);
-  for (let i = last; i >= 0; i--) {
-    /* down the right side of this tooth, around the tip, and back up its left side */
-    for (let k = i === last ? 1 : 0; k <= n; k++) { const q = k / n * .95; s.lineTo(i === last ? mixOf(w, at[i] + tip, ease(q)) : mid(at[i], q) + p / 2 - half(q), y(q)); }
-    s.quadraticCurveTo(at[i] + tip, S1, at[i], S1); s.quadraticCurveTo(at[i] - tip, S1, i ? mid(at[i], .95) - p / 2 + half(.95) : mixOf(-w, at[i] - tip, ease(.95)), y(.95));
-    for (let k = n - 1; k >= (i ? 0 : 1); k--) { const q = k / n * .95; s.lineTo(i ? mid(at[i], q) - p / 2 + half(q) : mixOf(-w, at[i] - tip, ease(q)), y(q)); }
-    if (i) { const x = mid(at[i], 0) - p / 2, g = c.gap / 2; for (let k = 1; k < 6; k++) { const a = Math.PI * k / 6; s.lineTo(x + g * Math.cos(a), S0 + g * Math.sin(a)); } }
+  const s = new T.Shape(), w = c.W / 2, r = c.corner, top = c.top + .2, p = c.W / (c.teeth - .5 + c.root), root = p * c.root / 2, t = p * c.tip / 2, g = p * (1 - c.root) / 2, S0 = -c.flat - c.slot, S1 = -c.flat - c.long, x = i => -w + root + i * p;
+  const gap = (m, a, b) => { for (let k = a; k <= b; k++) { const q = Math.PI * k / 12; s.lineTo(m + g * Math.cos(q), S0 - g + g * Math.sin(q)); } };
+  s.moveTo(-w + r, top); s.lineTo(w - r, top); s.quadraticCurveTo(w, top, w, top - r); s.lineTo(w, S0 + .12); s.quadraticCurveTo(w, S0, w - .12, S0);
+  for (let i = c.teeth - 1; i >= 0; i--) {
+    const m = x(i), side = k => { for (let n = 1; n <= 8; n++) { const q = (k > 0 ? n : 8 - n) / 8; s.lineTo(m + k * mixOf(root, t, q), mixOf(S0 - g, S1 + t, q)); } };
+    /* a round gap, down one side of the tooth, around the tip and back up */
+    gap(m + p / 2, i < c.teeth - 1 ? 1 : 6, 12); side(1); for (let k = 1; k < 10; k++) { const a = Math.PI * k / 10; s.lineTo(m + t * Math.cos(a), S1 + t - t * Math.sin(a)); } s.lineTo(m - t, S1 + t); side(-1);
   }
-  s.lineTo(-w, S0 + .2); s.lineTo(-w, top - r); s.quadraticCurveTo(-w, top, -w + r, top);
+  s.lineTo(-w, top - r); s.quadraticCurveTo(-w, top, -w + r, top);
   const [hw, hh] = c.hole, h = new T.Path(), R = .25, a = hw / 2, b = hh / 2; h.moveTo(-a + R, -b); h.lineTo(a - R, -b); h.quadraticCurveTo(a, -b, a, -b + R); h.lineTo(a, b - R); h.quadraticCurveTo(a, b, a - R, b); h.lineTo(-a + R, b); h.quadraticCurveTo(-a, b, -a, b - R); h.lineTo(-a, -b + R); h.quadraticCurveTo(-a, -b, -a + R, -b); s.holes.push(h);
   return s;
 }
@@ -58,6 +72,9 @@ function tabShape([a, b, tall]) { const s = new T.Shape(), r = .22, low = -.35; 
 export function clawParts(len, plateSize) {
   /* taller or shorter wood gets a taller or shorter claw */
   const base = CLAWS[len] || CLAWS.in4, more = (plateSize.h - (len === 'in2' ? 5.1 : 3.1)) / 2, c = { ...base, flat: base.flat + more, top: base.top + more, hole: [base.hole[0], Math.max(.7, base.hole[1] + more)] }, A = archOf(plateSize);
+  /* the teeth reach nearly all the way across, level with the other side's */
+  c.turn = Math.PI / 2 + c.tilt; const drop = 2 * (c.deep + (c.flat + c.curl + c.top - .3) * Math.sin(c.tilt)), arc = c.curl * c.turn, far = c.curl * (1 - Math.cos(c.turn));
+  c.slot = c.curl * Math.acos(Math.max(-1, 1 - Math.min(c.strip, c.curl) / c.curl)) + Math.max(0, c.strip - c.curl); c.long = arc + (drop - c.strip - .1 - far) / Math.sin(c.turn);
   /* flat, then rolled under at the bottom */
   const body = (x, s, n) => {
     let y = s, z = n; const low = -c.flat - s;
@@ -66,6 +83,9 @@ export function clawParts(len, plateSize) {
   };
   const [, , tall, lean] = c.tab, bendy = Math.min(1.1, tall * .6), tab = (x, v, n) => { const a = v <= 0 ? 0 : lean * Math.min(1, v / bendy), R = bendy / lean, more = Math.max(0, v - bendy), y = v <= 0 ? v : R * Math.sin(a) + more * Math.cos(a), z = v <= 0 ? 0 : R * (1 - Math.cos(a)) + more * Math.sin(a), [X, Y] = A.at(x, c.top + .12 + y - n * Math.sin(a)); return [X, Y, z - .015 + n * Math.cos(a)]; };
   const pin = A.at(0, c.top - .3)[1], lug = off => { const s = new T.Shape(), R = .27; s.moveTo(.13, R); s.lineTo(c.deep, R); s.absarc(c.deep, 0, R, Math.PI / 2, -Math.PI / 2, true); s.lineTo(.13, -R); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: .16, bevelEnabled: true, bevelThickness: .04, bevelSize: .03, bevelOffset: -.03, bevelSegments: 2, curveSegments: 14 }); g.translate(0, 0, -.08); g.rotateY(Math.PI / 2); g.translate(off, pin, 0); return g; };
-  const shell = fold(plate(c), body), wing = fold(tabShape(c.tab), tab, .17, .05), low = shell.boundingBox.min.y, high = wing.boundingBox.max.y;
-  const tilt = c.tilt || 0; return { shell, wing, lugs: x => [lug(x), lug(-x)], pin, deep: c.deep, tilt, low: low * Math.cos(tilt) + shell.boundingBox.min.z * Math.sin(tilt), high };
+  const bend = Array.from({ length: 11 }, (_, i) => -c.flat - arc * i / 10), shell = fold(plate(c), body, THICK, .06, bend), wing = fold(tabShape(c.tab), tab, .17, .05, Array.from({ length: 9 }, (_, i) => bendy * i / 8)), high = wing.boundingBox.max.y;
+  /* the lowest point once it leans, so it sits right on the table */
+  const tilt = c.tilt, P = shell.attributes.position; let low = 0; for (let i = 0; i < P.count; i++) low = Math.min(low, P.getY(i) * Math.cos(tilt) + P.getZ(i) * Math.sin(tilt));
+  const peg = i => { const g = new T.ConeGeometry(.13, .5, 8); g.rotateX(-Math.PI / 2); g.translate(...body((i - (c.pegs - 1) / 2) * c.hole[0] * .92 / (c.pegs - 1), -c.flat + .24, -THICK - .2)); return g; };
+  return { shell, wing, lugs: x => [lug(x), lug(-x), ...Array.from({ length: c.pegs }, (_, i) => peg(i))], pin, deep: c.deep, tilt, low, high };
 }

@@ -101,8 +101,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const clay = c => std({ color: c, roughness: .78 });
   const seeThru = id => !!options.claws[id]?.[2];
   function clawMat(id) {
-    const p = { clear: ['#EAF1F1', .46, .06], tortoise: ['#ffffff', 1, .1], black: ['#1A191C', 1, .42] }[id] || [options.claws[id]?.[1] || '#fff', ...(seeThru(id) ? [.5, .06] : [1, .5])], see = seeThru(id); /* the real ones are matte */
-    return new T.MeshStandardMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], envMapIntensity: see ? 1.9 : 1.15, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: see ? T.DoubleSide : T.FrontSide, depthWrite: !see });
+    const p = { clear: ['#EAF1F1', .46, .06], tortoise: ['#ffffff', 1, .1], black: ['#1A191C', 1, .42], orchid: ['#ffffff', 1, .4] }[id] || [options.claws[id]?.[1] || '#fff', ...(seeThru(id) ? [.5, .06] : [1, .5])], see = seeThru(id); /* the real ones are matte */
+    return new T.MeshStandardMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], envMapIntensity: see ? 1.9 : 1.15, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : id === 'orchid' ? getTex('fade', () => { const k = document.createElement('canvas'); k.width = 256; k.height = 4; const x = k.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, '#EBC9D3'); g.addColorStop(.45, '#E2A9C2'); g.addColorStop(1, '#CE8CC4'); x.fillStyle = g; x.fillRect(0, 0, 256, 4); const t = asTex(k); t.repeat.x = .66; t.offset.x = .17; return t; }) : null, side: see ? T.DoubleSide : T.FrontSide, depthWrite: !see });
   }
   const mesh = (g, m, parent = clip, o = {}) => { const x = new T.Mesh(g, m); x.castShadow = o.cast !== false; x.receiveShadow = true; parent.add(x); return x; };
 
@@ -180,7 +180,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
   const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
   place = () => { cam.position.set(target.x + dist() * Math.sin(po) * Math.sin(az), target.y + dist() * Math.cos(po), target.z + dist() * Math.sin(po) * Math.cos(az)); cam.lookAt(target); };
-  const VIEWS = { front: [0, 1.5], angle: [-.34, 1.4], side: [-1.12, 1.36], back: [Math.PI - .25, 1.32], top: [-.1, .85] };
+  const VIEWS = { front: [0, 1.5], angle: [-.34, 1.4], side: [-1.12, 1.36], back: [Math.PI - .25, 1.32], top: [-.1, .85], under: [-.42, 2.45] };
   tick = dt => {
     let more = false;
     if (goal) { let da = goal[0] - az; da = Math.atan2(Math.sin(da), Math.cos(da)); const k = 1 - Math.exp(-dt * 7), dz = goal[2] - zoom; az += da * k; po += (goal[1] - po) * k; zoom += dz * k; if (Math.abs(da) + Math.abs(goal[1] - po) + Math.abs(dz) < .002) goal = null; else more = true; place(); }

@@ -47,7 +47,7 @@ export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8
   let raf = 0, last = 0, rest = 0, slow = 0, late = 0;
   const next = () => { if (!raf && alive && seen) raf = requestAnimationFrame(frame); };
   function frame(t) {
-    raf = 0; if (!alive) return; pace(t - last); const dt = Math.min(.045, (t - last) / 1000 || .016); last = t;
+    raf = 0; if (!alive) return; pace(t - last); const dt = Math.min(.045, Math.max(0, t - last) / 1000 || .016); last = t;
     const m = tick?.(dt); if (m) { if (m !== 1) moved = true; quick(); next(); clearTimeout(rest); rest = 0; }
     else { quick(); clearTimeout(rest); rest = setTimeout(polish, 220); }
   }

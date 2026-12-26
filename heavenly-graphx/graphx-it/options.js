@@ -16,11 +16,11 @@ const GX = {
   claws: {
     white: ['White', '#ECEEF1'], cream: ['Cream', '#E6D3C4'], tan: ['Tan', '#DDC39A'], taupe: ['Taupe', '#A98A81'], rose: ['Dusty rose', '#E0A3B2'], hotpink: ['Hot pink', '#F0809E'], coral: ['Coral', '#EC8A70'],
     lavender: ['Lavender', '#C0BCEF'], blue: ['Dusty blue', '#8CB1BF'], slate: ['Slate blue', '#727F96'], sage: ['Sage', '#A6BDAE'], black: ['Black', '#201F23'],
-    ivory: ['Cream', '#EEDDCC'], nude: ['Tan', '#CFA28A'], terracotta: ['Terracotta', '#BC7162'], petal: ['Pale blush', '#EBD8D5'], pink: ['Pink', '#EFA9C2'], clear: ['Clear', '#E9EEEE', 1], blush: ['Blush', '#E2ACA8'], tortoise: ['Tortoise', '#8A4B1C']
+    ivory: ['Cream', '#EEDDCC'], nude: ['Tan', '#CFA28A'], terracotta: ['Terracotta', '#BC7162'], petal: ['Pale blush', '#EBD8D5'], pink: ['Pink', '#EFA9C2'], orchid: ['Pink', '#DFA5C2'], clear: ['Clear', '#E9EEEE', 1], blush: ['Blush', '#E2ACA8'], tortoise: ['Tortoise', '#8A4B1C']
   },
   /* the claws she buys come in different colors for each size, matched to the packs she orders */
   clawsFor: {
-    in5: ['clear', 'ivory', 'nude', 'terracotta', 'black'],
+    in5: ['clear', 'ivory', 'nude', 'orchid', 'terracotta', 'black'],
     in4: ['clear', 'white', 'cream', 'tan', 'taupe', 'rose', 'hotpink', 'coral', 'lavender', 'blue', 'slate', 'sage', 'black'],
     in2: ['clear', 'white', 'petal', 'tan', 'taupe', 'pink', 'hotpink', 'coral', 'lavender', 'blue', 'slate', 'sage', 'black']
   },

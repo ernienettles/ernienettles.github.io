@@ -1,5 +1,6 @@
 /* Sizes, ready-made lettering, and the small helpers every ready-made design is built with. */
 import { fitText, shapeOf } from './draw.js';
+import { SIZEMORE } from './extra.js';
 export const newId = () => 'i' + Math.random().toString(36).slice(2, 9);
 const px = (g, n, w, h) => ({ g, n, w, h, dpi: 96 }), inch = (g, n, w, h, dpi = 300) => ({ g, n, w: Math.round(w * dpi), h: Math.round(h * dpi), dpi });
 export const FORMATS = {
@@ -7,6 +8,7 @@ export const FORMATS = {
   flyer: inch('Print', 'Flyer', 8.5, 11, 200), card: inch('Print', 'Card, 4 × 6', 4, 6), wcard: inch('Print', 'Card, 6 × 4', 6, 4), biz: inch('Print', 'Business card', 3.5, 2), tag: inch('Print', 'Hang tag', 2, 3.5), label: inch('Print', 'Candle label', 3, 2), sticker: inch('Print', 'Sticker', 3, 3),
   round: inch('For the laser', 'Round sign or 10 inch square', 10, 10, 200), sign: inch('For the laser', 'Wide sign', 11, 8, 200), hang: inch('For the laser', 'Door hanger', 8, 11, 200), clipf: inch('For the laser', 'Hair clip front', 4, 1.5), orn: inch('For the laser', 'Ornament or keychain', 3.5, 3.5)
 };
+for (const k in SIZEMORE) FORMATS[k] ||= SIZEMORE[k];
 /* move a design to a new size. Things that cover the whole page still do; everything else keeps its shape and its place. */
 export function resized(d, w, h, dpi = d.dpi) {
   const k = Math.min(w / d.w, h / d.h), items = d.items.map(i => { const o = JSON.parse(JSON.stringify(i)), full = !(i.r % 90) && i.t !== 'text' && i.w >= d.w * .97 && i.x - i.w / 2 <= d.w * .02, tall = !(i.r % 90) && i.t !== 'text' && i.h >= d.h * .97 && i.y - i.h / 2 <= d.h * .02; o.w = full ? i.w * w / d.w : i.w * k; o.h = tall ? i.h * h / d.h : i.h * k; o.x = full ? i.x * w / d.w : w / 2 + (i.x - d.w / 2) * k; o.y = tall ? i.y * h / d.h : h / 2 + (i.y - d.h / 2) * k;

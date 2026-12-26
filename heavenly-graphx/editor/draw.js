@@ -1,6 +1,7 @@
 /* Drawing a design: the same code makes the picture on the screen, the little previews and the files she downloads.
    A design: { id, name, w, h, dpi, bg, items }. Items sit at their middle (x, y), with w, h, r in degrees, o for how solid they are. */
 export const pics = new Map(), PI = Math.PI;          /* pictures that are open: id -> { bmp, w, h, alpha } */
+import { BLANKS } from './blanks.js';
 import { patternInk, peekUrl, newer, setShapes } from './patterns.js';
 import { roadRun, bendMap, bendLoop, spill, stencil } from './bend.js';
 let kit = null, touch = 0; export const setKit = m => kit = m, theKit = () => kit;
@@ -16,13 +17,16 @@ export const BASIC = {
   heart: ['Heart', 'M50 96C8 64 0 44 0 28C0 10 13 2 26 2C38 2 46 9 50 18C54 9 62 2 74 2C87 2 100 10 100 28C100 44 92 64 50 96Z'], arch: ['Arch', 'M0 100V50A50 50 0 0 1 100 50V100Z'], blob: ['Blob', 'M52 2C78 0 99 20 98 47C97 74 80 99 50 98C22 97 2 80 2 52C2 26 25 4 52 2Z'], cloud: ['Cloud', 'M24 86A22 22 0 0 1 18 44A24 24 0 0 1 60 26A22 22 0 0 1 86 48A19.500 19.500 0 0 1 80 86Z'],
   tag: ['Tag', 'M22 0H78L100 22V100H0V22ZM50 9A7 7 0 0 0 50 23A7 7 0 0 0 50 9Z'], ribbon: ['Ribbon', 'M0 12H100L88 50L100 88H0L12 50Z'], flag: ['Banner', 'M0 0H100V100L50 74L0 100Z'], ring: ['Ring', 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0ZM50 9A41 41 0 0 0 50 91A41 41 0 0 0 50 9Z'], frame: ['Frame', 'M0 0H100V100H0ZM7 7V93H93V7Z'], line: ['Line', 'M0 0H100V100H0Z'], arrow: ['Arrow', 'M0 34H62V6L100 50L62 94V66H0Z'], bubble: ['Speech bubble', 'M12 0H88A12 12 0 0 1 100 12V66A12 12 0 0 1 88 78H44L22 100V78H12A12 12 0 0 1 0 66V12A12 12 0 0 1 12 0Z'], plus: ['Plus', 'M34 0H66V34H100V66H66V100H34V66H0V34H34Z'], check: ['Check mark', 'M0 54L14 40L38 64L86 12L100 26L38 92Z'], half: ['Half circle', 'M0 100A50 100 0 0 1 100 100Z']
 };
+Object.assign(BASIC, BLANKS);
 const shapeBox = new Map();
 /* any shape as { path, w, h }. The ones from GraphX It come out of its own cutter, so holes are holes. */
+/* fetch the extra art if anything here is drawn with it */
+let art = null; export const needArt = d => art || (d && !/"p:|"p-|"fl-|"(sh|mask)":"h[a-z]+"/.test(JSON.stringify(d)) ? null : art = import('./designs/art.js').then(() => 1, e => { art = null; throw e; }));
 export function shapeOf(id) {
   if (shapeBox.has(id)) return shapeBox.get(id); let s;
   if (BASIC[id]) s = { d: BASIC[id][1], w: 100, h: 100, basic: 1 };
-  else { const q = kit && GXS.shapes[id] ? kit.flatParts({ blank: 'sign', base: 'circle', fill: 'white', pieces: [{ type: 'shape', shape: id, x: 0, y: 0, r: 0, s: 1, fill: 'black', edge: 'none' }] }, LIB(), true) : null; s = q ? { d: q.list[0].d, w: q.w, h: q.h } : { d: BASIC.heart[1], w: 100, h: 100 }; }
-  s.path = s.d === 'round' ? null : new Path2D(s.d); shapeBox.set(id, s); return s;
+  else { const q = kit && GXS.shapes[id] ? kit.flatParts({ blank: 'sign', base: 'circle', fill: 'white', pieces: [{ type: 'shape', shape: id, x: 0, y: 0, r: 0, s: 1, fill: 'black', edge: 'none' }] }, LIB(), true) : null; s = q ? { d: q.list[0].d, w: q.w, h: q.h } : { d: BASIC.heart[1], w: 100, h: 100, lost: 1 }; }
+  s.path = s.d === 'round' ? null : new Path2D(s.d); if (!s.lost) shapeBox.set(id, s); return s;
 }
 /* a shape stretched to w by h, with its middle at 0, 0 */
 export function shapePath(id, w, h, round = 0) {
@@ -30,7 +34,7 @@ export function shapePath(id, w, h, round = 0) {
   p.addPath(s.path || new Path2D(BASIC.rect[1]), new DOMMatrix([w / s.w, 0, 0, h / s.h, -w / 2, -h / 2])); return p;
 }
 
-setShapes(shapePath, k => { const s = shapeOf(k); return s.w / s.h; });
+setShapes(shapePath, k => { const s = shapeOf(k); return BASIC[k]?.[2] || s.w / s.h; });
 
 /* a shape of her own: cut from an upload, or made out of others. Drawn in its own w0 by h0 box. */
 const ownBox = new Map(), own2D = d => { let p = ownBox.get(d); if (!p) { ownBox.set(d, p = new Path2D(d)); if (ownBox.size > 600) ownBox.delete(ownBox.keys().next().value); } return p; };
@@ -106,6 +110,8 @@ function drawText(x, it, unit) {
 }
 
 /* ---------- pictures ---------- */
+/* how a dashed line is spaced, and whether its ends are round */
+export const dashOf = (d, w) => ({ 2: [[.01, w * 2.1], 'round'], 3: [[w * 5, w * 2.6], 'butt'], 4: [[w * 4.5, w * 2.2, .01, w * 2.2], 'round'] }[d] || [[w * 2.2, w * 1.8], 'butt']);
 export const LOOKS = { none: ['As it is', {}], bright: ['Bright', { b: 14, c: 6, s: 8 }], warm: ['Warm', { t: 26, b: 4 }], cool: ['Cool', { t: -24, b: 4 }], soft: ['Soft', { c: -16, b: 8, s: -10, f: 14 }], film: ['Faded', { f: 30, c: -6, t: 10, s: -14 }], pop: ['Pop', { c: 18, s: 34 }], cozy: ['Cozy', { t: 34, s: -8, c: -6, b: -2 }], bw: ['Black and white', { s: -100, c: 8 }], old: ['Old photo', { s: -100, sep: 60, c: -4, f: 10 }], blush: ['Blush', { pink: 22, b: 6, c: -4 }], bold: ['Bold', { c: 34, s: 14, b: -4 }] };
 function matrix(a) {
   const n = k => a[k] || 0, c = 1 + n('c') / 100, off = n('b') * 1.6 + 128 * (1 - c) + n('f') * .9, fade = 1 - n('f') / 260, s = 1 + n('s') / 100, L = [.299, .587, .114], M = []; for (let i = 0; i < 3; i++) { M[i] = L.map((l, j) => ((1 - s) * l + (i === j ? s : 0)) * c * fade); M[i][3] = off + [n('t') * .7 + n('pink') * .9, n('pink') * .1, -n('t') * .8 + n('pink') * .35][i]; }
@@ -119,7 +125,9 @@ function picReady(it, px) {
   const sw = c.w * p.w, sh = c.h * p.h, step = Math.min(1, Math.max(120, Math.pow(2, Math.ceil(Math.log2(Math.max(8, px))))) / Math.max(sw, sh)), W = Math.max(1, Math.round(sw * step)), H = Math.max(1, Math.round(sh * step)), key = `${it.src}|${JSON.stringify([c, look, it.edge, it.mask, it.round, W, H, it.edge && Math.round(it.w / it.h * 100)])}`; let hit = ready.get(key); if (hit) { ready.delete(key); ready.set(key, hit); return hit; }
   let o = sheet(W, H), y = o.getContext('2d', { willReadFrequently: true }); y.imageSmoothingQuality = 'high'; y.drawImage(p.bmp, c.x * p.w, c.y * p.h, sw, sh, 0, 0, W, H);
   if (look.blur) { const k = Math.max(1, look.blur / 100 * Math.max(W, H) / 14), t = sheet(W / k, H / k), z = t.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(o, 0, 0, t.width, t.height); y.clearRect(0, 0, W, H); y.imageSmoothingQuality = 'high'; y.drawImage(t, 0, 0, W, H); }
-  if (Object.keys(look).some(k => k !== 'blur' && look[k])) { const M = matrix(look), im = y.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2]; d[i] = M[0][0] * r + M[0][1] * g + M[0][2] * b + M[0][3]; d[i + 1] = M[1][0] * r + M[1][1] * g + M[1][2] * b + M[1][3]; d[i + 2] = M[2][0] * r + M[2][1] * g + M[2][2] * b + M[2][3]; } y.putImageData(im, 0, 0); }
+  if (Object.keys(look).some(k => !['blur', 'sharp', 'vig'].includes(k) && look[k])) { const M = matrix(look), im = y.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2]; d[i] = M[0][0] * r + M[0][1] * g + M[0][2] * b + M[0][3]; d[i + 1] = M[1][0] * r + M[1][1] * g + M[1][2] * b + M[1][3]; d[i + 2] = M[2][0] * r + M[2][1] * g + M[2][2] * b + M[2][3]; } y.putImageData(im, 0, 0); }
+  if (look.sharp > 0) { const im = y.getImageData(0, 0, W, H), d = im.data, s = d.slice(), r = Math.max(1, Math.round(Math.max(W, H) / 1100)), a = Math.min(100, look.sharp) / 100 * .55, X = r * 4, Y = r * W * 4; for (let j = r; j < H - r; j++) for (let i = (j * W + r) * 4, e = (j * W + W - r) * 4; i < e; i += 4) { if (!s[i + 3]) continue; for (let c = i; c < i + 3; c++) d[c] = s[c] + (4 * s[c] - s[c - X] - s[c + X] - s[c - Y] - s[c + Y]) * a; } y.putImageData(im, 0, 0); }
+  if (look.vig > 0) { const g = y.createRadialGradient(0, 0, .55, 0, 0, 1.42), v = Math.min(100, look.vig) / 100; g.addColorStop(0, 'rgba(20,12,8,0)'); g.addColorStop(.5, `rgba(20,12,8,${v * .32})`); g.addColorStop(1, `rgba(20,12,8,${v * .9})`); y.save(); y.globalCompositeOperation = 'source-atop'; y.translate(W / 2, H / 2); y.scale(W / 2, H / 2); y.fillStyle = g; y.fillRect(-1, -1, 2, 2); y.restore(); }
   let pad = 0; if (it.edge) { const r = it.edge.w / 100 * Math.min(W, H) * .25; pad = Math.ceil(r + 2); const cut = sheet(W, H), z = cut.getContext('2d'); if (it.mask || it.round) { z.save(); z.translate(W / 2, H / 2); z.clip(shapePath(it.mask || 'rect', W, H, it.round), 'evenodd'); z.drawImage(o, -W / 2, -H / 2); z.restore(); } else z.drawImage(o, 0, 0); const flat = sheet(W, H), f = flat.getContext('2d'); f.drawImage(cut, 0, 0); f.globalCompositeOperation = 'source-in'; f.fillStyle = it.edge.c; f.fillRect(0, 0, W, H); const all = sheet(W + pad * 2, H + pad * 2), q = all.getContext('2d'); for (const k of [1, .55]) for (let i = 0; i < 40; i++) q.drawImage(flat, pad + Math.cos(i / 40 * PI * 2) * r * k, pad + Math.sin(i / 40 * PI * 2) * r * k); q.drawImage(cut, pad, pad); o = all; }
   hit = { c: o, sx: 0, sy: 0, sw: o.width, sh: o.height, pad, W, H }; ready.set(key, hit); let sum = 0; const l = [...ready].reverse(); for (const [k, v] of l) { sum += v.c.width * v.c.height; if (sum > 4e7 && v !== hit) ready.delete(k); } return hit;
 }
@@ -140,7 +148,7 @@ function body(x, it, z, unit) {
   x.scale(it.fx ? -1 : 1, it.fy ? -1 : 1); if (it.t === 'text') return drawText(x, it, unit); if (it.t === 'pic') return drawPic(x, it, z); if (it.t === 'draw') { x.lineJoin = x.lineCap = 'round'; x.strokeStyle = it.fill; x.lineWidth = it.pen * Math.min(it.w / it.w0, it.h / it.h0); const p = new Path2D(); p.addPath(new Path2D(it.d), new DOMMatrix([it.w / it.w0, 0, 0, it.h / it.h0, 0, 0])); x.stroke(p); return; }
   const sh = shaped(it); if (it.bits) { x.lineJoin = x.lineCap = 'round'; for (const [n, b] of it.bits.entries()) { const q = sh ? new Path2D(sh.bits[n]) : ownPath(it, b.d); if (b.c != null) { x.fillStyle = ink(x, it.cs[b.c], it.w, it.h, unit); x.fill(q, b.nz ? 'nonzero' : 'evenodd'); } if (b.s != null) { x.strokeStyle = ink(x, it.cs[b.s], it.w, it.h, unit); x.lineWidth = b.sw * (it.w / it.w0 + it.h / it.h0) / 2; x.stroke(q); } } return; }
   const p = sh ? new Path2D(sh.d) : it.sh === 'own' ? ownPath(it) : shapePath(it.sh, it.w, it.h, it.round); if (it.under && it.line) { x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; x.stroke(p); } if (it.fill && it.fill !== 'none') { x.fillStyle = ink(x, it.fill, it.w, it.h, unit); x.fill(p, it.nz ? 'nonzero' : 'evenodd'); }
-  if (it.line && !it.under) { x.save(); x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; if (it.dash) x.setLineDash([x.lineWidth * 2.2, x.lineWidth * 1.8]); x.stroke(p); x.restore(); }
+  if (it.line && !it.under) { x.save(); x.lineJoin = 'round'; x.strokeStyle = it.line.c; x.lineWidth = it.line.w / 100 * Math.min(it.w, it.h) * .5; if (it.dash) { const [l, e] = dashOf(it.dash, x.lineWidth); x.setLineDash(l); x.lineCap = e; } x.stroke(p); x.restore(); }
 }
 export function drawItem(x, it, z, unit) {
   if (it.hide) return; const o = (it.o ?? 100) / 100; if (!o) return; x.save(); x.translate(it.x, it.y); x.rotate((it.r || 0) * PI / 180);

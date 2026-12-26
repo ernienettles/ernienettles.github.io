@@ -19,7 +19,7 @@ const slimFile = d => { const small = v => typeof v === 'number' ? Math.round(v 
 const fileNo = d => !d?.items?.length ? 'There’s nothing on that design yet.' : d.items.some(i => i.t === 'pic' && !i.hide) || (d.bg && typeof d.bg === 'object') ? 'That design has a photo or picture in it. A laser can’t follow a photo. Click it and press “Make layers” to turn it into shapes, or take it out.' : '';
 /* true if everything still fits in this browser with the change made */
 function roomFor() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
-async function fileTools(files) { const [m, D] = await Promise.all([load3d(), import('./editor/draw.js')]); GLYPHS = m.fonts; D.setKit(m); await needFonts(files); return D; }
+async function fileTools(files) { const [m, D] = await Promise.all([load3d(), import('./editor/draw.js')]); GLYPHS = m.fonts; D.setKit(m); await Promise.all([needFonts(files), D.needArt(files)]); return D; }
 /* the laser half of the editor. editor.js goes first, because the others lean on it. */
 async function laserTools(files) { const D = await fileTools(files); await import('./editor/editor.js'); const [L, W] = await Promise.all([import('./editor/lines.js'), import('./editor/laser.js')]); return { D, L, W }; }
 

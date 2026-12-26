@@ -1,5 +1,5 @@
 /* Where her designs and pictures live: in this browser, in its own storage that has room for big files. */
-import { pics, sheet, forget } from './draw.js';
+import { pics, sheet, forget, needArt } from './draw.js';
 export const BIG = 3400, MOST = 10e6;
 const say = (m, plain) => Object.assign(Error(m), { plain: plain || m }), blobOf = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(say('blob', 'That picture is too big for this browser.')), type, q));
 const isAlpha = c => { const k = Math.min(1, 160 / Math.max(c.width, c.height)), s = sheet(c.width * k, c.height * k), x = s.getContext('2d'); x.drawImage(c, 0, 0, s.width, s.height); const d = x.getImageData(0, 0, s.width, s.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true; return false; };
@@ -24,7 +24,7 @@ export function need(id) {
   const p = (async () => { let bmp, from = ''; if (id.startsWith('site:')) { const im = new Image(); im.src = id.slice(5); await im.decode(); bmp = sheet(im.naturalWidth, im.naturalHeight); bmp.getContext('2d').drawImage(im, 0, 0); } else { const r = await vault.get('pictures', id); if (!r) throw Error('gone'); const im = await decode(r.blob); bmp = sheet(r.w, r.h); bmp.getContext('2d').drawImage(im, 0, 0, r.w, r.h); from = r.from; } const v = { bmp, w: bmp.width, h: bmp.height, from }; pics.set(id, v); return v; })().finally(() => waits.delete(id)); waits.set(id, p); return p;
 }
 export const usedIn = d => [...new Set([d.bg?.src, ...d.items.flatMap(i => [i.src, i.raw])].filter(Boolean))];
-export const needAll = d => Promise.all([...usedIn(d).map(id => need(id).catch(() => null)), needFonts(d.items.filter(i => i.t === 'text'))]);
+export const needAll = d => Promise.all([needArt(d), ...usedIn(d).map(id => need(id).catch(() => null)), needFonts(d.items.filter(i => i.t === 'text'))]);
 /* let go of pictures nobody is looking at, so a long afternoon of designing doesn't fill the computer's memory */
 export const tidy = keep => { for (const id of pics.keys()) if (!keep.has(id)) { pics.delete(id); forget(id); } };
 

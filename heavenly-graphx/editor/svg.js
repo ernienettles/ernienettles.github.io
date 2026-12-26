@@ -1,6 +1,6 @@
 /* A design as files other programs and her laser can open: a layered SVG with every word turned into shapes,
    a PNG at its real size, and a matching pair for the laser (a picture to print, and the line to cut after). */
-import { pics, sheet, render, drawAll, drawBack, drawItem, BASIC, shapeOf, setText, setKit, weldText, theKit, melded, setMelt, setOutline, shaped, isShaped, reach } from './draw.js';
+import { pics, sheet, render, drawAll, drawBack, drawItem, BASIC, shapeOf, setText, setKit, weldText, theKit, melded, setMelt, setOutline, shaped, isShaped, reach, dashOf } from './draw.js';
 import { need, needAll } from './store.js';
 import { jobOf, laserParts } from './lines.js';
 
@@ -54,7 +54,7 @@ export async function designSvg(d) {
     const b = boxOfPath(write(l)), k = Math.min(2, 1800 / Math.max(b.w, b.h)), c = sheet(b.w * k, b.h * k), x = c.getContext('2d'); x.scale(c.width / b.w, c.height / b.h); x.translate(-b.x, -b.y); const W = Math.max(w, -2 * b.x, 2 * (b.x + b.w)) + 2, H = Math.max(h, -2 * b.y, 2 * (b.y + b.h)) + 2; drawItem(x, { t: 'shape', sh: 'rect', x: 0, y: 0, w: W, h: H, r: 0, fill }, k, unit);
     defs.push(`<clipPath id="${id}"><path d="${p}" clip-rule="${rule}"/></clipPath>`); return `<g clip-path="url(#${id})"><image x="${n(b.x)}" y="${n(b.y)}" width="${n(b.w)}" height="${n(b.h)}" preserveAspectRatio="none" transform="matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(v => +v.toFixed(5)).join(' ')})" href="${dataUrl(c)}"/></g>`;
   };
-  const stroke = (l, m, c, w, dash) => `<path d="${write(move(l, m))}" fill="none" stroke="${c}" stroke-width="${n(w * U)}" stroke-linejoin="round" ${dash ? `stroke-dasharray="${n(w * U * 2.2)} ${n(w * U * 1.8)}"` : 'stroke-linecap="round"'}/>`;
+  const stroke = (l, m, c, w, dash) => `<path d="${write(move(l, m))}" fill="none" stroke="${c}" stroke-width="${n(w * U)}" stroke-linejoin="round" ${dash ? (([l, e]) => `stroke-dasharray="${l.map(n).join(' ')}" stroke-linecap="${e}"`)(dashOf(dash, w * U)) : 'stroke-linecap="round"'}/>`;
   if (d.bg && d.bg !== 'none') { if (typeof d.bg === 'object' || d.bg[0] === 'p') { const k = Math.min(1.5, 2400 / Math.max(d.w, d.h)), c = sheet(d.w * k, d.h * k), x = c.getContext('2d'); x.scale(c.width / d.w, c.height / d.h); drawBack(x, d, k); body.push(`<g id="${name('Background')}"><image x="0" y="0" width="${n(d.w * U)}" height="${n(d.h * U)}" preserveAspectRatio="none" href="${dataUrl(c)}"/></g>`); } else body.push(`<g id="${name('Background')}">${filled(roundRect(d.w, d.h, 0), d.bg, d.w, d.h, page().translate(d.w / 2, d.h / 2), 'nonzero')}</g>`); }
   const melted = new Set(); for (let i of d.items) {
     if (i.hide || melted.has(i.wid)) continue; if (i.wid) { melted.add(i.wid); const l = d.items.filter(q => q.wid === i.wid && !q.hide), q = melded(l); if (!q) continue; i = { ...q, name: l.find(p => p.name)?.name || l.find(p => p.t === 'text')?.text || 'Joined' }; } const M = page().translate(i.x, i.y).rotate(i.r || 0).scale(i.fx ? -1 : 1, i.fy ? -1 : 1); let draw, label;

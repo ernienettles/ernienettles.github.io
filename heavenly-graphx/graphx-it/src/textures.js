@@ -103,7 +103,7 @@ const PAINT = {
 };
 /* `big` draws a piece twice as tall, for signs and pictures, so the repeat is harder to spot */
 export function front(id, big) {
-  H = big ? SHORT * 2 : SHORT; const color = canvas(W, H), height = canvas(big ? 2 : W / 2, big ? 2 : H / 2), c = color.getContext('2d'), h = height.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, W, H); h.scale(.5, .5);
+  H = big ? SHORT * 2 : SHORT; const color = canvas(W, H), height = canvas(big === true || big === 1 ? 2 : W / 2, big === true || big === 1 ? 2 : H / 2), c = color.getContext('2d'), h = height.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, W, H); h.scale(.5, .5);
   if (!PAINT[id] && PATTERNS[id]) { const n = 3, s = W / n, t = tile(read(`p:${id}|||`), s), m = Math.max(1, Math.round(H / s)); H = SHORT; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) c.drawImage(t, i * s, j * color.height / m, s, color.height / m); return { color, height, cut: false }; }
   try { (PAINT[id] || PAINT.white)(c, h, rng(id.length * 97 + id.charCodeAt(0) * 7)); } finally { H = SHORT; } return { color, height, cut: id === 'leopard' || id === 'engraved' };
 }

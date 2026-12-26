@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 export const QUIET = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY = 1.55, DOME = 1.2, PIXELS = 1.05e6, POLISH = 16;
 
-export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8, shade = .3, key: dir = [-5, 9, 6], tick, place }) {
+export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8, shade = .3, key: dir = [-5, 9, 6], back = 0, tick, place }) {
   const renderer = new T.WebGLRenderer({ antialias: false, alpha: true, stencil: false, depth: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NeutralToneMapping;
   const cv = renderer.domElement; cv.setAttribute('aria-hidden', 'true'); el.replaceChildren(cv);
@@ -18,7 +18,7 @@ export function createStage(el, { bg = '#F3EDE6', fov = 24, floor = 0, reach = 8
   const key = new T.DirectionalLight('#FFF7EE', KEY), dome = new T.DirectionalLight('#FFFFFF', DOME), home = new T.Vector3(...dir).setLength(20);
   key.castShadow = true; key.shadow.mapSize.set(1536, 1536); key.shadow.normalBias = .014; key.shadow.bias = -.0003; key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 42 });
-  dome.position.set(1, 12, 5); scene.add(key, dome);
+  dome.position.set(1, 12, 5); scene.add(key, dome); if (back) { const b = new T.DirectionalLight('#FFF7EE', back); b.position.set(6, 5, -12); scene.add(b); }
   const ground = new T.Mesh(new T.PlaneGeometry(120, 120), new T.ShadowMaterial({ color: '#5A3B2E', opacity: shade })); ground.rotation.x = -Math.PI / 2; ground.position.y = floor - .004; ground.receiveShadow = true; scene.add(ground);
 
   const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(); qs.add(quad); quad.frustumCulled = false;

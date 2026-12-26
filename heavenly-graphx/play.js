@@ -39,7 +39,7 @@ const ROUNDS = [
   g => ['One last touch?', [{ ...g.d, extra: 'none' }, { ...g.d, extra: mix(choicesOf('extras', moodOf(g.d.front) === 'bold' ? ['bow', 'heart'] : ['bow', 'flowers']).filter(k => k !== 'none'))[0] || 'none' }]]
 ];
 function dress(g, front) { g.seen.add(front); const [color, back] = pairsOf(front)[0]; return { ...g.d, front, color, back, font: choicesOf('fonts', LETTERS_FOR[moodOf(front)])[0], claw: clawFor(g.d.len || 'in4', front)[0], extra: 'none', size: 1, x: 0, y: 0 }; }
-const sayPick = (d, i, n) => n < 2 ? GX.fronts[d.front][0] : n === 2 ? GX.fonts[d.font] : n === 3 ? GX.claws[d.claw][0] : d.extra === 'none' ? 'Keep it simple' : `Add ${{ bow: 'a clay bow', flowers: 'clay flowers', heart: 'a heart' }[d.extra]}`;
+const sayPick = (d, i, n) => n < 2 ? frontName(d.front) : n === 2 ? GX.fonts[d.font] : n === 3 ? GX.claws[d.claw][0] : d.extra === 'none' ? 'Keep it simple' : `Add ${{ bow: 'a clay bow', flowers: 'clay flowers', heart: 'a heart' }[d.extra]}`;
 function playView() {
   const g = gx.play, n = g.n; if (g.now?.n !== n) { const [q, two] = ROUNDS[n](g); g.now = { n, q, two }; }
   return `<div class="tot" role="group" aria-labelledby="tot-q"><p class="tot-at" aria-label="Question ${n + 1} of ${ROUNDS.length}">${ROUNDS.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</p><h3 id="tot-q" tabindex="-1">${g.now.q}</h3><div class="tot-two">${g.now.two.map((d, i) => `<button data-act="tot" data-v="${i}">${flatClip(d, GLYPHS)}<span>${sayPick(d, i, n)}</span></button>`).join('')}</div><button class="link" data-act="tot-stop">Stop and design it myself</button></div>`;

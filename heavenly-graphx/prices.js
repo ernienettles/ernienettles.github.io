@@ -8,13 +8,13 @@ const PRICE_FROM = (() => {
   put('$7 a set in your posts, January 2024', 'p:sunflower-pair', 'p:rose-pair'); put('$5 in your post, July 2025', 'p:strawberry-clip'); put('$8 in one post, $10 in others', 'p:easter-tags', 'basket');
   put('$35 in your posts', 'p:holy-night', 'p:highland-sign', 'p:home-sign', 'sign'); put('$20 in your post, or $25 painted', 'p:wildflower-kit'); put('$40 in your post', 'hanger'); put('$55 in your post', 'leaner'); put('$10 in your post', 'ornament'); put('$12 in your post', 'bag'); return o;
 })();
-const clipLen = k => ({ 'clip-in5': 'in5', 'clip-in2': 'in2' })[k];
+const clipLen = k => k.startsWith('clip-') && GX.lens[k.slice(5)] ? k.slice(5) : '';
 const meltKey = k => k.startsWith('melt:') ? k.slice(5) : '';
-const priceName = k => meltKey(k) ? MELT_PRICES[meltKey(k)][0] : clipLen(k) ? `${GX.lens[clipLen(k)][0]} GraphX It name clip` : k === 'name-clip' ? '4 inch GraphX It name clip' : itemName(k), priceNow = k => meltKey(k) ? meltCost(meltKey(k)) : clipLen(k) ? clipPrice({ len: clipLen(k) }) : priceOf(k);
+const priceName = k => meltKey(k) ? MELT_PRICES[meltKey(k)][0] : clipLen(k) ? `${GX.lens[clipLen(k)][0]} GraphX It name clip` : k === 'name-clip' ? `${GX.lens.in4[0]} GraphX It name clip` : itemName(k), priceNow = k => meltKey(k) ? meltCost(meltKey(k)) : clipLen(k) ? clipPrice({ len: clipLen(k) }) : priceOf(k);
 const isGuess = k => k.startsWith('p:') ? !!prod(k.slice(2))?.tbd : !PRICE_FROM[k] && !/^melt:(one|six|twelve|two4|melter)$/.test(k) && !(S.settings.sure || []).includes(k) && !(k in (S.settings.blanks || {})) && !(k in (S.settings.toolPrices || {})) && !GX.blanks[k]?.mine;
 const sureOf = k => { if (k.startsWith('p:')) prod(k.slice(2)).tbd = 0; else if (!(S.settings.sure ||= []).includes(k)) S.settings.sure.push(k); };
 const PRICE_GROUPS = () => [
-  ['Custom clips and tools', ['clip-in5', 'name-clip', 'clip-in2', ...Object.keys(TOOLS_FOR_SALE).filter(k => k !== 'name-clip' && k !== 'drawing' && k !== 'melt-box' && k !== 'wax-bar')]],
+  ['Custom clips and tools', [...LIST.sizes().map(z => z.id === 'in4' ? 'name-clip' : 'clip-' + z.id), ...Object.keys(TOOLS_FOR_SALE).filter(k => k !== 'name-clip' && k !== 'drawing' && k !== 'melt-box' && k !== 'wax-bar')]],
   ['Wax melts', Object.keys(MELT_PRICES).map(k => 'melt:' + k)],
   ['Ready-made things in my shop', S.products.filter(p => !p.gift && !p.hidden).map(p => 'p:' + p.id)],
   ['Things people design from scratch', blanksShown().filter(k => k !== 'clip' && k !== 'nursery')]

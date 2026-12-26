@@ -40,7 +40,7 @@ function waxMaterial() {
 }
 const enamel = () => new T.MeshStandardMaterial({ color: '#FFFBF6', roughness: .16, side: T.DoubleSide });
 
-export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound = () => {} }) {
+export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound = () => {}, tops = {} }) {
   const still = QUIET(), speed = still ? 6 : 1; let tick = () => false, place = () => {};
   const S = createStage(el, { bg, fov: 26, reach: 7.5, key: [-6, 11, 4], tick: d => tick(d), place: () => place() }), { scene, cam } = S;
   const plastic = new T.MeshStandardMaterial({ color: '#F2F7F6', transparent: true, opacity: .13, roughness: .05, envMapIntensity: 2.4, side: T.DoubleSide, depthWrite: false });
@@ -79,8 +79,10 @@ export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound 
   const flakeG = new T.CylinderGeometry(.032, .032, .006, 6);
   const TOPS = { petals: [leafG, () => new T.MeshStandardMaterial({ roughness: .85, side: T.DoubleSide }), 15, ['#D98C93', '#E7B2AE', '#C2707C', '#F0D3C8'], 1], lavender: [budG, () => new T.MeshStandardMaterial({ roughness: .9 }), 34, ['#8C76A8', '#A48FC0', '#6F5C8D', '#9AA37C'], 1], shimmer: [flakeG, () => new T.MeshStandardMaterial({ metalness: 1, roughness: .22 }), 90, ['#E5BE6A', '#F2DCA0', '#D9A548'], .8] };
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), Sc = new T.Vector3(), Eu = new T.Euler();
+  /* one she added: it falls like one of these three, in her own color */
+  const topOf = kind => { const t = tops[kind], b = TOPS[t ? t[2] : kind]; if (!t || !b) return b; const c = new T.Color(t[1]), w = new T.Color('#fff'), k = new T.Color('#000'); return [b[0], b[1], b[2], [t[1], c.clone().lerp(w, .3), c.clone().lerp(k, .16), c.clone().lerp(w, .12)], b[4]]; };
   function sprinkle(c, kind, quick) {
-    clearTops(c); if (!TOPS[kind]) return; const [g, mk, n, cols, sc] = TOPS[kind], m = new T.InstancedMesh(g, mk(), n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; c.tops.add(m); c.bits = [];
+    const look = topOf(kind); clearTops(c); if (!look) return; const [g, mk, n, cols, sc] = look, m = new T.InstancedMesh(g, mk(), n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; c.tops.add(m); c.bits = [];
     for (let i = 0; i < n; i++) { const r = Math.sqrt(Math.random()) * .54, a = Math.random() * 6.283; c.bits.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, y: quick ? 0 : 1.7 + Math.random() * 1.1 + i / n * 1.3, v: 0, rx: (Math.random() - .5) * .5, ry: Math.random() * 6.3, rz: (Math.random() - .5) * .5, s: sc * (.75 + Math.random() * .5), b: 0 }); m.setColorAt(i, new T.Color(cols[i % cols.length])); }
     c.inst = m; bits(c, 0);
   }

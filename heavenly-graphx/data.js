@@ -55,10 +55,12 @@ const START = {
     { id: 'dollhouse-file', name: 'Dollhouse furniture cut file', cat: 'laser-files', price: 8, tbd: 1, digital: 1, hidden: true, img: W('kit-dollhouse'), alt: 'Flat pieces for a tiny table, chair and bed', desc: 'Have your own laser? Cut the pieces yourself, glue them together and paint them.' },
     { id: 'gift-card', name: 'Gift card', cat: 'other', price: 10, digital: 1, gift: 1, img: W('gift'), alt: 'Pink Heavenly GraphX gift card', desc: 'Let them choose their own gift. It’s sent by email with a code to use at checkout, and it never expires.' }
   ],
+  /* on: 0 is switched off. Seasonal ones get season: 1. */
   scents: [
-    { name: 'Magnolia', color: '#F2C3BB', note: 'Soft and floral' }, { name: 'Sweet tea', color: '#C9A27E', note: 'Lemon and sugar' }, { name: 'Lavender', color: '#B8A9C9', note: 'Calm and herbal' },
-    { name: 'Clean linen', color: '#D3DEE2', note: 'Fresh off the line' }, { name: 'Eucalyptus', color: '#ACBEB2', note: 'Cool and green' }, { name: 'Vanilla', color: '#EFE0C2', note: 'Warm and sweet' },
-    { name: 'Berry patch', color: '#B98489', note: 'Ripe and jammy' }, { name: 'Sea salt', color: '#99A8AD', note: 'Breezy and clean' }
+    { name: 'Fruity Hoops', color: '#F2A65E' }, { name: 'Black Raspberry Magnolia', color: '#8E5A7E' }, { name: 'Sugared Citrus', color: '#7FB3C8' }, { name: 'Birthday Cake', color: '#F6C9CF' }, { name: 'Amish Harvest', color: '#C98A4B' },
+    { name: 'Drunk Cowgirl', color: '#D98C93' }, { name: 'Iced Vanilla Woods', color: '#EADFC8' }, { name: 'Lavender Marshmallow', color: '#C3B2DA' }, { name: 'Fresh Laundry', color: '#A9CBDD' }, { name: 'Pink Bubbly', color: '#F0AFC0' },
+    { name: 'Almond Macaroon', color: '#EBD2B0', on: 0 }, { name: 'Zucchini Bread', color: '#B7A56A', on: 0 }, { name: 'Hot Chocolate Dreams', color: '#7A5240', on: 0 }, { name: 'Cinnamon Broom', color: '#B0603C', on: 0 }, { name: 'Pearberry', color: '#C9CF8E', on: 0 },
+    { name: 'Blonde Moment', color: '#F2DE9C', on: 0 }, { name: 'Sandalwood & Suede', color: '#A98768', on: 0 }, { name: 'Signature', color: '#CBB7A6', on: 0 }, { name: 'High Maintenance', color: '#D6A0B8', on: 0 }, { name: 'Vanilla Violet', color: '#B9A3CE', on: 0 }
   ],
   waxColors: [['Cream', '#F6EBD6'], ['Blush', '#EFC4BC'], ['Rose', '#D98C93'], ['Red', '#B63A42'], ['Peach', '#F0B08A'], ['Butter', '#F2D98B'], ['Sage', '#A9BFA0'], ['Mint', '#BCDCCB'], ['Sky', '#A9CBDD'], ['Lavender', '#BBA7D0'], ['Plum', '#80507A'], ['Cocoa', '#7A5240'], ['Black', '#38312F'], ['White', '#FCFAF5']].map(([name, color]) => ({ name, color })),
   waitlist: [], sales: [], expenses: [], supplies: [], inbox: [], reviews: [], events: [], letters: [], subs: [], noMail: [], mail: null, mails: [], names: [], notes: {},

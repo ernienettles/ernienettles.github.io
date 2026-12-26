@@ -32,7 +32,7 @@ function nurseryPage() {
     <li><b>Lettering</b><div class="fonts" id="ns-fonts" role="group" aria-label="Lettering">${nurseryFonts()}</div></li>
     <li><b>Shape and size</b><div class="shapes" role="group" aria-label="Shape">${GX.blanks.nursery.bases.filter(b => b === 'hug' || on('bases', b)).map(b => b === 'hug' ? `<button type="button" class="hug" data-act="ns-set" data-k="base" data-v="hug" aria-pressed="${d.base === 'hug'}">Cut around the picture</button>` : `<button type="button" data-act="ns-set" data-k="base" data-v="${b}" aria-pressed="${d.base === b}" aria-label="${GXS.bases[b][0]}" title="${GXS.bases[b][0]}">${GXS.svg(GXS.bases[b][1], GXS.bases[b][2])}</button>`).join('')}</div><div class="sizes" id="ns-sizes" role="group" aria-label="Size">${nurserySizes()}</div><div id="ns-big">${nurseryBig(d)}</div></li></ol>
     ${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="ns-file" data-v="print"', 'data-act="ns-file" data-v="cut"')}</div></div>` : ''}
-    <div id="ns-note">${orderNote('nursery')}</div><div class="tool-buy"><div><b id="ns-price">${money(nurseryPrice(d.mm))}</b><span id="ns-say">${nurserySay(d)}</span></div><button class="btn" data-act="ns-add">${orderWords('nursery')}</button></div>${mark}</section></div></div>`;
+    <div id="ns-note">${orderNote('nursery')}</div>${addRows('ns')}<div class="tool-buy"><div>${priceSpot('ns', nurseryPrice(d.mm))}<span id="ns-say">${nurserySay(d)}</span></div><button class="btn" data-act="ns-add">${orderWords('nursery')}</button></div>${mark}</section></div></div>`;
 }
 function nurseryMount() {
   let dead = false; const box = $('#ns-stage'), wrap = box.closest('.stage-wrap'), mine = ns = { api: null, t: 0, q: 0 };
@@ -42,7 +42,7 @@ function nurseryMount() {
 }
 function nurserySet(o) {
   S.nursery = { ...NURSERY(), ...o }; clearTimeout(ns.t); ns.t = setTimeout(save, 400); const d = NURSERY(); cancelAnimationFrame(ns.q); ns.q = requestAnimationFrame(() => ns?.api?.load(nurseryBoard(NURSERY()), 'name' in o || 'line' in o));
-  $('#ns-price').textContent = money(nurseryPrice(d.mm)); $('#ns-say').textContent = nurserySay(d); $('#ns-big').innerHTML = nurseryBig(d); for (const k of ['theme', 'colors', 'base', 'font', 'mm']) $$(`[data-act="ns-set"][data-k="${k}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(d[k])));
+  priceShow('ns', nurseryPrice(d.mm)); $('#ns-say').textContent = nurserySay(d); $('#ns-big').innerHTML = nurseryBig(d); for (const k of ['theme', 'colors', 'base', 'font', 'mm']) $$(`[data-act="ns-set"][data-k="${k}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(d[k])));
 }
 INPUT['ns-name'] = el => { nurserySet({ name: el.value }); clearTimeout(ns.f); ns.f = setTimeout(() => { if (ns) $('#ns-fonts').innerHTML = nurseryFonts(); }, 350); };
 INPUT['ns-line'] = el => nurserySet({ line: el.value });
@@ -53,11 +53,11 @@ Object.assign(ACT, {
   'ns-any': () => { const r = l => l[Math.random() * l.length | 0], t = r(Object.keys(NUR.themes).filter(k => k !== 'plain' && k !== NURSERY().theme)), f = r(NUR_FONTS.filter(k => GLYPHS?.[k])); sound('sprinkle'); nurserySet({ theme: t, colors: Math.random() < .6 ? NUR.themes[t].colors : r(Object.keys(NUR.colors)), base: r(['circle', 'scallop', 'round', 'arch', 'shoulder', 'cloud', 'circle']), ...(f ? { font: f } : {}) }); },
   'ns-open': () => { S.board = nurseryBoard(NURSERY()); save(); go('graphx-it/scratch'); toast('Now you can tap and drag every piece.'); },
   'ns-file': el => boardCut(nurseryBoard(NURSERY()), el.dataset.v),
-  'ns-add': el => { const d = NURSERY(), stop = (m, q) => { toast(m); const e = $(q); showSpot(e); e.focus({ preventScroll: true }); }; if (!d.name.trim()) return stop('Type the name first.', '[data-in="ns-name"]'); if (!ns.api) return; const board = nurseryBoard(d), no = lineTaking({ custom: { board } }); if (no) return closedNote(...no); busyBtn(el, () => putInCart({ id: 'custom-board', custom: { board }, title: `Nursery sign “${board.nursery.name}”`, note: `${nurserySay(d)}, ${NUR.colors[d.colors].n.toLowerCase()} colors${board.nursery.line ? `. Small line: ${board.nursery.line}` : ''}. Made to order.`, img: nurseryPic(360, 360), price: nurseryPrice(d.mm), qty: 1, edit: '#/graphx-it/nursery' })); }
+  'ns-add': el => { const d = NURSERY(), stop = (m, q) => { toast(m); const e = $(q); showSpot(e); e.focus({ preventScroll: true }); }; if (!d.name.trim()) return stop('Type the name first.', '[data-in="ns-name"]'); if (!ns.api) return; const board = nurseryBoard(d), no = lineTaking({ custom: { board } }); if (no) return closedNote(...no); busyBtn(el, () => putInCart(withAdds('ns', { id: 'custom-board', custom: { board }, title: `Nursery sign “${board.nursery.name}”`, note: `${nurserySay(d)}, ${NUR.colors[d.colors].n.toLowerCase()} colors${board.nursery.line ? `. Small line: ${board.nursery.line}` : ''}. Made to order.`, img: nurseryPic(360, 360), price: nurseryPrice(d.mm), qty: 1, edit: '#/graphx-it/nursery' }))); }
 });
 PAGES['graphx-it'] = (was => arg => arg === 'nursery' ? partOff('nursery') ? notHere() : nurseryPage() : was(arg))(PAGES['graphx-it']);
 MOUNT['graphx-it'] = (was => (el, arg) => $('.nursery-page', el) ? nurseryMount() : was(el, arg))(MOUNT['graphx-it']);
-ACT['edit-line'] = (was => (el, e) => { const l = S.cart.find(x => x.key === el.dataset.k); if (l?.edit !== '#/graphx-it/nursery') return was(el, e); S.nursery = copy(l.custom.board.nursery); goodsLine = l.key; save(); if ($('#cart').open) $('#cart').close(); if (location.hash === l.edit) render(); })(ACT['edit-line']);
+ACT['edit-line'] = (was => (el, e) => { const l = S.cart.find(x => x.key === el.dataset.k); if (l?.edit !== '#/graphx-it/nursery') return was(el, e); S.nursery = copy(l.custom.board.nursery); ADDS.ns = l.adds || []; goodsLine = l.key; save(); if ($('#cart').open) $('#cart').close(); if (location.hash === l.edit) render(); })(ACT['edit-line']);
 /* tapping the nursery sign anywhere opens this instead of the empty board */
 ACT['make-item'] = (was => el => el.dataset.v === 'nursery' ? go('graphx-it/nursery') : was(el))(ACT['make-item']);
 ACT['bd-mm'] = el => { bd.d.mm = +el.dataset.v; if (bd.d.nursery) bd.d.nursery.mm = bd.d.mm; sound('tick'); boardKeep(); boardBar(); };

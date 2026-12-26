@@ -5,32 +5,19 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import CL from 'clipper-lib';
 import { front, woodTile, tortoise, paintGrain } from './textures.js';
 import { createStage, spring, QUIET } from './stage.js';
+import { archOf, clawParts } from './claw.js';
 
-/* ---- the clip is modelled flat, then every part is bent to the curve of a claw clip ---- */
-const RX = 17, RY = 6.2, PW = 9.7, PH = 3.1;
-const v = new T.Vector3(), n = new T.Vector3();
-function bendPoint(p) {
-  const a = p.y / RY, y = (RY + p.z) * Math.sin(a), z = (RY + p.z) * Math.cos(a) - RY, b = p.x / RX;
-  return p.set((RX + z) * Math.sin(b), y, (RX + z) * Math.cos(b) - RX);
-}
-function bend(g) {
-  const P = g.attributes.position, N = g.attributes.normal;
-  for (let i = 0; i < P.count; i++) {
-    v.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
-    const a = v.y / RY, b = v.x / RX, ny = n.y * Math.cos(a) + n.z * Math.sin(a), nz = -n.y * Math.sin(a) + n.z * Math.cos(a);
-    N.setXYZ(i, n.x * Math.cos(b) + nz * Math.sin(b), ny, -n.x * Math.sin(b) + nz * Math.cos(b)); bendPoint(v); P.setXYZ(i, v.x, v.y, v.z);
-  }
-  g.computeBoundingSphere(); return g;
-}
+/* the wood on each side of a clip: 9.7 wide before it is arched. `plates` in options.js has the shape for each size. */
+const PW = 9.7, plateOf = (len, table) => table.plates[len] || table.plates.in4;
 const tess = new TessellateModifier(.6, 18);
 /* split an extrusion into its face and its laser-cut edge so they can be different materials */
-export function cut(shapes, depth, bevel = .03, z = 0, seg = 2, curve = 10) {
+export function cut(shapes, depth, bevel = .03, z = 0, seg = 2, curve = 10, whole) {
   const g = new T.ExtrudeGeometry(shapes, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: seg, curveSegments: curve });
   return [0, 1].map(m => {
     const out = { position: [], normal: [], uv: [] };
     g.groups.filter(k => k.materialIndex === m).forEach(k => { for (const a in out) { const at = g.attributes[a]; for (let i = k.start * at.itemSize, e = (k.start + k.count) * at.itemSize; i < e; i++) out[a].push(at.array[i]); } });
     let b = new T.BufferGeometry(); for (const a in out) b.setAttribute(a, new T.Float32BufferAttribute(out[a], a === 'uv' ? 2 : 3));
-    b = tess.modify(b); b.translate(0, 0, z); g.dispose(); return b;
+    if (!whole) b = tess.modify(b); b.translate(0, 0, z); g.dispose(); return b;
   });
 }
 function planar(g, w, h) { const P = g.attributes.position, u = []; for (let i = 0; i < P.count; i++) u.push(P.getX(i) / w + .5, P.getY(i) / h + .5); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); return g; }
@@ -71,31 +58,38 @@ export function shapes(paths, fill) {
   walk(tree); return list;
 }
 
+/* follow the arch, with long straight runs broken up so they can curve */
+const bow = (p, arch) => p.flatMap((a, i) => { const b = p[(i + 1) % p.length], n = arch.c ? Math.max(1, Math.ceil(Math.abs(b[0] - a[0]) / .3)) : 1; return Array.from({ length: n }, (_, j) => { const [X, Y] = arch.at(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); return { X: Math.round(X * K), Y: Math.round(Y * K) }; }); });
+/* the outline of the wood, ready to cut */
+export const plateRing = q => bow(rrect(q.w, q.h, q.h > 4 ? .5 : .36).getPoints(24).slice(0, -1).map(o => [o.x, o.y]), archOf(q));
+
 /* the name as one welded outline, sized to the plate and nudged the way the design asks */
-function lettering(font, d) {
-  const has = d.extra !== 'none', room = has ? 6.5 : 8.9, cx = (has ? 1.08 : 0) + (d.x || 0), raw = flatten(font, d.name.trim()), xs = raw.flatMap(p => p.map(q => q[0])), ys = raw.flatMap(p => p.map(q => q[1]));
+function lettering(font, d, q) {
+  const big = q.h / 3.1, arch = archOf(q), has = d.extra !== 'none', room = has ? 6.5 : 8.9, cx = (has ? 1.08 : 0) + (d.x || 0), raw = flatten(font, d.name.trim()), xs = raw.flatMap(p => p.map(q => q[0])), ys = raw.flatMap(p => p.map(q => q[1]));
   if (!xs.length) return null;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  const k = Math.min(Math.min((room - .3) / (x1 - x0), 2.32 / (y1 - y0), .0031) * (d.size || 1), (room + .3) / (x1 - x0), 2.8 / (y1 - y0));
+  const k = Math.min(Math.min((room - .3) / (x1 - x0), 2.32 * big / (y1 - y0), .0031 * Math.min(big, 1.35)) * (d.size || 1), (room + .3) / (x1 - x0), (q.h - .3) / (y1 - y0));
   /* stay on the plate */
-  const hw = (x1 - x0) * k / 2, hh = (y1 - y0) * k / 2, X = Math.max(-4.72 + hw, Math.min(4.72 - hw, cx)), Y = Math.max(-1.46 + hh, Math.min(1.46 - hh, d.y || 0));
-  return weld(raw.map(p => p.map(q => ({ X: Math.round(((q[0] - mx) * k + X) * K), Y: Math.round(((q[1] - my) * k + Y) * K) }))));
+  const hw = (x1 - x0) * k / 2, hh = (y1 - y0) * k / 2, X = Math.max(-4.72 + hw, Math.min(4.72 - hw, cx)), e = q.h / 2 - .09, Y = Math.max(-e + hh, Math.min(e - hh, (d.y || 0) * big));
+  return weld(raw.map(p => bow(p.map(o => [(o[0] - mx) * k + X, (o[1] - my) * k + Y]), arch)));
 }
 const heart = s => { const h = new T.Shape(); h.moveTo(0, -.62 * s); h.bezierCurveTo(-1.15 * s, .05 * s, -.62 * s, .92 * s, 0, .36 * s); h.bezierCurveTo(.62 * s, .92 * s, 1.15 * s, .05 * s, 0, -.62 * s); return h; };
 
 /* every part of a name clip to be cut */
 export function clipParts(d, fonts, mm, table) {
-  const ring = p => p.map(q => ({ X: Math.round(q.x * K), Y: Math.round(q.y * K) })), of = l => l.flatMap(s => [ring(s.getPoints(24)), ...s.holes.map(o => ring(o.getPoints(24)))]), P = d.name.trim() ? lettering(fonts[d.font] || fonts.brush, d) : null, F = (id, set) => id === 'wood' || id === 'walnut' ? { n: set[id]?.[0] || id, k: 'wood', dark: id === 'walnut' } : { n: set[id]?.[0] || id, k: 'paint', c: set[id]?.[1] || '#fff' };
+  const ring = p => p.map(q => ({ X: Math.round(q.x * K), Y: Math.round(q.y * K) })), of = l => l.flatMap(s => [ring(s.getPoints(24)), ...s.holes.map(o => ring(o.getPoints(24)))]), Q = plateOf(d.len, table), P = d.name.trim() ? lettering(fonts[d.font] || fonts.brush, d, Q) : null, F = (id, set) => id === 'wood' || id === 'walnut' ? { n: set[id]?.[0] || id, k: 'wood', dark: id === 'walnut' } : { n: set[id]?.[0] || id, k: 'paint', c: set[id]?.[1] || '#fff' };
   const E = P && d.back !== 'none' ? of(shapes(grow(P, .125), .03)) : null, L = P ? of(shapes(P)) : null, tone = F(d.color, table.colors), glued = E || L;
-  const parts = [{ n: 'Front', f: d.front === 'wood' ? F('wood', table.fronts) : { n: table.fronts[d.front]?.[0] || d.front, k: 'pattern', p: d.front }, tile: [PW, PH], l: of([rrect(PW, PH, .36)]), g: glued ? grow(glued, -.05) : [] }];
+  const pic = table.pic?.(d, d.len), A = archOf(Q);
+  const parts = [{ n: 'Front', ...(pic ? { tile: [A.w, A.h] } : {}), f: pic ? { n: 'Picture', k: 'pattern', img: pic } : d.front === 'wood' ? F('wood', table.fronts) : { n: table.fronts[d.front]?.[0] || d.front, k: 'pattern', p: d.front }, l: [plateRing(Q)], g: glued ? grow(glued, -.05) : [] }];
   if (E) parts.push({ n: 'Edge', f: F(d.back, table.backs), l: E, g: grow(L, -.05) }); if (L) parts.push({ n: 'Letters', f: tone, l: L }); if (d.extra === 'heart') parts.push({ n: 'Heart', f: tone, l: of([heart(1.02)]) });
-  return { k: mm / PW, parts };
+  /* wood goes on both sides, so everything is cut twice */
+  return { k: mm / archOf(Q).w, parts: [1, 2].flatMap(i => parts.map(p => ({ ...p, n: `${p.n}, side ${i}` }))) };
 }
 
 export function createStudio(el, { fonts, options, design, onReady, spin = false, interactive = true }) {
   let tick = () => false, place = () => {};
-  const stage = createStage(el, { shade: options.shade ?? .3, bg: options.stage || '#F3EDE6', floor: -2.86, reach: 9, key: [-7, 11, 10], tick: dt => tick(dt), place: () => place() });
-  const { scene, cam, renderer, cv } = stage, clip = new T.Group(); clip.position.y = .25; scene.add(clip);
+  const stage = createStage(el, { shade: options.shade ?? .3, bg: options.stage || '#F3EDE6', floor: -2.86, reach: 9, key: [-7, 11, 10], back: 1.5, tick: dt => tick(dt), place: () => place() });
+  const { scene, cam, renderer, cv } = stage, clip = new T.Group(); scene.add(clip);
 
   const tex = {}, aniso = renderer.capabilities.getMaxAnisotropy();
   const asTex = (c, srgb = true, wrap) => { const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
@@ -105,30 +99,28 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const paint = (id, table) => id === 'wood' ? wood('light') : id === 'walnut' ? wood('walnut') : std({ color: table[id]?.[1] || '#fff', map: getTex('pg', () => asTex(paintGrain(), true, true)), bumpMap: getTex('pb', () => asTex(paintGrain(), false, true)), bumpScale: .5, roughness: .52 });
   const burnt = std({ color: '#4A2C18', roughness: .85 }), gold = new T.MeshStandardMaterial({ color: '#D9B25C', metalness: 1, roughness: .28 });
   const clay = c => std({ color: c, roughness: .78 });
+  const seeThru = id => !!options.claws[id]?.[2];
   function clawMat(id) {
-    const p = { clear: ['#EAF1F1', .46, .06], tortoise: ['#ffffff', 1, .1], black: ['#1A191C', 1, .42] }[id] || [options.claws[id]?.[1] || '#fff', 1, .5]; /* the real ones are matte */
-    return new T.MeshStandardMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], envMapIntensity: id === 'clear' ? 1.9 : 1.15, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: id === 'clear' ? T.DoubleSide : T.FrontSide, depthWrite: id !== 'clear' });
+    const p = { clear: ['#EAF1F1', .46, .06], tortoise: ['#ffffff', 1, .1], black: ['#1A191C', 1, .42] }[id] || [options.claws[id]?.[1] || '#fff', ...(seeThru(id) ? [.5, .06] : [1, .5])], see = seeThru(id); /* the real ones are matte */
+    return new T.MeshStandardMaterial({ color: p[0], transparent: p[1] < 1, opacity: p[1], roughness: p[2], envMapIntensity: see ? 1.9 : 1.15, map: id === 'tortoise' ? getTex('tort', () => asTex(tortoise(), true, true)) : null, side: see ? T.DoubleSide : T.FrontSide, depthWrite: !see });
   }
   const mesh = (g, m, parent = clip, o = {}) => { const x = new T.Mesh(g, m); x.castShadow = o.cast !== false; x.receiveShadow = true; parent.add(x); return x; };
 
-  /* ---- the claw itself, built once ---- */
-  const claw = new T.Group(), clawParts = []; clip.add(claw);
-  const cm = g => { const m = mesh(g, null, claw); clawParts.push(m); return m; };
-  function jaw(group, shift) {
-    cut(rrect(10.35, 3.62, .5), .2, .09, -.34, 4).forEach(g => { bend(g); planar(g, 7, 3.5); group.add(cm(g)); });
-    const s = new T.Shape(); s.moveTo(.12, 0); s.bezierCurveTo(.16, -.62, -.18, -1.2, -1.42, -1.36); s.quadraticCurveTo(-1.62, -1.36, -1.52, -1.2); s.bezierCurveTo(-.62, -1.02, -.34, -.55, -.3, 0); s.closePath();
-    for (let i = 0; i < 8; i++) { const x = (i - 3.5) * 1.22 + shift; if (Math.abs(x) > 4.8) continue; const g = new T.ExtrudeGeometry(s, { depth: .34, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 3, curveSegments: 14 }); g.translate(0, 0, -.17); g.rotateY(-Math.PI / 2); g.scale(-1, 1, 1); const ix = g.index; if (!ix) { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let k = 0; k < P.length; k += 9) for (const A of [P, N]) for (let j = 0; j < 3; j++) { const t = A[k + 3 + j]; A[k + 3 + j] = A[k + 6 + j]; A[k + 6 + j] = t; } } const sm = toCreasedNormals(g, .7); const m = cm(sm); bendPoint(v.set(x, -1.62, -.24)); m.position.copy(v); /* straight, not fanned, so the two sides pass between each other */ group.add(m); }
-    const tab = new T.Group(); cut(rrect(3, 1.75, .42), .16, .07, 0, 3).forEach(g => { planar(g, 7, 3.5); tab.add(cm(g)); }); tab.position.set(0, 2.32, -.72); tab.rotation.x = .2; group.add(tab);
-    for (const x of [-.95, .95]) { const g = new T.CapsuleGeometry(.15, .5, 6, 12); g.rotateX(Math.PI / 2); const m = cm(g); m.position.set(x, 1.62, -.98); group.add(m); }
+  /* ---- one claw for each size, built the first time it is needed. The back is the front turned around, on the hinge. ---- */
+  const rigs = {}; let rig = null, hinge = null, faceMat = std({}), clawMaterial = null;
+  function build(len) {
+    const q = plateOf(len, options), arch = archOf(q), c = clawParts(q.like || len, q), all = new T.Group(), A = new T.Group(), B = new T.Group(), h = new T.Group(), parts = [], faces = []; clip.add(all); all.add(A, h); h.add(B);
+    h.position.set(0, c.pin, -c.deep); B.rotation.y = Math.PI; B.position.set(0, -c.pin, -c.deep);
+    const [face, edge] = cut(new T.Shape(plateRing(q).map(o => new T.Vector2(o.X / K, o.Y / K))), .1, .025, -.01, 2, 10, 1);
+    const uv = (w, h2) => { const P = face.attributes.position, u = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { u[i * 2] = P.getX(i) / w + .5; u[i * 2 + 1] = P.getY(i) / h2 + .5; } face.setAttribute('uv', new T.BufferAttribute(u, 2)); };
+    [[A, 1.02], [B, .74]].forEach(([side, x]) => { for (const g of [c.shell, c.wing, ...c.lugs(x)]) parts.push(mesh(g, null, side)); faces.push(mesh(face, faceMat, side)); mesh(edge, burnt, side, { cast: false }); });
+    const pts = []; for (let i = 0; i <= 220; i++) { const t = i / 220; pts.push(new T.Vector3(-.5 + t, c.pin + .2 * Math.sin(t * 56), -c.deep + .2 * Math.cos(t * 56))); }
+    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 330, .035, 6), gold, all); const pin = mesh(new T.CylinderGeometry(.05, .05, 2.3, 12), gold, all); pin.rotation.z = Math.PI / 2; pin.position.set(0, c.pin, -c.deep);
+    return { all, B, hinge: h, parts, faces, uv, arch, q, low: c.low, tall: c.high - c.low, fit: Math.min(1, 6.7 / (c.high - c.low)) };
   }
-  const A = new T.Group(), B = new T.Group(); const hinge = new T.Group(); hinge.position.set(0, 1.62, -1.375); claw.add(A, hinge); hinge.add(B); jaw(A, 0); jaw(B, .61); B.rotation.y = Math.PI; B.position.set(0, -1.62, -1.375);
-  { const pts = []; for (let i = 0; i <= 220; i++) { const t = i / 220; pts.push(new T.Vector3(-.6 + 1.2 * t, 1.62 + .2 * Math.sin(t * 56), -1.375 + .2 * Math.cos(t * 56))); } mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 330, .035, 6), gold); const pin = mesh(new T.CylinderGeometry(.05, .05, 2.3, 12), gold); pin.rotation.z = Math.PI / 2; pin.position.set(0, 1.62, -1.375); }
-
-  /* ---- wood front ---- */
-  const [face, edge] = cut(rrect(PW, PH, .36), .1, .025, -.01).map(bend); planar(face, 1, 1);
-  { const P = face.attributes.position, u = []; for (let i = 0; i < P.count; i++) { const b = Math.atan2(P.getX(i), RX + P.getZ(i)), r = Math.hypot(P.getX(i), RX + P.getZ(i)) - RX, a = Math.atan2(P.getY(i), RY + r); u.push(b * RX / PW + .5, a * RY / PH + .5); } face.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); }
-  const faceMesh = mesh(face, std({})), edgeMesh = mesh(edge, burnt); edgeMesh.castShadow = false;
-  const art = new T.Group(); clip.add(art);
+  const paintClaw = id => { clawMaterial?.dispose(); clawMaterial = clawMat(id); for (const r of Object.values(rigs)) wear(r, id); };
+  const wear = (r, id) => { const see = seeThru(id); r.parts.forEach(p => { p.material = clawMaterial; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); };
+  const art = new T.Group(), art2 = new T.Group(); clip.add(art);
   let mats = [];
 
   function extras(kind, tone) {
@@ -146,8 +138,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   }
 
   /* ---- true to size: the 5 inch claw fills the stage, smaller ones shrink to match. The ruler is there when somebody asks for it ---- */
-  const INCH = 10.35 / 5, FLOOR = -2.86, ruler = options.ruler ? new T.Group() : null, size = { x: 1, v: 0 }; let shown = false; const wide = d => ruler ? (options.lens?.[d?.len]?.[1] || 1) * .8 : 1;
-  const sized = s => { clip.scale.setScalar(s); clip.position.set(shown ? -(1 - s) * 5.175 : 0, FLOOR + 3.11 * s, 0); };
+  const INCH = 10.35 / 5, FLOOR = -2.86, ruler = options.ruler ? new T.Group() : null, size = { x: 1, v: 0 }; let shown = false; const wide = d => ruler ? (options.lens?.[d?.len]?.[1] || 1) * .8 : rig?.fit || 1;
+  const sized = s => { clip.scale.setScalar(s); clip.position.set(shown ? -(1 - s) * 5.175 : 0, FLOOR - (rig?.low ?? -3.11) * s, 0); };
   if (ruler) {
     const W = 5.3 * INCH, H = 1.02, c = document.createElement('canvas'), x = c.getContext('2d'), px = 2120 / W; c.width = 2120; c.height = Math.round(H * px);
     x.fillStyle = '#E3BF86'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = .35; x.drawImage(woodTile('light'), 0, 0, c.width, c.height); x.globalAlpha = 1; x.fillStyle = '#3B2A1C'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '700 104px Mulish, Arial, sans-serif';
@@ -158,20 +150,24 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   let cur = '', D = null;
   function set(d) {
     if (whip) whip.d = null; const s = JSON.stringify(d); if (s === cur) return; const old = D || {}; cur = s; D = { ...d };
-    if (d.claw !== old.claw) { claw.userData.m?.dispose(); const m = claw.userData.m = clawMat(d.claw); clawParts.forEach(p => { p.material = m; const see = d.claw === 'clear'; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); }
-    if (d.front !== old.front || d.own !== old.own) { let t; if (d.front === 'own') { tex.own?.map.dispose(); t = tex.own = { map: asTex(options.own()), bump: null }; } else t = getTex('f' + d.front, () => { const f = front(d.front); return { map: asTex(f.color), bump: f.cut ? asTex(f.height, false) : null }; }); faceMesh.material.dispose(); faceMesh.material = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
-    art.traverse(o => o.geometry?.dispose()); art.clear(); mats.forEach(m => m.dispose()); mats = [];
+    const len = options.plates[d.len] ? d.len : 'in4', fresh = !rigs[len], now = rigs[len] ||= build(len); if (now !== rig) { if (rig) rig.all.visible = false; rig = now; rig.all.visible = true; hinge = rig.hinge; rig.B.add(art2); }
+    if (d.claw !== old.claw) paintClaw(d.claw); else if (fresh) wear(rig, d.claw);
+    const pic = d.front === 'own' || !!options.fronts[d.front]?.[2]; /* a picture fills the whole front instead of repeating */
+    if (d.front !== old.front || d.own !== old.own || pic && d.len !== old.len) { let t; if (pic) { tex.own?.map.dispose(); t = tex.own = { map: asTex(d.front === 'own' && options.own ? options.own(len) : options.pic(d, len)), bump: null }; } else t = getTex('f' + d.front, () => { const f = front(d.front, 2); return { map: asTex(f.color, true, true), bump: f.cut ? asTex(f.height, false, true) : null }; }); faceMat.dispose(); faceMat = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
+    rig.faces.forEach(f => { f.material = faceMat; }); pic ? rig.uv(rig.arch.w, rig.arch.h) : rig.uv(PW, 6.2);
+    art.traverse(o => o.geometry?.dispose()); art.clear(); art2.clear(); mats.forEach(m => m.dispose()); mats = [];
     const has = d.extra !== 'none', text = d.name.trim(), font = fonts[d.font] || fonts.brush;
     if (text) {
-      const P = lettering(font, d);
+      const P = lettering(font, d, rig.q);
       if (P) {
         const lift = d.back === 'none' ? .11 : .21;
-        const put = (paths, depth, z, mat, fill) => { const [f, e] = cut(shapes(paths, fill), depth, .022, z); planar(f, 6, 3); bend(f); bend(e); mats.push(mat); mesh(f, mat, art); mesh(e, burnt, art); };
+        const put = (paths, depth, z, mat, fill) => { const [f, e] = cut(shapes(paths, fill), depth, .022, z, 2, 10, 1); planar(f, 6, 3); mats.push(mat); mesh(f, mat, art); mesh(e, burnt, art); };
         if (d.back !== 'none') put(grow(P, .125), .085, .11, paint(d.back, options.backs), .03);
         put(P, .11, lift, paint(d.color, options.colors));
       }
     }
-    if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); bendPoint(v.set(text ? -3.6 : 0, 0, .1)); g.position.x += v.x; g.position.y += v.y; g.position.z += v.z; g.rotation.y = v.x / RX; art.add(g); }
+    if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); const x = text ? -3.6 : 0, [X, Y] = rig.arch.at(x, 0); g.position.x += X; g.position.y += Y; g.position.z += .1; g.rotation.z = rig.arch.turn(x); art.add(g); }
+    art.children.forEach(o => art2.add(o.clone())); /* the same on the back */
     if (old.name === undefined || QUIET()) sized(size.x = wide(d));
     if (old.name !== undefined) lookFront();
     if (D && old.name !== undefined && old.len === d.len && !QUIET()) { drop.x = 1; drop.v = 0; } stage.touch();
@@ -179,7 +175,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
 
   /* ---- camera, drag and views ---- */
   const target = new T.Vector3(0, .1, -.7), ctl = new OrbitControls(cam, cv); ctl.target.copy(target); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minPolarAngle = .75; ctl.maxPolarAngle = 1.75; ctl.rotateSpeed = .75; ctl.enabled = interactive; cv.style.touchAction = 'pan-y';
-  const aim = () => shown ? .1 - .25 - (1 - size.x) * 1.35 : FLOOR + 3.11 * size.x - .15; target.y = aim(); ctl.target = target;
+  const aim = () => shown ? .1 - .25 - (1 - size.x) * 1.35 : FLOOR + (rig ? rig.tall / 2 : 3.11) * size.x - .15; target.y = aim(); ctl.target = target;
   let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0, whip = null, sway = 0;
   const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
   const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
@@ -195,8 +191,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     else if (spinning) { az += dt * .6; place(); more = true; }
     const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
     let part = false; if (D && spring(size, wide(D), dt, 120, 17)) { part = true; sized(size.x); target.y = aim(); place(); }
-    if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = Math.max(-.02, drop.x * .9);
-    if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = Math.max(-.02, jaws.x);
+    if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = art2.position.z = Math.max(-.02, drop.x * .9);
+    if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = Math.max(0, jaws.x);
     return part ? 2 : more ? 1 : 0;
   };
   /* turns slowly by itself until somebody takes hold of it. A change brings the front around, then it carries on */
@@ -209,7 +205,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const api = {
     set, view: k => { stopIdle(); go([...VIEWS[k], zoom]); }, get idle() { return idle; }, zoom: by => { if (idle) lookFront(); go([az, po, Math.min(1.9 / Math.sqrt(size.x), Math.max(.8, zoom * by))]); }, turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
     twirl: d => { if (still) return set(d); goal = null; if (spinning === 'slow') spinning = false; if (idle) lookFront(); whip = { t: 0, from: az, to: 2 * Math.PI - .05, d }; wake(); }, spin: on => { idle = false; clearTimeout(back); goal = null; spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
-    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const was = size.x; if (ruler) { ruler.visible = false; clip.scale.setScalar(1); clip.position.set(0, .25, 0); target.y = .1; place(); } const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; if (ruler) { ruler.visible = shown; sized(size.x = was); target.y = aim(); place(); } stage.size(); return c; },
+    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = art2.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const was = size.x; if (ruler) { ruler.visible = false; clip.scale.setScalar(rig.fit); clip.position.set(0, FLOOR - rig.low * rig.fit, 0); target.y = FLOOR + rig.tall / 2 * rig.fit - .1; place(); } const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; if (ruler) { ruler.visible = shown; sized(size.x = was); target.y = aim(); place(); } stage.size(); return c; },
     ruler(on) { if (!ruler) return; ruler.visible = shown = on; sized(size.x); target.y = aim(); place(); stage.touch(); wake(); },
     dispose() { clearTimeout(back); idle = false; ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
   };

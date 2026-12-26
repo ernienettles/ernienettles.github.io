@@ -137,3 +137,4 @@
 .pe-temp{position:relative;display:block}.pe-temp>button:first-child{width:100%}.pe-temp img{width:100%;height:100%;object-fit:contain}
 @media(max-width:859px){.pe-view{grid-template:54px minmax(0,1fr) auto/minmax(0,1fr)}.pe-view aside{border:0;border-top:1px solid var(--line);max-height:46dvh}}
 @media(min-width:860px){.pe-view{zoom:var(--big,1)}}
+.pe-stk button{background:#EFE6DB;border-radius:10px}.pe-stk canvas{width:100%}

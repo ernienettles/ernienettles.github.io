@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635958'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635959'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -111,7 +111,7 @@ PAGES['graphx-it'] = arg => {
   <div class="wrap tool"><section class="tool-stage" aria-label="Your clip"><div class="stage-wrap gx-stage"><img class="poster" src="img/hero-clip.webp" alt="" width="1200" height="1000"><div id="gx-stage" class="stage" role="img" aria-label="3D view of your clip. Drag to turn it."></div><p class="stage-load" role="status">Loading…</p>
       <div class="stage-top"><button class="tool-btn" data-act="gx-undo" disabled aria-label="Undo">${icon('undo')}</button><button class="tool-btn" data-act="gx-redo" disabled aria-label="Redo">${icon('redo')}</button></div><button class="tool-btn stage-any" data-act="gx-any">${icon('dice')}<span>Surprise me</span></button>
       <div class="stage-zoom"><button class="tool-btn" data-act="gx-zoom" data-v="1.2" aria-label="Zoom in">${icon('plus')}</button><button class="tool-btn" data-act="gx-zoom" data-v=".83" aria-label="Zoom out">${icon('minus')}</button></div><p class="stage-hint">Drag to turn it</p></div>
-    <div class="stage-bar"><div class="seg" role="group" aria-label="View">${[['angle', 'Angle'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back']].map(([v, t]) => `<button data-act="gx-view" data-v="${v}" aria-pressed="${v === 'angle'}">${t}</button>`).join('')}</div><button class="tool-btn" data-act="gx-squeeze">${icon('pinch')}<span>Squeeze</span></button><button class="tool-btn" data-act="gx-spin" aria-pressed="false">${icon('spin')}<span>Spin</span></button>${soundButton()}</div></section>
+    <div class="stage-bar"><div class="seg" role="group" aria-label="View">${[['angle', 'Angle'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back']].map(([v, t]) => `<button data-act="gx-view" data-v="${v}" aria-pressed="${v === 'angle'}">${t}</button>`).join('')}</div><button class="tool-btn" data-act="gx-squeeze">${icon('pinch')}<span>Squeeze</span></button><button class="tool-btn" data-act="gx-spin" aria-pressed="false">${icon('spin')}<span>Spin</span></button><button class="tool-btn" data-act="gx-ruler" aria-pressed="false">${icon('ruler')}<span>Ruler</span></button>${soundButton()}</div></section>
   <section class="tool-side" aria-label="Choices"><div class="tabs" role="tablist">${Object.entries(TABS).map(([k, t], i) => `<button role="tab" id="tab-${k}" data-act="gx-tab" data-v="${k}" aria-selected="${!i}" aria-controls="gx-panel" ${i ? 'tabindex="-1"' : ''}>${t}</button>`).join('')}</div>
     <div class="tab-panel" id="gx-panel" role="tabpanel" aria-labelledby="tab-name">${panel('name')}</div>
     <div class="tool-links"><button class="link" data-act="gx-save">${icon('heart')} Save design</button><button class="link" data-act="gx-show">${icon('share')} Show somebody</button></div>${S.maker ? `<div class="maker"><b>Only you see this</b><p>${FILE_HELP}</p><div class="row">${fileButtons('data-act="gx-print"', 'data-act="gx-cut"')}</div></div>` : ''}
@@ -177,6 +177,7 @@ Object.assign(ACT, {
   'gx-redo'() { if (!gx.next.length) return; gx.past.push(DESIGN()); const d = setDesign(gx.next.pop()); gx.typing = false; sound('tick'); gxShow(d, true); },
   'gx-view'(el) { gx.api?.view(el.dataset.v); setView(el.dataset.v); $('[data-act="gx-spin"]').setAttribute('aria-pressed', false); },
   'gx-zoom'(el) { gx.api?.zoom(+el.dataset.v); },
+  'gx-ruler'(el) { const v = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', v); (el.closest('.gx-page') ? gx : lg)?.api?.ruler?.(v); },
   'gx-spin'(el) { const v = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', v); gx.api?.spin(v); if (v) setView(''); },
   'gx-squeeze'() { sound('click'); gx.api?.squeeze(); setTimeout(() => sound('snap'), 420); },
   async 'gx-share'() { const url = location.href.split('#')[0] + gxLink(DESIGN()); try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to anybody and they will see this clip.'); } catch { const p = $('#gx-panel'); p.insertAdjacentHTML('afterbegin', `<label class="field">Copy this link<input readonly value="${esc(url)}"></label>`); $('input', p).select(); } },

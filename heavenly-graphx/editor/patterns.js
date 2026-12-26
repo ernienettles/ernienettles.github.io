@@ -36,7 +36,8 @@ function polar([r, t]) { return [Math.cos(t) * r, Math.sin(t) * r]; } function f
 /* where a part sits: its middle, and how wide and tall */
 const spans = new Map(), span = k => { let s = spans.get(k); if (!s) { const P = GXS.shapes[k].add.flat(), X = P.map(p => p[0]), Y = P.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); spans.set(k, s = [(a + b) / 2, (c + d) / 2, b - a, d - c]); } return s; };
 const outer = k => { const id = '+' + k; let s = spans.get(id); if (!s) { let q = [1e9, 1e9, -1e9, -1e9]; for (const [t, , x = 0, y = 0, e = 1, r = 0] of MADE[k]) { let l; if (typeof t === 'string') { const [u, v, w, h] = span(t), m = r ? Math.hypot(w, h) * .5 * .86 : 0; l = [x + u * e - (m || w / 2) * e, y + v * e - (m || h / 2) * e, x + u * e + (m || w / 2) * e, y + v * e + (m || h / 2) * e]; } else if (t === 2) l = [Math.min(...x.map(p => p[0])), Math.min(...x.map(p => p[1])), Math.max(...x.map(p => p[0])), Math.max(...x.map(p => p[1]))]; else if (t === 3) continue; else { const z = t ? .5 : 1, w = e * z, h = r * z; l = [x - w, y - h, x + w, y + h]; } q = [Math.min(q[0], l[0]), Math.min(q[1], l[1]), Math.max(q[2], l[2]), Math.max(q[3], l[3])]; } spans.set(id, s = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, q[2] - q[0], q[3] - q[1]]); } return s; };
-const ratio = k => { if (!MADE[k]) return shape.ratio(k); const s = outer(k); return s[2] / s[3]; };
+const isStick = k => k.startsWith('s-') && STICKERS[k.slice(2)], main = k => MAINS[k] || STICKERS[k][3][0][0];
+const ratio = k => { if (isStick(k)) { const s = roomOf(k.slice(2)); return s[2] / s[3]; } if (!MADE[k]) return shape.ratio(k); const s = outer(k); return s[2] / s[3]; };
 function build(x, k, a, b, r, turn, c, d) {
   const [ox, oy, w, h] = outer(k), z = 2 * r / Math.hypot(w, h), ink = { c, d: d || mix(c, '#FFFFFF', .62), pale: mix(c, '#FFFFFF', .8), dark: mix(c, '#3A2416', .38), deep: mix(c, '#1E1712', .8) };
   x.save(); x.translate(a, b); x.rotate(turn); x.scale(z, -z); x.translate(-ox, -oy);
@@ -47,7 +48,7 @@ function build(x, k, a, b, r, turn, c, d) {
   x.restore();
 }
 /* one shape from the library, sized to fit inside a circle */
-function stamp(x, k, a, b, r, turn, c, d) { if (MADE[k]) return build(x, k, a, b, r, turn, c, d); const q = shape.ratio(k), h = 2 * r / Math.hypot(q, 1), w = h * q; x.save(); x.translate(a, b); x.rotate(turn); x.fillStyle = c; x.fill(shape.path(k, w, h), 'evenodd'); x.restore(); }
+function stamp(x, k, a, b, r, turn, c, d) { if (isStick(k)) return stick(x, k.slice(2), a, b, r, turn, { [main(k.slice(2))]: c }); if (MADE[k]) return build(x, k, a, b, r, turn, c, d); const q = shape.ratio(k), h = 2 * r / Math.hypot(q, 1), w = h * q; x.save(); x.translate(a, b); x.rotate(turn); x.fillStyle = c; x.fill(shape.path(k, w, h), 'evenodd'); x.restore(); }
 /* rows with every other one shifted over by half, the way printed fabric is laid out. Nothing bunches up, and each row sits clear of the next.
    p is how much of each pair of rows the first one gets */
 const rows = (K, L, f, p = .5) => { const h = 2 * T / L; for (let j = 0; j < L; j++) for (let i = 0; i < K; i++) f((i + (j % 2 ? 0 : .5)) * T / K, ((j >> 1) + (j % 2 ? (1 + p) / 2 : p / 2)) * h, i, j); };
@@ -142,6 +143,10 @@ const surf = (x, C) => { paper(x, C[0]); const m = 8, h = T / m, n = 5, w = T / 
 const crosses = (x, C) => { paper(x, C[0]); const n = 6; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) wrap((i + (j % 2 ? .75 : .25)) * T / n, (j + .5) * T / n, 60, (a, b) => stamp(x, 'cross', a, b, 46, 0, C[1])); };
 
 import * as M from './materials.js';
+import { MORE } from './patterns-more.js';
+import { STICKERS, roomOf, stick } from './stickers.js';
+/* the color to change in a sticker when a pattern's colors change, where it isn't the first one */
+const MAINS = { highland: '#B0713A', kitty: '#A9A6A2', donut: '#F2A3B3', pizza: '#F5C451', taco: '#F5C451', soda: '#A9573F', popcorn: '#C4393F', lolly: '#D9707F', popsicle: '#D9707F', milkshake: '#F2A3B3', corn: '#E98A3C', witch: '#4E4560', jack: '#E98A3C', brew: '#4E4560', gnome: '#C4393F', wreath: '#46704E', rocketpop: '#C4393F', disco: '#B9BFCC', toad: '#D9573B', cowgirl: '#F2A3B3', beachball: '#C4393F', sunny: '#F5C451', smileflower: '#F5C451', magnolia: '#46704E', hibiscus: '#E8606A', bouquet: '#F2A3B3', pot: '#6F9A6B', pickle: '#8DBBD0', polish: '#D9707F', lipstick: '#C4393F', scissors: '#D9707F', yarn: '#D9707F', octopus: '#9B83BF', jelly: '#C9B6E4', crab: '#E9745C', seaturtle: '#5F8F6B', axolotl: '#F9C6CF', snail: '#D9707F', ladybug: '#C4393F', pineapple: '#F5C451', melon: '#E8606A', goose: '#8DBBD0', globe: '#C4393F', flamingo: '#F2A3B3' };
 const PT = 'Papers and textures', FL = 'Flowers', BE = 'Beach and outdoors', FA = 'Faith', HO = 'Holidays', JO = 'Jobs and hobbies', BB = 'Baby and fun', FM = 'Farmhouse';
 Object.assign(PATTERNS, {
   marble: ['White marble', PT, ['#FAF9F7', '#C6C2BD', '#77736F'], 1.1, M.marble], marbleg: ['Marble with gold', PT, ['#FCFAF6', '#E0CFAF', '#A97A2E'], 1.1, M.marbleGold], marbled: ['Black marble', PT, ['#1B1A1C', '#5A585A', '#E2DDD5'], 1.1, M.marbleDark], plaster: ['Plaster wall', PT, ['#FAF7F2', '#EAE4DA', '#CFC6BA'], 1.1, M.plaster], concrete: ['Concrete', PT, ['#DCDAD6', '#BBB8B3', '#8B8884'], 1.1, M.concrete],
@@ -163,14 +168,16 @@ Object.assign(PATTERNS, {
 /* where a pattern can end cleanly: [how wide one repeat is, where to start, how much more after the last whole repeat], in parts of a tile.
    The page or box gets a whole number of repeats, so the left side ends like the right and the top ends like the bottom. 0 means it can end anywhere, -1 means always exactly one. */
 const same = (u, p = 0, e = 0) => ({ x: [u, p, e], y: [u, p, e] }), up = (u, p = 0, e = 0) => ({ x: [u, p, e], y: [0] }), across = (u, p = 0, e = 0) => ({ x: [0], y: [u, p, e] }), S6 = 1 / 6;
+const EXTRA = MORE({ P: PATTERNS, M, main, rng, wrap, near, paper, dot, see, mix, rgb, sheet, spread, rows, toss, noise, field, weave, petals, leaf, daisy, rose, cloth, later, deep, glitter, stamp, splat, same, up, across }); Object.assign(PATTERNS, EXTRA.pats);
 const ENDS = {
+  ...EXTRA.ends,
   gingham: same(S6, 0, 1 / 12), ginghams: same(1 / 14, 0, 1 / 28), buffalo: same(1 / 3, 0, S6), buffalow: same(1 / 3, 0, S6), checker: same(.25, 0, .125), plaid: same(.5, .09), fplaid: same(1 / 3, 1 / 15), fall: same(.5, .075), baby: same(1 / 3, 1 / 15), tartan: same(.5, .1), window: same(.2, .1), graph: same(.1, .0495), tatter: same(.25, .12375), wavycheck: same(.5),
   harlequin: { x: [S6, 0], y: [.25, 0] }, argyle: { x: [.5, 0, .25], y: [1 / 3, 0] }, hound: same(1 / 7), stripes: up(.125, 0, .0625), stripesh: across(.125, 0, .0625), pinstripe: up(1 / 14, .0392), ticking: up(.2, 0, .106), grainsack: up(1), awning: up(.25, 0, .125), candy: same(.2), diag: same(1 / 7), retro: across(.5), serape: { x: [.1, 0], y: [1, 0] }, chevron: same(S6), zigzag: { x: [1 / 12, 0], y: [1 / 12, 0] }, herring: { x: [.25, 0], y: [1 / 36, 0] }, wavy: { x: [1 / 3, 1 / 12], y: [.1, 0] }, groovy: { x: [1, .25], y: [.5, 0] },
   polka: same(S6, 1 / 24, 1 / 12), polkab: same(1 / 3, 1 / 12, S6), pin: same(1 / 12, 1 / 48, 1 / 24), scale: same(S6), scallops: same(S6), honey: { x: [S6, 0], y: [S6, 1 / 12] }, quatre: same(.25), tri: same(S6), basket: same(1 / 3, 0, S6), brick: { x: [.2, 0], y: [1 / 12, 0] }, arches: { x: [.25, 0], y: [S6, 0] }, lattice: { x: [S6, 1 / 60], y: [S6, 0] }, aztec: same(.25), wire: { x: [S6, 0], y: [S6, .1083] }, bandana: same(.5), vines: { x: [.25, 0], y: [.5, 0] }, crosses: same(S6), surf: { x: [.2, 0], y: [.25, 0] }, notebook: { x: [-1, 0], y: [1 / 14, 0] }, quilt: same(1 / 3),
   oak: across(1 / 3), walnut: across(1 / 3), pine: across(S6), barnwood: across(1 / 7), rustic: across(1 / 7), shiplap: across(S6), bluewood: across(1 / 7), tin: up(1 / 9), eucalyptus: { x: [S6, 0], y: [.25, 0] }
 }; for (const k of ['cherries', 'lemons', 'oranges', 'baseball', 'softball', 'football']) { ENDS[k] = { x: [S6, 0], y: [.125, 0] }; PATTERNS[k][3] = 1; } for (const k of ['brushdots', 'sprinkles', 'cheetah', 'ditsy', 'cow', 'zebra', 'tiger', 'camo', 'pinkcamo']) ENDS[k] = same(1);
 /* these are scattered by hand, so one tile covers the whole page and you never see it repeat */
-const WHOLE = new Set(['bubble', 'confetti', 'terrazzo', 'leopard', 'dalmatian', 'giraffe', 'daisies', 'retrof', 'blossoms', 'sunf', 'roses', 'leaves', 'glowing']); for (const k of WHOLE) { const p = PATTERNS[k], f = p[4], g = 1000 / p[3]; ENDS[k] = same(1); p[4] = (x, C) => { x.save(); x.scale(1000 / g, 1000 / g); T = g; try { f(x, C); } finally { T = 1000; x.restore(); } }; p[3] = 1; }
+const WHOLE = new Set(['leopink', 'leosnow', 'splash', 'bubble', 'confetti', 'terrazzo', 'leopard', 'dalmatian', 'giraffe', 'daisies', 'retrof', 'blossoms', 'sunf', 'roses', 'leaves', 'glowing']); for (const k of WHOLE) { const p = PATTERNS[k], f = p[4], g = 1000 / p[3]; ENDS[k] = same(1); p[4] = (x, C) => { x.save(); x.scale(1000 / g, 1000 / g); T = g; try { f(x, C); } finally { T = 1000; x.restore(); } }; p[3] = 1; }
 /* how big to draw it so it comes out even: [across, down, start x, start y] */
 function comeOut(q, w, h, side) {
   const e = q.P[4].grid?.() || ENDS[q.id]; if (!e) return null; const tryAll = (l, z) => { const [u, , x = 0, m = 1] = l; if (!u) return [[0, 0]]; if (u < 0) return [[z, 0]]; const c = (z / side - x) / u, o = []; for (let n = Math.max(x ? 0 : 1, Math.floor(c) - 2); n <= c + 3; n++) o.push([z / (n * u + x), n % m ? .07 : 0]); return o; };
@@ -186,9 +193,9 @@ const GONE = ['snake', 'thanks', 'wheat', 'poppies', 'flags', 'cottonb', 'lavend
 export const PICKS = Object.keys(PATTERNS).filter(k => !GONE.includes(k));
 /* a first handful to look at */
 export const TOP = ['gingham', 'buffalo', 'plaid', 'leopard', 'cow', 'daisies', 'blossoms', 'roses', 'stripes', 'polka', 'bandana', 'serape', 'sunf', 'checker', 'marble', 'kraft', 'washp', 'wildmix', 'barnwood', 'shiplap', 'glitter', 'camo', 'love', 'xmas'];
-export const GROUPS = ['Flowers', 'Papers and textures', 'Wood grain', ...new Set(Object.values(PATTERNS).map(p => p[1]))].filter((g, i, l) => l.indexOf(g) === i);
+export const GROUPS = ['Flowers', 'Papers and textures', 'Wood grain', 'Cozy fabrics', 'Tiles', 'Retro and fun', ...new Set(Object.values(PATTERNS).map(p => p[1]))].filter((g, i, l) => l.indexOf(g) === i);
 /* the ones that fit what she typed, by name, by kind, or by a word people use for it */
-const SAY = { 'Animal print': 'animal skin', 'Papers and textures': 'paper texture background photo', Holidays: 'holiday season christmas easter halloween valentine fall', 'Wood grain': 'wood board plank', Faith: 'christian church religious jesus', 'Beach and outdoors': 'beach coastal ocean summer hunting lake', 'Baby and fun': 'nursery kids baby', 'School and sports': 'sport ball team teacher', 'Checks and plaid': 'check plaid buffalo', Flowers: 'floral flower fruit leaf' };
+const SAY = { Tiles: 'tile kitchen bathroom mosaic', 'Cozy fabrics': 'fabric quilt knit sweater blanket sewing yarn', 'Retro and fun': 'retro 70s 80s 90s groovy hippie', 'Animal print': 'animal skin', 'Papers and textures': 'paper texture background photo', Holidays: 'holiday season christmas easter halloween valentine fall', 'Wood grain': 'wood board plank', Faith: 'christian church religious jesus', 'Beach and outdoors': 'beach coastal ocean summer hunting lake', 'Baby and fun': 'nursery kids baby', 'School and sports': 'sport ball team teacher', 'Checks and plaid': 'check plaid buffalo', Flowers: 'floral flower fruit leaf' };
 export const lookFor = t => { const w = t.trim().toLowerCase().split(/\s+/).filter(Boolean); return PICKS.filter(k => { const h = `${k} ${PATTERNS[k][0]} ${PATTERNS[k][1]} ${SAY[PATTERNS[k][1]] || ''}`.toLowerCase(); return w.every(q => h.includes(q.replace(/s$/, ''))); }); };
 
 /* ---------- reading and making a fill ---------- */

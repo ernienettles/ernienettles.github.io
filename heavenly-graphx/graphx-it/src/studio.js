@@ -145,14 +145,14 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     return g;
   }
 
-  /* ---- true to size: the 5 inch claw fills the stage, smaller ones shrink next to the same ruler ---- */
-  const INCH = 10.35 / 5, FLOOR = -2.86, ruler = options.ruler ? new T.Group() : null, size = { x: 1, v: 0 }, wide = d => ruler ? (options.lens?.[d?.len]?.[1] || 1) * .8 : 1;
-  const sized = s => { clip.scale.setScalar(s); clip.position.set(ruler ? -(1 - s) * 5.175 : 0, ruler ? FLOOR + 3.11 * s : .25, 0); };
+  /* ---- true to size: the 5 inch claw fills the stage, smaller ones shrink to match. The ruler is there when somebody asks for it ---- */
+  const INCH = 10.35 / 5, FLOOR = -2.86, ruler = options.ruler ? new T.Group() : null, size = { x: 1, v: 0 }; let shown = false; const wide = d => ruler ? (options.lens?.[d?.len]?.[1] || 1) * .8 : 1;
+  const sized = s => { clip.scale.setScalar(s); clip.position.set(shown ? -(1 - s) * 5.175 : 0, FLOOR + 3.11 * s, 0); };
   if (ruler) {
     const W = 5.3 * INCH, H = 1.02, c = document.createElement('canvas'), x = c.getContext('2d'), px = 2120 / W; c.width = 2120; c.height = Math.round(H * px);
     x.fillStyle = '#E3BF86'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = .35; x.drawImage(woodTile('light'), 0, 0, c.width, c.height); x.globalAlpha = 1; x.fillStyle = '#3B2A1C'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '700 104px Mulish, Arial, sans-serif';
     for (let i = 0; i <= 40; i++) { const at = (.15 + i / 8) * INCH * px, big = i % 8 === 0; x.fillRect(at - (big ? 4 : 2.5), 0, big ? 8 : 5, big ? 86 : i % 4 === 0 ? 62 : i % 2 === 0 ? 44 : 28); if (big && i) x.fillText(i / 8, at + (i === 40 ? -44 : 0), 182); }
-    const m = new T.Mesh(new T.BoxGeometry(W, H, .09), [0, 1, 2, 3, 4, 5].map(i => i === 4 ? std({ map: getTex('rule', () => asTex(c)), roughness: .7 }) : wood('light'))); m.castShadow = m.receiveShadow = true; m.rotation.x = -.95; m.position.y = H / 2 * Math.cos(.95) + .03; ruler.add(m); ruler.position.set(-.5, FLOOR, 1.5); scene.add(ruler);
+    const m = new T.Mesh(new T.BoxGeometry(W, H, .09), [0, 1, 2, 3, 4, 5].map(i => i === 4 ? std({ map: getTex('rule', () => asTex(c)), roughness: .7 }) : wood('light'))); m.castShadow = m.receiveShadow = true; m.rotation.x = -.95; m.position.y = H / 2 * Math.cos(.95) + .03; ruler.add(m); ruler.position.set(-.5, FLOOR, 1.5); ruler.visible = false; scene.add(ruler);
   }
 
   let cur = '', D = null;
@@ -179,7 +179,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
 
   /* ---- camera, drag and views ---- */
   const target = new T.Vector3(0, .1, -.7), ctl = new OrbitControls(cam, cv); ctl.target.copy(target); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minPolarAngle = .75; ctl.maxPolarAngle = 1.75; ctl.rotateSpeed = .75; ctl.enabled = interactive; cv.style.touchAction = 'pan-y';
-  const aim = () => ruler ? .1 - .25 - (1 - size.x) * 1.35 : .1; target.y = aim(); ctl.target = target;
+  const aim = () => shown ? .1 - .25 - (1 - size.x) * 1.35 : FLOOR + 3.11 * size.x - .15; target.y = aim(); ctl.target = target;
   let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0, whip = null, sway = 0;
   const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
   const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
@@ -209,7 +209,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const api = {
     set, view: k => { stopIdle(); go([...VIEWS[k], zoom]); }, get idle() { return idle; }, zoom: by => { if (idle) lookFront(); go([az, po, Math.min(1.9 / Math.sqrt(size.x), Math.max(.8, zoom * by))]); }, turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
     twirl: d => { if (still) return set(d); goal = null; if (spinning === 'slow') spinning = false; if (idle) lookFront(); whip = { t: 0, from: az, to: 2 * Math.PI - .05, d }; wake(); }, spin: on => { idle = false; clearTimeout(back); goal = null; spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
-    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const was = size.x, on = ruler; if (on) { on.visible = false; clip.scale.setScalar(1); clip.position.set(0, .25, 0); target.y = .1; place(); } const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; if (on) { on.visible = true; sized(size.x = was); target.y = aim(); place(); } stage.size(); return c; },
+    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const was = size.x; if (ruler) { ruler.visible = false; clip.scale.setScalar(1); clip.position.set(0, .25, 0); target.y = .1; place(); } const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; if (ruler) { ruler.visible = shown; sized(size.x = was); target.y = aim(); place(); } stage.size(); return c; },
+    ruler(on) { if (!ruler) return; ruler.visible = shown = on; sized(size.x); target.y = aim(); place(); stage.touch(); wake(); },
     dispose() { clearTimeout(back); idle = false; ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
   };
   set(design); stage.size(); if (idle) back = setTimeout(() => { if (idle) { spinning = 'slow'; wake(); } }, 1600); api.ready = stage.begin(); onReady?.(api); return api;

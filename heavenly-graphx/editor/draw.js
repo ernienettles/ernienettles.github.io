@@ -2,6 +2,7 @@
    A design: { id, name, w, h, dpi, bg, items }. Items sit at their middle (x, y), with w, h, r in degrees, o for how solid they are. */
 export const pics = new Map(), PI = Math.PI;          /* pictures that are open: id -> { bmp, w, h, alpha } */
 import { BLANKS } from './blanks.js';
+import { CUTOUTS } from './cutouts.js';
 import { patternInk, peekUrl, newer, setShapes } from './patterns.js';
 import { roadRun, bendMap, bendLoop, spill, stencil } from './bend.js';
 let kit = null, touch = 0; export const setKit = m => kit = m, theKit = () => kit;
@@ -17,7 +18,7 @@ export const BASIC = {
   heart: ['Heart', 'M50 96C8 64 0 44 0 28C0 10 13 2 26 2C38 2 46 9 50 18C54 9 62 2 74 2C87 2 100 10 100 28C100 44 92 64 50 96Z'], arch: ['Arch', 'M0 100V50A50 50 0 0 1 100 50V100Z'], blob: ['Blob', 'M52 2C78 0 99 20 98 47C97 74 80 99 50 98C22 97 2 80 2 52C2 26 25 4 52 2Z'], cloud: ['Cloud', 'M24 86A22 22 0 0 1 18 44A24 24 0 0 1 60 26A22 22 0 0 1 86 48A19.500 19.500 0 0 1 80 86Z'],
   tag: ['Tag', 'M22 0H78L100 22V100H0V22ZM50 9A7 7 0 0 0 50 23A7 7 0 0 0 50 9Z'], ribbon: ['Ribbon', 'M0 12H100L88 50L100 88H0L12 50Z'], flag: ['Banner', 'M0 0H100V100L50 74L0 100Z'], ring: ['Ring', 'M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0ZM50 9A41 41 0 0 0 50 91A41 41 0 0 0 50 9Z'], frame: ['Frame', 'M0 0H100V100H0ZM7 7V93H93V7Z'], line: ['Line', 'M0 0H100V100H0Z'], arrow: ['Arrow', 'M0 34H62V6L100 50L62 94V66H0Z'], bubble: ['Speech bubble', 'M12 0H88A12 12 0 0 1 100 12V66A12 12 0 0 1 88 78H44L22 100V78H12A12 12 0 0 1 0 66V12A12 12 0 0 1 12 0Z'], plus: ['Plus', 'M34 0H66V34H100V66H66V100H34V66H0V34H34Z'], check: ['Check mark', 'M0 54L14 40L38 64L86 12L100 26L38 92Z'], half: ['Half circle', 'M0 100A50 100 0 0 1 100 100Z']
 };
-Object.assign(BASIC, BLANKS);
+Object.assign(BASIC, BLANKS, CUTOUTS);
 const shapeBox = new Map();
 /* any shape as { path, w, h }. The ones from GraphX It come out of its own cutter, so holes are holes. */
 /* fetch the extra art if anything here is drawn with it */

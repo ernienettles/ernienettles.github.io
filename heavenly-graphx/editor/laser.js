@@ -4,11 +4,12 @@ import { render, sheet } from './draw.js';
 import { designSvg, bigPicture, getReady, vectorOnly } from './svg.js';
 import { JOBS, jobOf, setJob, laserParts, laserSvg } from './lines.js';
 import { FORMATS, writeFiles } from './formats.js';
+import { costBox } from './cutview.js';
 
 Object.assign(ICON, { beam: '<path d="M12 2v9M8 2h8M12 14.500v.010M7.500 13l-2-1.500M16.500 13l2-1.500M8.500 17l-2 2M15.500 17l2 2M3 21.500h18"/>' });
 const key = d => JSON.stringify([d.w, d.h, d.dpi, d.bg, d.items]), seen = { };
 /* the drawing for this design, worked out once and kept until something changes */
-async function parts(d) { const k = key(d); if (seen.k === k) return seen.p; const p = await laserParts(d); seen.k = k; return seen.p = p; }
+export async function parts(d) { const k = key(d); if (seen.k === k) return seen.p; const p = await laserParts(d); seen.k = k; return seen.p = p; }
 export const partsNow = d => seen.k === key(d) ? seen.p : null;
 const dot = k => `<i class="pe-dot pe-job-${k}"></i>`, legend = p => `<ul class="pe-legend">${Object.entries(JOBS).filter(([k]) => p[k].length).map(([k, [n]]) => `<li>${dot(k)} ${n}</li>`).join('')}</ul>`;
 const inch = v => +(v / 25.4).toFixed(2), file = d => slugOf(d.name) || 'design';
@@ -21,14 +22,14 @@ function look(p, d) {
 }
 export const LASERPANELS = {
   'o:laser': () => { const S = sel(), k = S.length && S.every(i => jobOf(i) === jobOf(S[0])) ? jobOf(S[0]) : null, pic = S.every(i => i.t === 'pic'); return ['Laser', pic ? `<p class="pe-hint">A photo has no lines for the laser to follow. Turn it into shapes first, then you can mark each one.</p>${S.length === 1 && S[0].src ? btn('split', '', `${icon('layers')} Make layers`, null, 'pe-main') : ''}` : `<p class="pe-hint">What should the laser do with ${S.length > 1 ? 'these' : 'this'}?</p><div class="pe-ops pe-jobs">${Object.entries(JOBS).map(([v, [n, , t]]) => `<button data-do="job" data-v="${v}" aria-pressed="${k === v}">${dot(v)}<span><b>${n}</b>${t}</span></button>`).join('')}<button data-do="job" data-v="" aria-pressed="${k === ''}">${dot('none')}<span><b>Color only</b>The laser skips it</span></button></div><div class="pe-stack">${btn('panel', 'lasers', `${icon('eye')} See what the laser will do`, null, 'pe-line')}</div>`]; },
-  lasers: () => { const d = ed.d, p = partsNow(d); if (!p) work(d); return ['Laser files', `<div class="pe-lasers">${p ? look(p, d) : '<p class="pe-hint" role="status">Working it out…</p>'}</div>${p && (p.empty || p.fail) ? '' : `${btn('laserall', '', `${icon('down')} Save every kind in one zip`, null, 'pe-main')}<h3>Or just the one you need</h3><div class="pe-kinds2">${FORMATS.map(([k, n, t]) => `<button data-do="laserone" data-v="${k}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>${vectorOnly(d) ? `<h3>Sell it</h3><p class="pe-hint">People pay, and download all of these.</p>${btn('site-files', '', 'Sell these files as a download')}` : ''}`}`]; }
+  lasers: () => { const d = ed.d, p = partsNow(d); if (!p) work(d); return ['Laser files', `<div class="pe-lasers">${p ? look(p, d) : '<p class="pe-hint" role="status">Working it out…</p>'}</div>${p && (p.empty || p.fail) ? '' : `${p ? btn('watch', '', `${icon('play')} Watch it cut and check it`, null, 'pe-main') + costBox(p, d) : ''}<h3>Save the files</h3>${btn('laserall', '', `${icon('down')} Save every kind in one zip`, null, 'pe-line')}<h3>Or just the one you need</h3><div class="pe-kinds2">${FORMATS.map(([k, n, t]) => `<button data-do="laserone" data-v="${k}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>${vectorOnly(d) ? `<h3>Sell it</h3><p class="pe-hint">People pay, and download all of these.</p>${btn('site-files', '', 'Sell these files as a download')}` : ''}`}`]; }
 };
 let busy = 0; async function work(d) { const me = ed, k = key(d); if (busy === k) return; busy = k; await new Promise(r => setTimeout(r, 40)); try { await parts(d); } catch (e) { console.error(e); seen.k = k; seen.p = { fail: 1, cut: [], score: [], engrave: [] }; } if (busy === k) busy = 0; if (ed === me && ed.tab === 'lasers') { if (key(ed.d) === k) again(); else work(ed.d); } }
 
 /* ---------- a design as a set of files ---------- */
 /* just the part the laser drawing covers, so the picture and the lines are the same size and sit on top of each other */
-const trimmed = (d, p) => { const K = d.dpi / 25.4, x = p.x * K, y = p.y * K; return { ...d, w: p.w * K, h: p.h * K, items: d.items.map(i => ({ ...i, x: i.x - x, y: i.y - y })) }; };
-const colored = d => d.items.some(i => !i.hide && !jobOf(i)) || d.bg && d.bg !== 'none';
+export const trimmed = (d, p) => { const K = d.dpi / 25.4, x = p.x * K, y = p.y * K; return { ...d, w: p.w * K, h: p.h * K, items: d.items.map(i => ({ ...i, x: i.x - x, y: i.y - y })) }; };
+export const colored = d => d.items.some(i => !i.hide && !jobOf(i)) || d.bg && d.bg !== 'none';
 export async function designSet(d, want, name = 'Design') {
   await getReady(d); const p = await parts(d); if (p.empty) throw Object.assign(Error('empty'), { plain: 'There’s nothing here the laser can follow. Add some words or a shape.' }); const t = trimmed(d, p), c = render(t, 420 / Math.max(t.w, t.h), { paper: '#FFFFFF' }), out = await writeFiles(p, want, { title: name, cover: c.toDataURL('image/png') });
   if (want.includes('png')) { const { blob } = await bigPicture(t, d.dpi > 150 ? Math.max(1, Math.min(4, 300 / d.dpi)) : 2, {}, (q, dpi) => sizedPng(q, dpi)); out.png = new Uint8Array(await blob.arrayBuffer()); }
@@ -36,10 +37,10 @@ export async function designSet(d, want, name = 'Design') {
 }
 export const named = (base, files) => FORMATS.flatMap(([k]) => [...(files[k] ? [[`${base}.${k}`, files[k]]] : []), ...(k === 'svg' && files.color ? [[`${base}-color.svg`, files.color]] : [])]);
 /* how it'll look for real: the board in wood, the engraving burned in, and any color printed on top */
-export async function onWood(d, max = 900) {
-  await getReady(d); const p = await parts(d); if (p.empty) return null; const m = max * .04, k = (max - 2 * m) / Math.max(p.w, p.h), c = sheet(p.w * k + 2 * m, p.h * k + 2 * m), x = c.getContext('2d'), P = l => new Path2D(l.map(q => q.map(([a, ...v]) => a + v.join(' ')).join('')).join('')), wood = (await load3d()).woodTile('light'), t = trimmed(d, p);
-  const shut = p.cut.filter(q => q.at(-1)[0] === 'Z'), board = P(shut.length ? shut : [[['M', 0, 0], ['L', p.w, 0], ['L', p.w, p.h], ['L', 0, p.h], ['Z']]]); x.translate(m, m); x.scale(k, k); const f = x.createPattern(wood, 'repeat'), s = Math.max(p.w, p.h) * .7 / wood.width; f.setTransform(new DOMMatrix([s, 0, 0, s, 0, 0])); x.save(); x.shadowColor = 'rgba(70,46,30,.4)'; x.shadowBlur = max * .012; x.shadowOffsetY = max * .005; x.fillStyle = f; x.fill(board, 'evenodd'); x.restore();
-  if (colored(d)) { x.save(); x.clip(board, 'evenodd'); const q = render({ ...t, items: t.items.filter(i => !jobOf(i)) }, k * 25.4 / d.dpi); x.drawImage(q, 0, 0, p.w, p.h); x.restore(); } x.fillStyle = 'rgba(66,36,18,.86)'; x.fill(P(p.engrave), 'evenodd'); x.lineJoin = 'round'; x.lineWidth = Math.max(.35, 1.2 / k); x.strokeStyle = 'rgba(84,48,26,.8)'; x.stroke(P(p.score)); x.strokeStyle = 'rgba(84,48,26,.55)'; x.lineWidth = .8 / k; x.stroke(P(p.cut)); return c;
+export async function onWood(d, max = 900, bare) {
+  await getReady(d); const p = await parts(d); if (p.empty) return null; const m = bare ? 0 : max * .04, k = (max - 2 * m) / Math.max(p.w, p.h), c = sheet(p.w * k + 2 * m, p.h * k + 2 * m), x = c.getContext('2d'), P = l => new Path2D(l.map(q => q.map(([a, ...v]) => a + v.join(' ')).join('')).join('')), wood = (await load3d()).woodTile('light'), t = trimmed(d, p);
+  const shut = p.cut.filter(q => q.at(-1)[0] === 'Z'), board = P(shut.length ? shut : [[['M', 0, 0], ['L', p.w, 0], ['L', p.w, p.h], ['L', 0, p.h], ['Z']]]); x.translate(m, m); x.scale(k, k); const f = x.createPattern(wood, 'repeat'), s = Math.max(p.w, p.h) * .7 / wood.width; f.setTransform(new DOMMatrix([s, 0, 0, s, 0, 0])); x.save(); if (!bare) x.shadowColor = 'rgba(70,46,30,.4)'; x.shadowBlur = max * .012; x.shadowOffsetY = max * .005; x.fillStyle = f; x.fill(board, 'evenodd'); x.restore();
+  if (colored(d)) { x.save(); x.clip(board, 'evenodd'); const q = render({ ...t, items: t.items.filter(i => !jobOf(i)) }, k * 25.4 / d.dpi); x.drawImage(q, 0, 0, p.w, p.h); x.restore(); } if (!(bare && p.auto === 'edge')) { x.fillStyle = 'rgba(66,36,18,.86)'; x.fill(P(p.engrave), 'evenodd'); x.lineJoin = 'round'; x.lineWidth = Math.max(.35, 1.2 / k); x.strokeStyle = 'rgba(84,48,26,.8)'; x.stroke(P(p.score)); } x.lineJoin = 'round'; x.strokeStyle = 'rgba(84,48,26,.55)'; x.lineWidth = .8 / k; x.stroke(P(p.cut)); return c;
 }
 async function save(el, f) { const h = el.innerHTML; if (el.disabled) return; el.disabled = true; el.innerHTML = 'One moment…'; await new Promise(r => setTimeout(r, 30)); try { await f(); } catch (e) { if (!e.plain) console.error(e); toast(e.plain || 'That file couldn’t be made. Close some other tabs and try again.'); } if (el.isConnected) { el.disabled = false; el.innerHTML = h; } }
 const MIME = { svg: 'image/svg+xml', png: 'image/png', pdf: 'application/pdf' };

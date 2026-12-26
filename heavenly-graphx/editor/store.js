@@ -23,7 +23,7 @@ export function need(id) {
   if (!id || pics.has(id)) return Promise.resolve(pics.get(id)); if (waits.has(id)) return waits.get(id);
   const p = (async () => { let bmp, from = ''; if (id.startsWith('site:')) { const im = new Image(); im.src = id.slice(5); await im.decode(); bmp = sheet(im.naturalWidth, im.naturalHeight); bmp.getContext('2d').drawImage(im, 0, 0); } else { const r = await vault.get('pictures', id); if (!r) throw Error('gone'); const im = await decode(r.blob); bmp = sheet(r.w, r.h); bmp.getContext('2d').drawImage(im, 0, 0, r.w, r.h); from = r.from; } const v = { bmp, w: bmp.width, h: bmp.height, from }; pics.set(id, v); return v; })().finally(() => waits.delete(id)); waits.set(id, p); return p;
 }
-export const usedIn = d => [...new Set([d.bg?.src, ...d.items.map(i => i.src)].filter(Boolean))];
+export const usedIn = d => [...new Set([d.bg?.src, ...d.items.flatMap(i => [i.src, i.raw])].filter(Boolean))];
 export const needAll = d => Promise.all([...usedIn(d).map(id => need(id).catch(() => null)), needFonts(d.items.filter(i => i.t === 'text'))]);
 /* let go of pictures nobody is looking at, so a long afternoon of designing doesn't fill the computer's memory */
 export const tidy = keep => { for (const id of pics.keys()) if (!keep.has(id)) { pics.delete(id); forget(id); } };

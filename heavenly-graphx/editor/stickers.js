@@ -1,5 +1,6 @@
 /* Full-color stickers, drawn for her shop. Each one is a stack of plain shapes, so every color in it can be changed and it stays sharp at any size.
    They're drawn in a box 100 wide and 100 tall. name: [what she sees, group, other words she might type, layers from back to front]. A layer is [color, outline] or [color, line, how thick]. */
+import { MORE_STICKERS } from './stickers-more.js';
 const n = v => +v.toFixed(2), PI = Math.PI;
 /* an oval, a box with round corners, straight lines, a smooth outline through some points, and a smooth line that doesn't close */
 const E = (x, y, a, b = a, t = 0) => { const k = .5523, c = Math.cos(t * PI / 180), s = Math.sin(t * PI / 180), q = (u, v) => `${n(x + u * a * c - v * b * s)} ${n(y + u * a * s + v * b * c)}`; return `M${q(1, 0)}C${q(1, k)} ${q(k, 1)} ${q(0, 1)}C${q(-k, 1)} ${q(-1, k)} ${q(-1, 0)}C${q(-1, -k)} ${q(-k, -1)} ${q(0, -1)}C${q(k, -1)} ${q(1, -k)} ${q(1, 0)}Z`; };
@@ -76,7 +77,9 @@ export const STICKERS = {
   scissors: ['Hair scissors', GO, 'salon stylist barber cut', [[GY, L(33, 4, 40, 6, 70, 68, 62, 72)], ['#BDBAB6', L(67, 4, 60, 6, 30, 68, 38, 72)], [RO, E(32, 78, 14, 16, 20) + E(32, 78, 7.500, 9.500, 20)], [RO, E(68, 78, 14, 16, -20) + E(68, 78, 7.500, 9.500, -20)], [K, E(50, 40, 2.600)]]],
   yarn: ['Yarn', GO, 'crochet knit craft', [['#8A5A3C', L(78, 4, 82, 6, 44, 70, 40, 68) + L(22, 4, 18, 6, 56, 70, 60, 68)], [YE, E(80, 5, 4.500) + E(20, 5, 4.500)], [RO, E(50, 61, 34)], ['#F2B7BE', A(20, 48, 42, 46, 66, 62, 74, 82), 2.500], ['#F2B7BE', A(17, 60, 38, 57, 58, 72, 62, 92), 2.500], ['#F2B7BE', A(20, 76, 34, 72, 46, 82, 48, 94), 2.500], ['#F2B7BE', A(34, 31, 56, 36, 76, 52, 83, 68), 2.500], [RO, A(80, 78, 88, 90, 96, 86), 3]]]
 };
-export const STICKERGROUPS = [...new Set(Object.values(STICKERS).map(s => s[1]))];
+Object.assign(STICKERS, MORE_STICKERS({ E, R, L, B, A, ring, pt, petal, star, heart, eyes, smile, cheeks, bow, coil, blade, n, K, W, CR, PK, RO, RD, OR, YE, GR, DG, MI, BL, NV, PU, BR, TA, GY, CH }));
+for (const [g, l] of Object.entries({ Pets: ['puppy', 'kitty'], Farm: ['highland', 'goose'], 'Wild and sea': ['gator', 'flamingo', 'frog', 'hedgehog', 'ladybug', 'crab', 'octopus', 'jelly', 'snail', 'seaturtle', 'axolotl'], 'Cars and trucks': ['bus', 'fire'], Sports: ['pickle'], 'Jobs and hobbies': ['polish', 'lipstick', 'scissors', 'yarn'] })) for (const k of l) STICKERS[k][1] = g;
+export const STICKERGROUPS = ['Pets', 'Farm', 'Wild and sea', 'Flowers', 'Fruits and veggies', 'Food and treats', 'Holidays', 'Baby', 'Weddings and parties', 'Faith', 'Jobs and hobbies', 'Sports', 'Cars and trucks', 'Fun'];
 /* how much room it takes up in its box, worked out from the outlines */
 const sizes = new Map(); export function roomOf(k) { let s = sizes.get(k); if (!s) { let q = [1e9, 1e9, -1e9, -1e9]; for (const [, d, w = 0] of STICKERS[k][3]) { const v = d.match(/-?[\d.]+/g).map(Number); for (let i = 0; i < v.length; i += 2) q = [Math.min(q[0], v[i] - w / 2), Math.min(q[1], v[i + 1] - w / 2), Math.max(q[2], v[i] + w / 2), Math.max(q[3], v[i + 1] + w / 2)]; } sizes.set(k, s = [q[0], q[1], q[2] - q[0], q[3] - q[1]]); } return s; }
 /* draw one inside a circle, for the little pictures and for backgrounds */

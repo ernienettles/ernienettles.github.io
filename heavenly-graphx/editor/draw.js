@@ -22,7 +22,10 @@ Object.assign(BASIC, BLANKS, CUTOUTS);
 const shapeBox = new Map();
 /* any shape as { path, w, h }. The ones from GraphX It come out of its own cutter, so holes are holes. */
 /* fetch the extra art if anything here is drawn with it */
-let art = null; export const needArt = d => art || (d && !/"p:|"p-|"fl-|"(sh|mask)":"h[a-z]+"/.test(JSON.stringify(d)) ? null : art = import('./designs/art.js').then(() => 1, e => { art = null; throw e; }));
+let art = null, cuts = null; const getArt = () => art ||= import('./designs/art.js').then(() => 1, e => { art = null; throw e; });
+/* the laser cutouts, frames and name plates are big, so they come only when she looks through the shapes or a design has one */
+export const needCuts = () => cuts ||= Promise.all([import('./cutouts-more.js'), import('./frames.js')]).then(([c, f]) => { Object.assign(BASIC, c.MORE_CUTOUTS, f.FRAMES); return 1; }, e => { cuts = null; throw e; });
+export const needArt = d => { if (!d) return getArt(); const t = JSON.stringify(d); return Promise.all([/"p:|"p-|"fl-|"(sh|mask)":"h[a-z]+"/.test(t) ? getArt() : null, /"(sh|mask)":"(n|sg)-/.test(t) ? needCuts() : null]); };
 export function shapeOf(id) {
   if (shapeBox.has(id)) return shapeBox.get(id); let s;
   if (BASIC[id]) s = { d: BASIC[id][1], w: 100, h: 100, basic: 1 };

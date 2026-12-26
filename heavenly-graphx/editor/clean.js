@@ -3,9 +3,10 @@
 import { sheet } from './draw.js';
 /* a few helpers work on different squares at the same time, which makes it several times faster */
 let crew = []; const quit = () => { crew.forEach(w => w.terminate()); crew = []; };
-let nap; function run({ px, w, h, kind }, tick) {
+let nap; const run = (m, tick) => once(m, tick).catch(e => { if (e.message !== 'slow') throw e; return once(m, tick); });   /* if a helper gets stuck, start over with fresh ones */
+function once({ px, w, h, kind }, tick) {
   clearTimeout(nap); const S = 4, T = 96, P = 10, W = w * S, out = new Uint8ClampedArray(W * h * S * 4), jobs = []; for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) jobs.push([x, y]); const all = jobs.length, want = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, all)); while (crew.length < want) crew.push(new Worker(new URL('./clean-worker.js', import.meta.url), { type: 'module' }));
-  return new Promise((ok, no) => { let done = 0, over = 0, t; const fail = e => { if (over) return; over = 1; clearTimeout(t); quit(); no(e); }, watch = () => { clearTimeout(t); t = setTimeout(() => fail(Error('slow')), 90000); }; watch();
+  return new Promise((ok, no) => { let done = 0, over = 0, t; const fail = e => { if (over) return; over = 1; clearTimeout(t); quit(); no(e); }, watch = () => { clearTimeout(t); t = setTimeout(() => document.hidden ? watch() : fail(Error('slow')), 45000); }; watch();
     const next = q => { const j = jobs.shift(); if (!j) return; const [x0, y0] = j, tw = Math.min(T, w - x0), th = Math.min(T, h - y0), a = Math.max(0, x0 - P), b = Math.max(0, y0 - P), c = Math.min(w, x0 + tw + P), d = Math.min(h, y0 + th + P), m = new Uint8ClampedArray((c - a) * (d - b) * 4); for (let y = b; y < d; y++) m.set(px.subarray((y * w + a) * 4, (y * w + c) * 4), (y - b) * (c - a) * 4);
       q.onerror = e => fail(Error(e.message || 'worker')); q.onmessage = ({ data }) => { if (over) return; if (data.error) return fail(Error(data.error)); for (let y = 0; y < th * S; y++) out.set(data.r.subarray(y * tw * S * 4, (y + 1) * tw * S * 4), ((y0 * S + y) * W + x0 * S) * 4); watch(); tick?.(++done / all); if (done === all) { over = 1; clearTimeout(t); nap = setTimeout(quit, 60000); ok(out); } else next(q); }; q.postMessage({ px: m, w: c - a, h: d - b, l: x0 - a, t: y0 - b, tw, th, kind }, [m.buffer]); };
     crew.slice(0, want).forEach(next); });

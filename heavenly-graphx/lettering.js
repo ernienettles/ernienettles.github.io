@@ -19,7 +19,7 @@ const fontWait = {};
 /* the outlines, for drawing and cutting. The first six styles are always there. */
 async function needFont(id) {
   const all = await glyphs(); GLYPHS = all; if (!id || all[id] || !STYLES.has(id)) return;
-  await (fontWait[id] ||= Promise.all([import('./graphx-it/letters.js?v=635943'), fontFile(id)]).then(([m, data]) => { all[id] = m.readFont(data).font; }).catch(e => { delete fontWait[id]; throw e; }));
+  await (fontWait[id] ||= Promise.all([import('./graphx-it/letters.js?v=635944'), fontFile(id)]).then(([m, data]) => { all[id] = m.readFont(data).font; }).catch(e => { delete fontWait[id]; throw e; }));
 }
 /* every style a design uses. One that won't load falls back to Brush instead of stopping everything. */
 const fontsIn = d => { const got = new Set(), look = v => { if (Array.isArray(v)) v.forEach(look); else if (v && typeof v === 'object') for (const k in v) k === 'font' && typeof v[k] === 'string' ? got.add(v[k]) : k !== 'paths' && look(v[k]); }; look(d); return [...got]; };
@@ -46,7 +46,7 @@ const loved = () => S.favFonts || [];
 /* the fonts installed on her computer. Chrome and Edge can list them once she says yes. One is copied into this browser when she picks it. */
 const PC = new Map(), canPC = () => 'queryLocalFonts' in window && !/Android|iPhone|iPad/.test(navigator.userAgent);
 async function listPC() { const l = await window.queryLocalFonts(); PC.clear(); for (const f of l) { const n = f.fullName.replace(/\s+Regular$/i, ''); if (!/^(webdings|wingdings|marlett|symbol|segoe (mdl2|fluent|ui emoji|ui symbol)|hololens)/i.test(n)) PC.set('pc:' + f.postscriptName, { id: 'pc:' + f.postscriptName, n, pc: f }); } return PC.size; }
-async function adopt(f) { const had = (S.myFonts || []).find(q => q.n === f.n); if (had) return had.id; const [m, data] = await Promise.all([import('./graphx-it/letters.js?v=635943'), f.pc.blob().then(b => b.arrayBuffer())]), x = m.readFont(data, f.pc.postscriptName); if (!x.font.a && !x.font.A) throw Error('no letters'); return ownFont(f.n, x); }
+async function adopt(f) { const had = (S.myFonts || []).find(q => q.n === f.n); if (had) return had.id; const [m, data] = await Promise.all([import('./graphx-it/letters.js?v=635944'), f.pc.blob().then(b => b.arrayBuffer())]), x = m.readFont(data, f.pc.postscriptName); if (!x.font.a && !x.font.A) throw Error('no letters'); return ownFont(f.n, x); }
 async function ownFont(n, x) { const id = uid('own'); await vault.put('fonts', { id, n, data: x.data }); (S.myFonts ||= []).unshift({ id, n }); STYLES.set(id, { id, n, own: 1 }); (await glyphs())[id] = x.font; return id; }
 function fontList() {
   const q = fp.find.trim().toLowerCase(), all = [...STYLES.values()].filter(f => !f.base), mine = all.filter(f => f.own), by = { love: () => loved().map(k => STYLES.get(k)).filter(Boolean), last: () => (S.lastFonts || []).map(k => STYLES.get(k)).filter(f => f && !f.base), own: () => mine, pc: () => [...PC.values()], all: () => [...mine, ...all.filter(f => !f.own)] };
@@ -87,7 +87,7 @@ async function unzip(buf, want = /\.(ttf|otf|ttc|woff)$/i) {
 }
 INPUT['fp-add'] = async el => {
   const files = []; let bad = 0, got = 0, have = 0; for (const f of el.files) { const buf = await f.arrayBuffer(); if (/\.zip$/i.test(f.name)) files.push(...await unzip(buf).catch(() => [])); else files.push({ name: f.name, data: buf }); }
-  el.value = ''; const m = await import('./graphx-it/letters.js?v=635943').catch(() => null); if (!m) return toast('That didn’t load. Check your connection and try again.');
+  el.value = ''; const m = await import('./graphx-it/letters.js?v=635944').catch(() => null); if (!m) return toast('That didn’t load. Check your connection and try again.');
   for (const f of files) try {
     /* the same font often comes twice, once as TTF and once as OTF */
     const x = m.readFont(f.data), n = f.name.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+regular$/i, '').trim().slice(0, 40) || x.name; if (!x.font.a && !x.font.A) throw Error('no letters'); if ((S.myFonts || []).some(q => q.n === n)) { have++; continue; }

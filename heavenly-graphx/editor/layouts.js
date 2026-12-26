@@ -13,6 +13,8 @@ export function resized(d, w, h, dpi = d.dpi) {
     /* things along an edge stay along it */
     if (!full && !tall) { const edge = (p, s, S, N) => { const a = (p - s / 2) / S, b = (p + s / 2) / S; return a < .14 && b < .5 ? N === w ? (p * k) : p * k : b > .86 && a > .5 ? N - (S - p) * k : null; }, a = edge(i.x, i.w, d.w, w), b = edge(i.y, i.h, d.h, h); if (a != null && b != null) { o.x = a; o.y = b; } } if (i.size) o.size = i.size * k; return o; }); return { w, h, dpi, items };
 }
+/* the page a customer's picture starts on: 6 inches on its longest side, with a little room around it */
+export const jobPage = (w, h) => { const k = 1800 / Math.max(w, h), m = 200; return { w: w * k + m, h: h * k + m, dpi: 300, bg: 'none', at: { x: (w * k + m) / 2, y: (h * k + m) / 2, w: w * k, h: h * k } }; };
 export const frameFor = (w, h) => ({ t: 'pic', src: '', w, h, r: 0, frame: 1 });
 
 /* ---- helpers for writing a design by hand. Places and sizes are parts of a 100-wide page, measured from the top left. ---- */

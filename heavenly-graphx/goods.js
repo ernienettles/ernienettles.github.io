@@ -68,10 +68,11 @@ const LOGO = () => ({ ...LOGO_START, ...S.logo }), logoNames = d => d.way === 'n
 const logoCount = d => d.way === 'names' ? Math.max(1, logoNames(d).length) : Math.max(1, d.qty);
 const logoMaker = (d, i = 0) => d.way === 'words' ? d.words : d.way === 'names' ? logoNames(d)[i] || '' : '';
 /* keep the see-through parts of a logo, and keep the file small */
+let logoSoft = '';
 async function keepLogo(file) {
   const url = URL.createObjectURL(file); let im; try { im = await loadPic(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   const w = im.naturalWidth || 900, h = im.naturalHeight || 900, k = Math.min(1, 900 / Math.max(w, h)) * (file.type === 'image/svg+xml' ? Math.max(1, 900 / Math.max(w, h)) : 1), c = newCanvas(w * k, h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-  const u = c.toDataURL('image/webp', .9); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/png');
+  logoSoft = file.type === 'image/svg+xml' ? '' : softPic(im); const u = c.toDataURL('image/webp', .9); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/png');
 }
 /* take a plain background off by soaking in from the edges, then trim to what is left. Also finds the logo's main colors. */
 function logoArt(im, clean) {
@@ -112,7 +113,7 @@ function logoPage() {
     <label class="agree"><input type="checkbox" id="lg-ok"><span>This is my business’s logo, or I have permission to use it.</span></label>
     ${orderNote('logo-clip')}<div class="tool-buy"><div><b id="lg-price"></b><span id="lg-say"></span></div><button class="btn" data-act="lg-add">${orderWords('logo-clip')}</button></div>${mark}</section></div></div>`;
 }
-const logoUp = d => `<b>Add your logo</b><p class="small">A PNG or JPG works. The biggest one you have will print the best.</p>${d.src ? `<div class="lg-have"><img src="${d.src}" alt="${d.sample ? 'Our example logo' : 'Your logo'}">${lg?.art?.plain ? `<label class="agree"><input type="checkbox" data-in="lg-clean" ${d.clean ? 'checked' : ''}><span>Take off the plain background</span></label>` : ''}</div>` : ''}<div class="row"><label class="btn ${d.src && !d.sample ? 'btn-line btn-small' : ''}">${d.src && !d.sample ? 'Use a different logo' : 'Choose your logo'}<input class="sr" type="file" accept="image/*" data-in="lg-file"></label>${d.src ? '' : '<button class="btn btn-line" data-act="lg-sample">Try our example</button>'}</div><label class="field">Name of your business<input data-in="lg-biz" maxlength="50" value="${esc(d.biz)}" autocomplete="organization"></label>`;
+const logoUp = d => `<b>Add your logo</b><p class="small">A PNG or JPG works. The biggest one you have will print the best.</p>${d.src ? `<div class="lg-have"><img src="${d.src}" alt="${d.sample ? 'Our example logo' : 'Your logo'}">${lg?.art?.plain ? `<label class="agree"><input type="checkbox" data-in="lg-clean" ${d.clean ? 'checked' : ''}><span>Take off the plain background</span></label>` : ''}</div>${d.soft ? `<p class="small pic-soft">${esc(d.soft)}</p>` : ''}` : ''}<div class="row"><label class="btn ${d.src && !d.sample ? 'btn-line btn-small' : ''}">${d.src && !d.sample ? 'Use a different logo' : 'Choose your logo'}<input class="sr" type="file" accept="image/*" data-in="lg-file"></label>${d.src ? '' : '<button class="btn btn-line" data-act="lg-sample">Try our example</button>'}</div><label class="field">Name of your business<input data-in="lg-biz" maxlength="50" value="${esc(d.biz)}" autocomplete="organization"></label>`;
 const fontPicks = (act, now, text) => `<div class="fonts" role="group" aria-label="Lettering">${fontRow(act, now, text)}</div>`;
 const inkList = d => [...new Set(['black', 'white', ...(lg?.art?.tones || []), 'red', 'hotpink', 'navy', 'forest', 'walnut'])];
 const logoWords = d => d.way === 'words' || d.way === 'names' ? `${d.way === 'words' ? `<label class="field">What should it say?<input data-in="lg-text" maxlength="26" value="${esc(d.words)}" autocomplete="off"></label>` : `<label class="field">Everybody’s name, one on each line<textarea data-in="lg-names" rows="5" spellcheck="false" placeholder="Kayla&#10;Brooke&#10;Emma">${esc(d.names)}</textarea></label><p class="small">You get one clip for each name.</p>`}${fontPicks('lg-font', d.font, d.way === 'words' ? canSay(d.words, 10) : logoNames(d)[0])}<h3>Lettering color</h3>${chipRow('lg-ink', inkList(d), d.ink)}` : '';
@@ -147,12 +148,12 @@ async function logoFile(d, kind) {
   } catch (e) { console.error(e); toast('The file couldn’t be made. Refresh the page and try again.'); }
 }
 Object.assign(INPUT, {
-  'lg-file': async el => { const f = el.files[0]; if (!f) return; try { const src = await keepLogo(f); logoSet({ src, clean: 1, sample: 0 }, 1); await logoRedo(); sound('sprinkle'); } catch (e) { console.error(e); toast('That picture wouldn’t open. Try a PNG or JPG.'); } },
+  'lg-file': async el => { const f = el.files[0]; if (!f) return; try { const src = await keepLogo(f); logoSet({ src, clean: 1, sample: 0, soft: logoSoft }, 1); await logoRedo(); sound('sprinkle'); } catch (e) { console.error(e); toast('That picture wouldn’t open. Try a PNG or JPG.'); } },
   'lg-clean': el => { logoSet({ clean: el.checked ? 1 : 0 }, 1); logoRedo(); }, 'lg-biz': el => logoSet({ biz: el.value }, 1), 'lg-size': el => logoSet({ size: +el.value }), 'lg-text': el => { const v = canSay(el.value, 26); if (v !== el.value) el.value = v; logoSet({ words: v }); }, 'lg-names': el => { const at = el.value.slice(0, el.selectionStart).split('\n').length - 1; lg.i = at; logoSet({ names: el.value }); },
   'lg-qty': el => logoSet({ qty: Math.min(200, Math.max(1, parseInt(el.value, 10) || 1)) }, 1), 'lg-fill-any': el => { logoSet({ fill: el.value.toUpperCase() }); pressed('lg-fill', ''); }, 'lg-ink-any': el => { logoSet({ ink: el.value.toUpperCase() }); pressed('lg-ink', ''); }
 });
 Object.assign(ACT, {
-  'lg-sample': async () => { try { const b = await (await fetch('img/logo-example.webp')).blob(); logoSet({ src: await keepLogo(b), clean: 1, sample: 1, fill: LOGO().fill === 'white' ? 'blush' : LOGO().fill }, 1); await logoRedo(); sound('sprinkle'); } catch { toast('The example didn’t load. Try again.'); } },
+  'lg-sample': async () => { try { const b = await (await fetch('img/logo-example.webp')).blob(); logoSet({ src: await keepLogo(b), clean: 1, sample: 1, soft: '', fill: LOGO().fill === 'white' ? 'blush' : LOGO().fill }, 1); await logoRedo(); sound('sprinkle'); } catch { toast('The example didn’t load. Try again.'); } },
   'lg-way': el => { sound('tick'); logoSet({ way: el.dataset.v }); pressed('lg-way', el.dataset.v); $('#lg-words').innerHTML = logoWords(LOGO()); $('#lg-many').hidden = el.dataset.v === 'names'; },
   'lg-font': el => { sound('tick'); logoSet({ font: el.dataset.v }); pressed('lg-font', el.dataset.v); }, 'lg-ink': el => { sound('tick'); logoSet({ ink: el.dataset.v }); pressed('lg-ink', el.dataset.v); }, 'lg-claw': el => { sound('tick'); logoSet({ claw: el.dataset.v }); pressed('lg-claw', el.dataset.v); },
   'lg-fill': el => { sound('tick'); const v = el.dataset.v, dark = lumOf(finOf(v).c) < 110, ink = LOGO().ink; logoSet({ fill: v, ...(ink === 'black' && dark ? { ink: 'white' } : ink === 'white' && !dark ? { ink: 'black' } : {}) }); pressed('lg-fill', v); pressed('lg-ink', LOGO().ink); },

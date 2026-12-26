@@ -1,5 +1,5 @@
 /* Getting a finished design out of the editor: saving it to her computer, or putting it on her site. */
-import { sheet, render, setText } from './draw.js';
+import { sheet, render, setText, weldText, shaped, isShaped } from './draw.js';
 import { usedIn } from './store.js';
 import { cutOpts } from './job.js';
 import { designSvg, cutPair, bigPicture, vectorOnly, mmOf, getReady, shapeSteps, textSteps, loopsOf, boxOfPath } from './svg.js';
@@ -59,12 +59,12 @@ export async function toBoard(d, blankId) {
   for (let i of d.items) {
     if (i.hide) continue; if (i.bits) i = { ...i, fill: i.cs[i.bits.find(b => b.c != null)?.c] || 'none' }; if (i.t === 'pic') { left.add(i.src ? 'pictures' : 'empty picture spots'); continue; } if (i.t === 'shape' && i.w >= d.w * .92 && i.h >= d.h * .92 && !parts.length) { full = 1; fill = solid(i.fill) || fill; if (i.sh === 'circle' && B.bases?.includes('circle')) base = 'circle'; if (i.sh === 'scallop' && B.bases?.includes('scallop')) base = 'scallop'; continue; }
     const a = (i.r || 0) * Math.PI / 180, spin = (x, y) => [i.x + x * Math.cos(a) - y * Math.sin(a), i.y + x * Math.sin(a) + y * Math.cos(a)];
-    if (i.t === 'text') {
+    const odd1 = i.t === 'text' && (isShaped(i) || i.road); if (i.t === 'text' && !odd1) {
       if (i.curve) left.add('curves in words (they’ll be straight)'); const { odd } = textSteps(i); if (odd.length) left.add('emoji'); const rows = []; let y = null; const flat = { ...i, curve: 0 }; for (const g of setText(flat).out) { if (g.y !== y) { rows.push([]); y = g.y; } rows.at(-1).push(g); }
       for (const r of rows) { const text = r.map(g => g.g ? g.c : ' ').join('').replace(/\s+/g, ' ').trim(); if (!text) continue; const k = i.size / 1000; let p = ''; for (const g of r) if (g.g?.p) p += path(moveAll(g.g.p, k, g.x, g.y)); const q = boxOfPath(p); if (!q.w) continue; const [x, yy] = spin((q.x + q.w / 2) * (i.fx ? -1 : 1), q.y + q.h / 2); parts.push({ x, y: yy, w: q.w, h: q.h, a, make: K => ({ type: 'text', text: text.slice(0, 40), font: i.font, s: q.w * K / m.wordWidth(GLYPHS, i.font, text), fill: solid(i.fill) || '#38402B', edge: solid(i.line?.c) || 'none' }) }); }
       continue;
     }
-    let loops, stroke = 0; if (i.t === 'draw') { loops = loopsOf(shapeLike(i), 6); stroke = i.pen * Math.min(i.w / i.w0, i.h / i.h0); } else if (!solid(i.fill)) { left.add('outlines with nothing inside'); continue; } else loops = loopsOf(shapeSteps(i), 8);
+    let loops, stroke = 0; if (odd1) loops = ((isShaped(i) && shaped(i) || weldText(i))?.all || []).flatMap(q => [q.o, ...q.h]); else if (i.t === 'draw') { loops = loopsOf(shapeLike(i), 6); stroke = i.pen * Math.min(i.w / i.w0, i.h / i.h0); } else if (!solid(i.fill)) { left.add('outlines with nothing inside'); continue; } else loops = loopsOf(shapeSteps(i), 8);
     const lib = i.t === 'shape' && (GXS.shapes[i.sh] ? i.sh : NEAR[i.sh]), S0 = lib && GXS.shapes[lib]; let native = 0; if (S0) { const P = S0.add.flat(), X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); native = { w: (x1 - x0) * .026, h: (y1 - y0) * .026, cx: (x0 + x1) / 2 * .026, cy: (y0 + y1) / 2 * .026 }; if (Math.abs(i.w / i.h / (native.w / native.h) - 1) > .05 || i.round) native = 0; }
     parts.push({ x: i.x, y: i.y, w: i.w, h: i.h, a, make: K => { const o = { fill: solid(i.fill) || '#38402B', edge: i.t === 'shape' && solid(i.line?.c) || 'none' };
       if (native) { const s = i.w * K / native.w, r = -a + (i.fy ? Math.PI : 0), flip = !!i.fx !== !!i.fy, ux = native.cx * s * (flip ? -1 : 1), uy = native.cy * s; return { type: 'shape', shape: lib, s, ...(flip ? { flip: true } : {}), ...o, r, dx: -(ux * Math.cos(r) - uy * Math.sin(r)), dy: -(ux * Math.sin(r) + uy * Math.cos(r)) }; }

@@ -52,13 +52,13 @@ const allItems = `<a class="all-items" href="#/graphx-it">${icon('back')} See ev
 let nextItem = null;
 const ideaPic = k => { const x = !GX.blanks[k].mine && starters().find(([, x]) => x.blank === k); return x ? `<img src="${esc(x[1].img || `img/start-${x[0]}.webp`)}" alt="" width="280" height="230" loading="lazy">` : itemPic(k); };
 const pickPage = () => { const all = itemOrder(), card = (h, img, k, t, p) => `<a class="promo" href="#/graphx-it/${h}"><img src="img/${img}.webp" alt="" width="560" height="350"><span><b>${t}</b>${p}${fullFlag(k)}</span></a>`;
-  return `<div class="tool-page pick-page"><div class="wrap"><header class="page-head"><h1>GraphX It</h1><p>What do you want to make? Pick one and you can design it yourself.</p></header>
+  return `<div class="tool-page pick-page"><div class="wrap"><header class="page-head">${toolSay('pick')}</header>
   <div class="pick-two">${card('clip', 'hero-clip', 'name-clip', 'Name clip', `Pick a pattern and put a name on it. ${money(blankPrice('clip'))}.`)}${card('drawing', 'draw-after', 'drawing', 'Use a drawing', 'Upload a drawing or handwriting and we’ll cut it out of wood.')}</div>
   <section class="pick-group" data-part="biz"><h2>For your business</h2><div class="pick-two">${bizCards()}</div></section>
   ${Object.entries(GX.groups).map(([g, n]) => { const l = all.filter(k => GX.blanks[k].g === g); return l.length ? `<section class="pick-group"><h2>${n}</h2><div class="starts items">${l.map(k => `<button type="button" data-act="make-item" data-v="${k}">${ideaPic(k)}<span>${esc(GX.blanks[k].n)} <small>${costs(k)}</small>${fullFlag(k)}</span></button>`).join('')}</div></section>` : ''; }).join('')}${mark}</div></div>`; };
 ACT['make-item'] = el => { nextItem = el.dataset.v; go('graphx-it/scratch'); };
 const onBoard = arg => arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~');
-PAGES['graphx-it'] = arg => !arg ? pickPage() : onBoard(arg) ? boardPage(arg) : clipPage(arg).replace('</p></div></header>', `</p></div>${modes('graphx-it/clip')}</header>`).replace('<h1>', allItems + '<h1>');
+PAGES['graphx-it'] = arg => !arg ? pickPage() : onBoard(arg) ? boardPage(arg) : clipPage(arg).replace('</div></header>', `</div>${modes('graphx-it/clip')}</header>`).replace('<h1>', allItems + '<h1>');
 MOUNT['graphx-it'] = (el, arg) => !arg ? null : arg === 'scratch' || arg === 'drawing' || arg.startsWith('d~') ? boardMount(el, arg) : clipMount(el, arg);
 
 const TOOLS = [['make', 'Start', 'box'], ['words', 'Words', 'words'], ['shapes', 'Shapes', 'heart'], ['draw', 'Doodle', 'pen'], ['photo', 'Photo', 'wand']];
@@ -71,7 +71,7 @@ function boardPage(arg) {
   const k = nextItem; nextItem = null; openWith = null;
   if (arg === 'scratch' && k && showItem(k)) { const g = GX.blanks[k].g; itemGroup = g; startGroup = '=' + k; if (S.board?.blank !== k) { const b = GX.blanks[k]; openWith = { was: okBoard(S.board) && S.board.pieces.length ? JSON.stringify(S.board) : null, id: starters().find(([, x]) => x.blank === k)?.[0] }; S.board = { blank: k, base: b.base, fill: b.fill || 'wood', pieces: [] }; } }
   const d = S.board = startBoard(); if (kitNext) { kitNext = 0; d.kit = 1; }
-  return `<div class="tool-page board-page ${first ? 'first' : ''}"><header class="wrap tool-head"><div>${allItems}<h1>GraphX It</h1><p>${arg === 'drawing' ? 'Turn your drawings into a masterpiece. Choose an item, upload a photo and see it in wood before you order.' : 'Design your own sign, gift or keepsake. Tap a piece to change it, or drag to move it.'}</p></div>${modes('graphx-it/' + (arg === 'drawing' ? arg : 'scratch'))}</header>
+  return `<div class="tool-page board-page ${first ? 'first' : ''}"><header class="wrap tool-head"><div>${allItems}${toolSay(arg === 'drawing' ? 'dr' : 'bd')}</div>${modes('graphx-it/' + (arg === 'drawing' ? arg : 'scratch'))}</header>
   <div class="wrap tool"><section class="tool-stage" aria-label="Your design"><div class="stage-wrap bd-stage"><div id="bd-stage" class="stage" role="application" aria-label="Design board. Drag pieces to move them. Arrow keys nudge the picked piece."></div><p class="stage-load" role="status">Loading…</p>
       <div class="stage-top"><button class="tool-btn" data-act="bd-undo" disabled aria-label="Undo">${icon('undo')}</button><button class="tool-btn" data-act="bd-redo" disabled aria-label="Redo">${icon('redo')}</button></div>
       <div class="stage-zoom"><button class="tool-btn" data-act="bd-zoom" data-v="1.2" aria-label="Zoom in">${icon('plus')}</button><button class="tool-btn" data-act="bd-zoom" data-v=".83" aria-label="Zoom out">${icon('minus')}</button></div><p class="stage-hint" id="bd-hint">Tap a piece to change it. Drag to move it.</p></div>
@@ -116,9 +116,10 @@ const picked = () => bd?.d.pieces.find(p => p.id === bd.api?.picked);
 function drop(p, tab) { if (bd.d.pieces.length > 40) return toast('That is as many pieces as one board can hold.'); bd.d.pieces.push(p); bd.api?.load(bd.d); bd.api?.select(p.id); boardKeep(); boardPiece(); $('#bd-hint').textContent = 'Drag it. Use the round handle to turn and resize it.'; $('.bd-stage').classList.remove('touched'); }
 
 /* ---------- finishes ---------- */
+const finOn = (id, f = FIN[id]) => f && (f.k === 'pattern' ? on('fronts', f.p) : on('fin', id));
 const KINDS = [['paint', 'Paint'], ['wood', 'Wood'], ['pattern', 'Pattern'], ['glitter', 'Glitter'], ['metal', 'Mirror'], ['acrylic', 'Acrylic']];
-const swatch = (id, f) => f.k === 'pattern' ? `<img src="img/fronts/${f.p}.webp" alt="" width="44" height="44" loading="lazy">` : `<i class="fin ${f.k}" style="--c:${f.c}"></i>`;
-const finishes = (act, now, none) => `<div class="fins" role="group">${none ? `<button data-act="${act}" data-v="none" aria-pressed="${now === 'none'}" aria-label="None" title="None"><i class="fin none"></i></button>` : ''}${KINDS.flatMap(([k]) => Object.entries(FIN).filter(([, f]) => f.k === k)).map(([id, f]) => `<button data-act="${act}" data-v="${id}" aria-pressed="${now === id}" aria-label="${f.n}" title="${f.n}">${swatch(id, f)}</button>`).join('')}<label class="any ${now?.[0] === '#' ? 'on' : ''}" title="Any color"><i class="fin wheel"></i><input type="color" data-in="${act}-any" value="${now?.[0] === '#' ? now : '#E8A0A8'}" aria-label="Any color"></label></div>`;
+const swatch = (id, f) => f.k === 'pattern' ? `<img src="${esc(frontPic(f.p))}" alt="" width="44" height="44" loading="lazy">` : `<i class="fin ${f.k}" style="--c:${f.c}"></i>`;
+const finishes = (act, now, none) => `<div class="fins" role="group">${none ? `<button data-act="${act}" data-v="none" aria-pressed="${now === 'none'}" aria-label="None" title="None"><i class="fin none"></i></button>` : ''}${KINDS.flatMap(([k]) => Object.entries(FIN).filter(([id, f]) => f.k === k && (id === now || finOn(id, f)))).map(([id, f]) => `<button data-act="${act}" data-v="${id}" aria-pressed="${now === id}" aria-label="${f.n}" title="${f.n}">${swatch(id, f)}</button>`).join('')}<label class="any ${now?.[0] === '#' ? 'on' : ''}" title="Any color"><i class="fin wheel"></i><input type="color" data-in="${act}-any" value="${now?.[0] === '#' ? now : '#E8A0A8'}" aria-label="Any color"></label></div>`;
 
 /* ---------- the panels ---------- */
 function boardTab(k) {

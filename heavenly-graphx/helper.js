@@ -13,14 +13,19 @@ const HELP_START = [
   { id: 'hair', q: 'Will it work with my hair?', a: 'They work best when your hair is past your shoulders.', to: '', w: 'thick thin fine short long curly hold type' },
   { id: 'wet', q: 'Can it get wet?', a: '', to: '', w: 'water waterproof rain swim pool shower beach' },
   { id: 'broke', q: 'What if mine breaks?', a: '', to: '', w: 'break broke broken fix replace replacement repair warranty guarantee damaged' },
-  { id: 'kids', q: 'Can children wear them?', a: 'Our clips are made for teens and adults.', to: '', w: 'child kid toddler baby daughter granddaughter girl little age old safe safety school' },
+  { id: 'kids', q: 'Can children wear them?', a: 'Our clips are made for teens and adults.', page: 0, to: '', w: 'child kid toddler baby daughter granddaughter girl little age old safe safety school' },
   { id: 'price', q: 'How much does it cost?', a: 'The price is next to everything in the shop. When you design your own, the price is next to the Add to cart button.', to: 'shop', w: 'price prices cost charge money expensive much total' },
   { id: 'drawing', q: 'Can you make something from my kid’s drawing?', a: 'Yes. Take a picture of the drawing or handwriting and upload it. You pick what it goes on, like a sign or a keychain, and you see it before you order.', to: 'graphx-it/drawing', w: 'handwriting draw drew picture photo upload recipe signature artwork art image turn' },
   { id: 'logo', q: 'Can you put my business logo on something?', a: 'Yes. Upload your logo and you’ll see it on a hair claw clip. If you want something else with your logo, send a message.', to: 'graphx-it/logo', w: 'company brand crew staff employees work bulk team business' },
   { id: 'order', q: 'How do I order something I designed?', a: 'Press Add to cart when you like how it looks, then check out like you would for anything else. Your design goes along with the order, so you don’t have to send it.', to: 'graphx-it', w: 'buy purchase checkout check out cart pay place works work use website site' },
   { id: 'time', q: 'How long will my order take?', a: '', to: '', w: 'when arrive ready ship shipping fast soon delivery days weeks long wait rush get' },
-  { id: 'pickup', q: 'Do you ship, or can I pick it up?', a: 'Both. You pick one when you check out, and the shipping page has the details.', to: 'shipping', w: 'shipping deliver delivery mail local pickup macclenny postage usps where located' }
+  { id: 'pickup', q: 'Do you ship, or can I pick it up?', a: 'Both. You pick one when you check out, and the shipping page has the details.', to: 'shipping', w: 'shipping deliver delivery mail local pickup macclenny postage usps where located' },
+  { id: 'look', q: 'Will my clip look exactly like the picture?', a: 'It will be very close. We use the same colors, lettering and layout you chose. Real wood has its own grain, so expect small differences.', to: '', w: 'exact same preview screen match photo real life different' },
+  { id: 'signs', q: 'Do you make signs for businesses?', a: 'Yes. Counter signs, scan to pay signs, welcome gifts and more. Send a message and tell us what you need.', to: 'contact', w: 'sign shop store counter menu booth salon restaurant custom' },
+  { id: 'gift', q: 'How do gift cards work?', a: 'The code comes by email. Type it in at checkout and it comes off the total.', to: '', w: 'giftcard certificate code balance redeem card' }
 ];
+/* questions added after somebody already saved theirs. Happens once. */
+if (S.settings.answers && !S.got.includes('more-answers')) { const l = S.settings.answers; l.push(...HELP_START.filter(x => ['look', 'signs', 'gift'].includes(x.id) && !l.some(y => y.id === x.id)).map(copy)); const k = l.find(x => x.id === 'kids'); if (k) k.page ??= 0; } if (!S.got.includes('more-answers')) S.got.push('more-answers');
 const helpList = () => S.settings.answers || HELP_START, helpOn = () => !partOff('pg:helper'), blanks = () => helpList().filter(x => !x.a.trim()).length;
 const helpFor = to => to && (HELP_TO.find(([k]) => k === to)?.[1] || (to === 'graphx-it/logo' ? 'Business logo clips' : '')), helpSay = to => ({ shop: 'Go to the shop', contact: 'Send a message', shipping: 'Read about shipping', returns: 'Read about returns', care: 'Read how', files: 'See the downloads', 'graphx-it/logo': 'Try your logo' })[to] || `Open ${helpFor(to)}`;
 
@@ -77,6 +82,7 @@ FORM['help-send'] = f => {
 const answerCard = (x, open) => `<details class="own-answer${x.a.trim() ? '' : ' is-blank'}" data-id="${esc(x.id)}" data-w="${esc(x.w || '')}" ${open ? 'open' : ''}><summary><b>${esc(x.q || 'New question')}</b><em>${x.a.trim() ? '' : 'Needs your answer'}</em>${icon('back')}</summary>
   ${big('Question', 'q', x.q, 'maxlength="140"')}${bigText('Your answer', 'a', x.a, 4, 'Leave it blank and the button offers to send the question to you.', 'maxlength="800"')}
   <label class="own-field"><span>Button under it</span><select name="to">${(HELP_TO.some(([k]) => k === (x.to || '')) ? HELP_TO : [...HELP_TO, [x.to, helpFor(x.to)]]).map(([k, t]) => `<option value="${k}" ${k === (x.to || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  <label class="row-check"><input type="checkbox" name="page" ${x.page !== 0 ? 'checked' : ''}> Show it on my Questions and answers page too</label>
   <button type="button" class="link danger" data-act="ans-gone">Take this question off</button></details>`;
 OWN_VIEWS.answers = () => {
   const l = [...helpList()].sort((a, b) => !!a.a.trim() - !!b.a.trim()), n = blanks(), miss = S.asked || [];
@@ -93,7 +99,7 @@ Object.assign(ACT, {
   'ans-gone': el => { const d = el.closest('details'), next = d.nextElementSibling || d.previousElementSibling; d.remove(); dirty = true; next && $('summary', next).focus(); toast('Taken off. Press Save to keep it that way.'); }
 });
 FORM['own-answers'] = f => {
-  const before = copy(S), l = $$('.own-answer', f).map(d => ({ id: d.dataset.id, q: $('[name=q]', d).value.trim(), a: $('[name=a]', d).value.trim(), to: $('[name=to]', d).value, w: d.dataset.w })).filter(x => x.q), order = helpList().map(x => x.id), at = x => { const i = order.indexOf(x.id); return i < 0 ? -1 : i; };
+  const before = copy(S), l = $$('.own-answer', f).map(d => ({ id: d.dataset.id, q: $('[name=q]', d).value.trim(), a: $('[name=a]', d).value.trim(), to: $('[name=to]', d).value, w: d.dataset.w, page: $('[name=page]', d).checked ? 1 : 0 })).filter(x => x.q), order = helpList().map(x => x.id), at = x => { const i = order.indexOf(x.id); return i < 0 ? -1 : i; };
   S.settings.answers = l.sort((a, b) => at(a) - at(b)); S.asked = (S.asked || []).filter(x => !l.some(e => e.q.toLowerCase() === x.q.toLowerCase())); setPart('pg:helper', f.elements.on.value); keep(before, 'Your answers are saved', ' ');
 };
 HOWTO.answers = ['Start with the ones that say “Needs your answer”. Tap one to open it.', 'Type the answer the way you’d say it to a customer.', 'Press Save, then try it with the “Need help?” button in your shop.'];

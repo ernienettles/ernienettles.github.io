@@ -102,7 +102,15 @@ const PAINT = {
   wood(c, h, R) { grain(c, W, H, '#DDB47A', '#A8783F', '#F3D9AE', R); endless(c); }
 };
 /* `big` draws a piece twice as tall, for signs and pictures, so the repeat is harder to spot */
+/* patterns made from her own pictures */
+const hers = new Map(), whole = new Map();
+export const addFront = (id, im) => { if (hers.get(id) !== im) { hers.set(id, im); whole.delete(id); } };
+function herFront(id, big) {
+  const k = id + !!big; if (whole.get(id)?.[k]) return whole.get(id)[k]; const im = hers.get(id), color = canvas(W, big ? SHORT * 2 : SHORT), h = color.height, z = Math.max(W / im.width, h / im.height), x = color.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, h); x.drawImage(im, (W - im.width * z) / 2, (h - im.height * z) / 2, im.width * z, im.height * z);
+  const o = { color, height: canvas(2, 2), cut: false }; whole.set(id, { ...whole.get(id), [k]: o }); return o;
+}
 export function front(id, big) {
+  if (hers.has(id)) return herFront(id, big);
   H = big ? SHORT * 2 : SHORT; const color = canvas(W, H), height = canvas(big === true || big === 1 ? 2 : W / 2, big === true || big === 1 ? 2 : H / 2), c = color.getContext('2d'), h = height.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, W, H); h.scale(.5, .5);
   if (!PAINT[id] && PATTERNS[id]) { const n = 3, s = W / n, t = tile(read(`p:${id}|||`), s), m = Math.max(1, Math.round(H / s)); H = SHORT; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) c.drawImage(t, i * s, j * color.height / m, s, color.height / m); return { color, height, cut: false }; }
   try { (PAINT[id] || PAINT.white)(c, h, rng(id.length * 97 + id.charCodeAt(0) * 7)); } finally { H = SHORT; } return { color, height, cut: id === 'leopard' || id === 'engraved' };

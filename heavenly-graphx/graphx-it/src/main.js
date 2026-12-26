@@ -5,7 +5,7 @@ export { createBoard, strokePiece, wordWidth, boardSize, flatParts } from './boa
 export { nameView, nameSheets } from './names.js';
 export { weldLoops, boolLoops, growLoops, strokeLoops, clipLines } from './studio.js';
 export { trace } from './trace.js';
-export { front, woodTile } from './textures.js';
+export { front, woodTile, addFront } from './textures.js';
 export { boardSheets, clipSheets, manySheets } from './sheets.js';
 export { plateRing } from './studio.js';
 export { archOf } from './claw.js';

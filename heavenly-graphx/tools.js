@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635935'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635936'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -66,7 +66,7 @@ function letters(font, text, fill = 'currentColor') {
 const wordSvg = (font, text) => { if (!font) return ''; const l = letters(font, text); return `<svg viewBox="-40 -900 ${l.w + 80} 1250" aria-hidden="true"><g transform="scale(1 -1)">${l.g}</g></svg>`; };
 function flatClip(d, fonts) {
   const l = letters(fonts[d.font], d.name || ' ', GX.colors[d.color][1]), k = Math.min(.36, 760 / (l.w || 1)), back = GX.backs[d.back][1];
-  return `<svg viewBox="0 0 1000 620" role="img" aria-label="${esc(d.name)} clip"><defs><pattern id="fp" width="320" height="320" patternUnits="userSpaceOnUse"><image href="${d.front === 'own' ? OWN.src : `img/fronts/${d.front}.webp`}" width="320" height="320"/></pattern></defs><g fill="${GX.claws[d.claw][1]}" stroke="rgba(60,50,40,.25)" stroke-width="3"><rect x="360" y="60" width="280" height="150" rx="34"/>${[...Array(7)].map((_, i) => `<path d="M${130 + i * 112} 440c0 60 10 100 70 104l4-20c-30-10-36-40-34-84z"/>`).join('')}<rect x="60" y="150" width="880" height="310" rx="44"/></g><rect x="78" y="166" width="844" height="278" rx="32" fill="url(#fp)" stroke="#5b3a24" stroke-width="4"/><g transform="translate(${500 - l.w * k / 2} 345) scale(${k} ${-k})" ${back === 'transparent' ? '' : `stroke="${back}" stroke-width="90" stroke-linejoin="round" paint-order="stroke"`}>${l.g}</g></svg>`;
+  return `<svg viewBox="0 0 1000 620" role="img" aria-label="${esc(d.name)} clip"><defs>${d.front === 'own' ? `<pattern id="fp" width="320" height="320" patternUnits="userSpaceOnUse"><image href="${OWN.src}" width="320" height="320"/></pattern>` : `<pattern id="fp" x="78" y="166" width="866" height="554" patternUnits="userSpaceOnUse"><image href="img/fronts/tile-${d.front}.webp" width="866" height="554" preserveAspectRatio="none"/></pattern>`}</defs><g fill="${GX.claws[d.claw][1]}" stroke="rgba(60,50,40,.25)" stroke-width="3"><rect x="360" y="60" width="280" height="150" rx="34"/>${[...Array(7)].map((_, i) => `<path d="M${130 + i * 112} 440c0 60 10 100 70 104l4-20c-30-10-36-40-34-84z"/>`).join('')}<rect x="60" y="150" width="880" height="310" rx="44"/></g><rect x="78" y="166" width="844" height="278" rx="32" fill="url(#fp)" stroke="#5b3a24" stroke-width="4"/><g transform="translate(${500 - l.w * k / 2} 345) scale(${k} ${-k})" ${back === 'transparent' ? '' : `stroke="${back}" stroke-width="90" stroke-linejoin="round" paint-order="stroke"`}>${l.g}</g></svg>`;
 }
 const noGl = el => { el.closest('.stage-wrap,.hero-stage')?.classList.add('flat'); };
 

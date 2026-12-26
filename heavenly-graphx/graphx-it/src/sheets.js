@@ -78,8 +78,8 @@ const svg = (s, k, glue) => `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns=
 function picture(s, k) {
   const z = Math.min(300 / 25.4, 9000 / Math.max(s.w, s.h), Math.sqrt(4e7 / (s.w * s.h))), c = document.createElement('canvas'); c.width = Math.round(s.w * z); c.height = Math.round(s.h * z); const x = c.getContext('2d'); let any = false; x.scale(c.width / s.w, c.height / s.h); x.lineJoin = 'round';
   for (const q of s.parts.flatMap(p => [p, ...(p.art || []).map(a => ({ ...p, f: a.f, l: a.l, g: null, thin: 1 }))])) {
-    const p = q, F = p.f, plain = F.k === 'wood' && !F.dark; if (!plain) { any = true; let ink = F.c; const pic = F.k === 'pattern' ? front(F.p).color : F.k === 'wood' ? woodTile('walnut') : null;
-      if (pic) { const [tx, ty] = p.tile || (F.k === 'wood' ? [6, 3] : [9.7, 3.1]); ink = x.createPattern(pic, 'repeat'); const M = new DOMMatrix([1, 0, 0, 1, p.x - p.o[0] * k, p.y + p.o[3] * k]); if (p.turned) M.rotateSelf(-90); ink.setTransform(M.translateSelf(-tx * k / 2, -ty * k / 2).scaleSelf(tx * k / pic.width, ty * k / pic.height)); }
+    const p = q, F = p.f, plain = F.k === 'wood' && !F.dark; if (!plain) { any = true; let ink = F.c; const pic = F.k === 'pattern' ? front(F.p, !p.tile).color : F.k === 'wood' ? woodTile('walnut') : null;
+      if (pic) { const [tx, ty] = p.tile || (F.k === 'wood' ? [6, 3] : [9.7, 6.2]); ink = x.createPattern(pic, 'repeat'); const M = new DOMMatrix([1, 0, 0, 1, p.x - p.o[0] * k, p.y + p.o[3] * k]); if (p.turned) M.rotateSelf(-90); ink.setTransform(M.translateSelf(-tx * k / 2, -ty * k / 2).scaleSelf(tx * k / pic.width, ty * k / pic.height)); }
       const d = new Path2D(lines(p.l, p, k)); x.fillStyle = x.strokeStyle = ink; x.lineWidth = BLEED * 2; x.fill(d, 'evenodd'); if (!p.thin) x.stroke(d); }
     if (p.g?.length) { any = true; x.strokeStyle = '#8A7A6C'; x.lineWidth = .25; x.stroke(new Path2D(lines(p.g, p, k))); } /* covered up once the piece is glued on */
   } return any ? { canvas: c, dpi: c.width / s.w * 25.4 } : null;

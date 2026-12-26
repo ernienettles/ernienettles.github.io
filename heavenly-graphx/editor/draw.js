@@ -31,13 +31,13 @@ export function shapePath(id, w, h, round = 0) {
 /* ---------- colors, patterns and blends ---------- */
 /* '#aabbcc', 'p-leopard' for a pattern, or 'g:#aaa,#bbb,45' for a blend */
 export const cssInk = f => !f || f === 'none' ? 'transparent' : f[0] === 'p' ? `url(img/fronts/${f.slice(2)}.webp) center/90px` : f[0] === 'g' ? (() => { const [a, b, t] = f.slice(2).split(','); return `linear-gradient(${+t || 0}deg,${a},${b})`; })() : f;
-/* a pattern that repeats without a seam showing. Gingham is drawn fresh; the others are flipped back and forth. */
+/* a pattern that repeats without a seam showing */
 const tiles = {}; export function tileOf(id) {
   if (tiles[id]) return tiles[id]; if (id === 'gingham') { const c = sheet(240, 240), x = c.getContext('2d'); x.fillStyle = '#FBF9F4'; x.fillRect(0, 0, 240, 240); x.fillStyle = 'rgba(122,154,132,.5)'; for (let i = 0; i < 4; i++) { x.fillRect(i * 60, 0, 30, 240); x.fillRect(0, i * 60, 240, 30); } return tiles[id] = c; }
-  const s = kit.front(id).color, c = sheet(s.width * 2, s.height * 2), x = c.getContext('2d'); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.save(); x.translate(a ? c.width : 0, b ? c.height : 0); x.scale(a ? -1 : 1, b ? -1 : 1); x.drawImage(s, 0, 0); x.restore(); } return tiles[id] = c;
+  return tiles[id] = kit.front(id, 1).color;
 }
 function ink(x, f, w, h, unit) {
-  if (f[0] === 'p' && kit) { let c = null; try { c = tileOf(f.slice(2)); } catch { } if (c) { const p = x.createPattern(c, 'repeat'), k = unit * (f === 'p-gingham' ? .4 : 1.24) / c.width; p.setTransform(new DOMMatrix([k, 0, 0, k, -w / 2, -h / 2])); return p; } return '#C9A27A'; }
+  if (f[0] === 'p' && kit) { let c = null; try { c = tileOf(f.slice(2)); } catch { } if (c) { const p = x.createPattern(c, 'repeat'), k = unit * (f === 'p-gingham' ? .4 : .62 * (c.width / 2048)) / c.width; p.setTransform(new DOMMatrix([k, 0, 0, k, -w / 2, -h / 2])); return p; } return '#C9A27A'; }
   if (f[0] === 'g') { const [a, b, t] = f.slice(2).split(','), r = ((+t || 0) - 90) * PI / 180, L = (Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r))) / 2, g = x.createLinearGradient(-L * Math.cos(r), -L * Math.sin(r), L * Math.cos(r), L * Math.sin(r)); try { g.addColorStop(0, a); g.addColorStop(1, b); } catch { return '#888'; } return g; }
   return f;
 }

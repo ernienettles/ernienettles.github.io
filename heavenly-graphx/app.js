@@ -54,6 +54,7 @@ function ask(title, text, yes, no) {
   return new Promise(done => { let r = false; $$('button', d).forEach(b => b.onclick = () => { r = b.value === 'yes'; d.close(); }); d.onclose = () => done(r); });
 }
 const ICON = {
+  up: '<path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 10.500a4 4 0 0 1-.5 8"/><path d="M12 20v-8m-3 3 3-3 3 3"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',

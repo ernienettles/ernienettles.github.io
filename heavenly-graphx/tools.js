@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635961'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635962'), glyphs()]).then(([m, fonts]) => ({ ...m, fonts })).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -237,7 +237,8 @@ PAGES['wax-melt-bar'] = () => `<div class="tool-page wax-page"><header class="wr
     <h2 class="side-h">Label</h2><div class="label-make"><canvas id="wx-label" width="1240" height="760" role="img" aria-label="Your box label"></canvas><div class="opts labels" role="group" aria-label="Label design">${labelsOn().map((k, i) => `<button data-act="wx-label" data-v="${k}" aria-pressed="${!i}"><span>${LABELS[k][0]}</span></button>`).join('')}</div></div>
     <label class="field">Name your blend<input id="wx-name" data-in="wx-name" maxlength="22" placeholder="Sunday porch" autocomplete="off"></label><label class="field">Add a line under it (optional)<input id="wx-line" data-in="wx-line" maxlength="34" placeholder="Made for Aunt Jo" autocomplete="off"></label>
     <div class="seg wide" role="group" aria-label="Lettering">${Object.entries(LABEL_TYPE).map(([k, [n]], i) => `<button data-act="wx-type" data-v="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
-    ${orderNote('wax-bar').replace('design one', 'mix one').replace(' and save it', '')}<div class="tool-buy"><div><b>${money(S.settings.waxBar)}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">${orderWords('wax-bar')}</button></div>${mark}</section></div>
+    <h2 class="side-h">How many boxes like this?</h2><div class="seg wide wx-trays" role="group" aria-label="How many boxes">${[1, 2, 4].map(n => `<button data-act="wx-trays" data-v="${n}" aria-pressed="${n === 1}">${n === 1 ? '1 box' : `${n} boxes`}, ${money(trayPrice(n))}</button>`).join('')}</div>
+    ${orderNote('wax-bar').replace('design one', 'mix one').replace(' and save it', '')}<div class="tool-buy"><div><b id="wx-price">${money(trayPrice(1))}</b><span id="wx-say" role="status">Six cubes to fill</span></div><button class="btn" data-act="wx-add">${orderWords('wax-bar')}</button></div>${mark}</section></div>
   <section class="wrap sec made"><div class="made-pic">${img('img/melt.webp', 'Six finished wax melts in a clear box', 1000)}</div><div><h2>How to use them</h2><ol class="steps3 tall"><li><b>Break one off</b>Pop a cube out of the box and set it in your wax warmer.</li><li><b>Let it melt</b>One cube scents most rooms for an evening.</li><li><b>Swap it</b>When the scent fades, let it cool, pop it out and pick another.</li></ol><p class="small">Use a warmer made for wax melts, and keep hot wax away from kids and pets.</p></div></section></div>`;
 const labelsOn = () => { const l = Object.keys(LABELS).filter(k => on('labels', k)); return l.length ? l : ['classic']; };
 function wxLabel(x, w, h, name, scents) {
@@ -248,7 +249,7 @@ function wxLabel(x, w, h, name, scents) {
 function labelPeek() { const c = $('#wx-label'); if (!c || !wx) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); wxLabel(x, c.width, c.height, $('#wx-name').value.trim() || 'My blend', full() ? blend() : S.scents.slice(0, 2).map(s => s.name)); }
 MOUNT['wax-melt-bar'] = () => {
   let dead = false; const box = $('#wx-stage'), wrap = box.closest('.stage-wrap'), spots = $('#wx-spots');
-  wx = { cubes: [...Array(6)].map(() => ({ s: [], top: '' })), past: [], tool: { kind: 'scent', v: S.scents[0]?.name }, api: null, wait: {}, closed: false, color: '', label: { k: labelsOn()[0], type: 'yeseva', line: '' } }; document.fonts.ready.then(labelPeek);
+  wx = { cubes: [...Array(6)].map(() => ({ s: [], top: '' })), past: [], tool: { kind: 'scent', v: S.scents[0]?.name }, trays: 1, api: null, wait: {}, closed: false, color: '', label: { k: labelsOn()[0], type: 'yeseva', line: '' } }; document.fonts.ready.then(labelPeek);
   const lay = () => { const r = wx?.api?.spots?.(); if (r) $$('button', spots).forEach((b, i) => { const q = r[i]; Object.assign(b.style, { left: q.x * 100 + '%', top: q.y * 100 + '%', width: q.w * 100 + '%', height: q.h * 100 + '%' }); }); };
   const ro = new ResizeObserver(() => requestAnimationFrame(lay)); ro.observe(box);
   const over = e => wx?.api?.hover(e.type === 'pointerover' && e.target.dataset.i ? +e.target.dataset.i : -1); spots.addEventListener('pointerover', over); spots.addEventListener('pointerout', over);
@@ -280,6 +281,7 @@ Object.assign(ACT, {
     wxSay();
   },
   'wx-color'(el) { wx.color = el.dataset.v; sound('tick'); $$('[data-act="wx-color"]').forEach(b => b.setAttribute('aria-pressed', b === el)); if (wx.tool.kind !== 'scent') { const s = $('[data-act="wx-tool"][data-kind="scent"]'); if (s) ACT['wx-tool'](s); } },
+  'wx-trays'(el) { wx.trays = +el.dataset.v; sound('tick'); $$('[data-act="wx-trays"]').forEach(b => b.setAttribute('aria-pressed', b === el)); $('#wx-price').textContent = money(trayPrice(wx.trays)); },
   'wx-label'(el) { wx.label.k = el.dataset.v; sound('click'); $$('[data-act="wx-label"]').forEach(b => b.setAttribute('aria-pressed', b === el)); wxOpen(); labelPeek(); }, 'wx-type'(el) { wx.label.type = el.dataset.v; sound('tick'); $$('[data-act="wx-type"]').forEach(b => b.setAttribute('aria-pressed', b === el)); wxOpen(); labelPeek(); },
   'wx-undo'() { if (!wx?.past.length) return; wx.cubes = wx.past.pop(); wxOpen(); wxLoad(); sound('tick'); wxSay(); },
   'wx-fill'() { const name = $('#wx-with').textContent; if (full() === 6) return toast('Every cube is full.'); wxKeep(); wxOpen(); wx.cubes.forEach((c, i) => c.s.length || pourOne(i, name)); wxSay(); },
@@ -293,7 +295,7 @@ Object.assign(ACT, {
     const no = lineTaking({ custom: { wax: 1 } }); if (no) return closedNote(...no); const n = full(); if (n < 6) return toast(`Fill ${n ? `the last ${6 - n === 1 ? 'cube' : `${6 - n} cubes`}` : 'all six cubes'} first.`); if (wx.api.busy() || Object.keys(wx.wait).length) return toast('Almost there. Let the last one finish pouring.');
     const name = $('#wx-name').value.trim() || 'My blend', b = blend(); el.disabled = true; let shot = 'img/melt.webp'; try { if (!wx.api.flat) shot = wx.api.snapshot(540, 540, 10, 1).toDataURL('image/webp', .82); } catch { /* keep the stand-in photo */ }
     wx.api.write(name, b); wx.api.lid(true); wx.closed = true;
-    const line = { id: 'wax-bar', custom: { wax: 1 }, title: `“${name}” wax melts`, note: `${wx.cubes.map(c => pourSay(c).join(' + ') + (c.top ? `, ${TOPPINGS[c.top][0].toLowerCase()}` : '')).join('; ')}. ${LABELS[wx.label.k][0]} label${wx.label.line ? ` that also says “${wx.label.line}”` : ''}.`, img: shot, price: S.settings.waxBar };
+    const line = { id: 'wax-bar', custom: { wax: { trays: wx.trays } }, title: `“${name}” wax melts${wx.trays > 1 ? `, ${wx.trays} boxes of six` : ''}`, note: `${wx.trays > 1 ? `${wx.trays} boxes just alike, ${wx.trays * 6} melts. ` : ''}${wx.cubes.map(c => pourSay(c).join(' + ') + (c.top ? `, ${TOPPINGS[c.top][0].toLowerCase()}` : '')).join('; ')}. ${LABELS[wx.label.k][0]} label${wx.label.line ? ` that also says “${wx.label.line}”` : ''}.`, img: shot, price: trayPrice(wx.trays) };
     setTimeout(() => { addLine(line); if (el.isConnected) { el.disabled = false; openCart(); } }, calm() ? 300 : 1500);
   }
 });

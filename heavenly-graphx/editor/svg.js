@@ -1,5 +1,6 @@
 /* A design as files other programs and her laser can open: a layered SVG with every word turned into shapes,
    a PNG at its real size, and a matching pair for the laser (a picture to print, and the line to cut after). */
+import { walk } from './svg-walk.js';
 import { pics, sheet, render, drawAll, drawBack, drawItem, BASIC, shapeOf, setText, setKit, weldText, theKit, melded, setMelt, setOutline, shaped, isShaped, reach, dashOf } from './draw.js';
 import { need, needAll } from './store.js';
 import { jobOf, laserParts } from './lines.js';
@@ -81,12 +82,6 @@ export async function designFiles(d) {
 /* ---------- the pair for the laser ---------- */
 /* how far every dot is from the nearest dot that's part of the design */
 function farFrom(on, w, h) { const INF = 1e12, f = new Float64Array(w * h), N = Math.max(w, h), v = new Int32Array(N), z = new Float64Array(N + 1), g = new Float64Array(N); for (let i = 0; i < f.length; i++) f[i] = on[i] ? 0 : INF; const line = (at, step, len) => { for (let i = 0; i < len; i++) g[i] = f[at + i * step]; let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < len; q++) { let s; do { const r = v[k]; s = (g[q] + q * q - g[r] - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = INF; } k = 0; for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; f[at + q * step] = (q - v[k]) ** 2 + g[v[k]]; } }; for (let x = 0; x < w; x++) line(x, w, h); for (let y = 0; y < h; y++) line(y * w, 1, w); return f; }
-/* walk along the edge of a height map, landing between dots so curves stay smooth */
-function walk(F, w, h) {
-  const next = new Map(), pt = new Map(), key = (x, y, v) => (y * w + x) * 2 + v, cross = (x, y, v) => { const k = key(x, y, v); if (!pt.has(k)) { const a = F[y * w + x], b = v ? F[(y + 1) * w + x] : F[y * w + x + 1], t = Math.max(.001, Math.min(.999, a / (a - b))); pt.set(k, v ? [x, y + t] : [x + t, y]); } return k; }, put = (a, b) => { const l = next.get(a); l ? l.push(b) : next.set(a, [b]); };
-  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const a = F[y * w + x] > 0, b = F[y * w + x + 1] > 0, c = F[(y + 1) * w + x + 1] > 0, e = F[(y + 1) * w + x] > 0, s = a * 8 + b * 4 + c * 2 + e * 1; if (!s || s === 15) continue; const T = () => cross(x, y, 0), R = () => cross(x + 1, y, 1), B = () => cross(x, y + 1, 0), L = () => cross(x, y, 1); ({ 8: () => put(L(), T()), 4: () => put(T(), R()), 2: () => put(R(), B()), 1: () => put(B(), L()), 12: () => put(L(), R()), 6: () => put(T(), B()), 3: () => put(R(), L()), 9: () => put(B(), T()), 14: () => put(L(), B()), 7: () => put(T(), L()), 11: () => put(R(), T()), 13: () => put(B(), R()), 10: () => { put(L(), T()); put(R(), B()); }, 5: () => { put(T(), R()); put(B(), L()); } })[s](); }
-  const out = []; for (const [s, l] of next) while (l.length) { const o = []; let p = s; do { o.push(pt.get(p)); const m = next.get(p); if (!m?.length) break; p = m.pop(); } while (p !== s); if (o.length > 5) out.push(o); } return out;
-}
 const thin = (o, e) => { const keep = new Uint8Array(o.length), S = [[0, o.length - 1]]; keep[0] = keep[o.length - 1] = 1; while (S.length) { const [a, b] = S.pop(); let m = 0, at = 0; const [ax, ay] = o[a], dx = o[b][0] - ax, dy = o[b][1] - ay, L = Math.hypot(dx, dy) || 1e-6; for (let i = a + 1; i < b; i++) { const q = L < .01 ? Math.hypot(o[i][0] - ax, o[i][1] - ay) : Math.abs(dy * (o[i][0] - ax) - dx * (o[i][1] - ay)) / L; if (q > m) { m = q; at = i; } } if (m > e) { keep[at] = 1; S.push([a, at], [at, b]); } } return o.filter((_, i) => keep[i]); };
 const area = o => o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 /* the outside outline of everything she can see, with a white border if she wants one. Both files are trimmed right to the cut line, so they measure exactly the same in her laser program. */

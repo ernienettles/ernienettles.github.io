@@ -6,7 +6,7 @@ const START = {
     { id: 'hair-clips', name: 'Hair Clips', blurb: 'Claw clips with real wood fronts, in names, florals, leopard, cow print and more.', img: W('names') },
     { id: 'earrings', name: 'Earrings', blurb: 'Lightweight wood and clay earrings for every day and every holiday.', img: W('ear-ribbon') },
     { id: 'candles', name: 'Candles', blurb: 'Hand-poured candles in glass jars with wood lids.', img: W('candle') },
-    { id: 'wax-melts', name: 'Wax Melts', blurb: 'Six cubes to a box, ready for your wax warmer. You can also mix your own at the Wax Melt Bar.', img: W('melt') },
+    { id: 'wax-melts', name: 'Wax Melts', blurb: 'Ready for your wax warmer. Mix a box of six, or fill a gift box that spells out a message.', img: W('melt') },
     { id: 'soaps', name: 'Handmade Soaps', blurb: 'Small-batch soap bars for the sink and shower.', img: W('soap') },
     { id: 'laser-files', name: 'Digital Laser Files', blurb: 'Ready-to-cut files for your own laser.', img: W('file-stand') },
     { id: 'seasonal', name: 'Seasonal Collections', blurb: 'Personalized tags, door signs and holiday decor.', img: W('sign-holynight') },
@@ -64,10 +64,10 @@ const START = {
   waitlist: [], sales: [], expenses: [], supplies: [], inbox: [], reviews: [], events: [], letters: [], subs: [], noMail: [], mail: null, mails: [], names: [], notes: {},
   codes: [{ code: 'WELCOME10', type: 'percent', value: 10 }, { code: 'GIFT25', type: 'gift', value: 25 }],
   settings: {
-    headline: 'What do your grandkids call you?',
-    intro: 'Put it on a custom hair clip. Choose your pattern, lettering and claw color, and see your clip in 3D before you order.',
+    headline: 'Put your name on it.',
+    intro: 'Design a custom hair clip with any name or word on it. Choose your pattern, lettering and claw color, and see it in 3D before you order.',
     about: 'Heavenly GraphX is a small handmade shop in Macclenny, Florida. Made by Yaya is my line of hair clips and earrings.\n\nI started out with a paint studio, mostly making signs. Then I got a laser cutter and started making smaller things too, like earrings, Easter tags, name clips and paint kits.\n\nI still make everything myself. I design it, cut it, put it together and pack it up. I still paint some pieces by hand too.',
-    notice: '', shipping: 5, freeOver: 50, customClip: 10, clipPrices: { in5: 12, in2: 7 }, waxBar: 6, sure: [], off: [], items: {}, toolPrices: {}, mine: [], starters: [], open: { mode: 'always', from: '', to: '', back: '', all: false, msg: 'window' }, labelLine: 'Heavenly GraphX',
+    notice: '', shipping: 5, freeOver: 50, customClip: 10, clipPrices: { in5: 12, in2: 7 }, waxBar: 6, meltPrices: { one: 1.25, six: 6, twelve: 11, two4: 20, melter: 8 }, sure: [], off: [], items: {}, toolPrices: {}, mine: [], starters: [], open: { mode: 'always', from: '', to: '', back: '', all: false, msg: 'window' }, labelLine: 'Heavenly GraphX',
     /* what people read when something isn’t open. [item] turns into the name of whatever they were looking at. */
     messages: [
       { id: 'love', name: 'Small business, big love', title: 'Small business, big love ♡', body: 'We’re a small shop, so we only take so many orders at a time. That way everything we make gets the time and care it deserves.\n\nWe’re full on [item] right now, but we’d love to make something special for you soon. Want us to let you know when we’re taking orders again?\n\nThank you for being patient, and for supporting a small business.', button: 'Notify me when orders reopen' },
@@ -96,4 +96,4 @@ const START = {
   ]
 };
 /* fingerprints of earlier starting wording. A browser that saved the old words gets the new ones, unless the owner had changed them. */
-const OLD_WORDS = [-1385621476,-1298101561,-83139752,1689262190,577053080,-81316671,847138010,1751041472,-68415547,1624869317,1340947314,-396858838,-157056826,-1688695640,-1642092429,-372492916,210700593,-2126427889,-1756632497,-918524195,-486200214,-822317200,-520518836,223331444,-254133471,752143851,-442787876,555503391,1562360418,1135854354,1574608449,-1844396717,-2108755532,-1074390179,370744686,-149298080,-1454387963,-1115915896,1286962840,-2119675665,-1388005567,742410408,-1935111328,756456930,1400845324,1840107242,-1244501301,-270360838,1944851187,2094652062,561514429,-2067012534,1111687483,-451639155,-1140223476,-804334848,-238937133,-504261205,-42643919,-1195451238,-458334324,-2040850494,486443880,-506210034,-130297375,918799919,-1330057831,1661442540,382168810,1377721091,1366614879,313349473,1371909774,606750134,-371727719,-2101389503,908407384,1434249265,-822850226,1296539926,-1209155146,-498555289,-1111008641,-1062995073,1288297010,-524655307,-1767094367,-1446075961];
+const OLD_WORDS = [-1669910034, 1246087590, -1385621476,-1298101561,-83139752,1689262190,577053080,-81316671,847138010,1751041472,-68415547,1624869317,1340947314,-396858838,-157056826,-1688695640,-1642092429,-372492916,210700593,-2126427889,-1756632497,-918524195,-486200214,-822317200,-520518836,223331444,-254133471,752143851,-442787876,555503391,1562360418,1135854354,1574608449,-1844396717,-2108755532,-1074390179,370744686,-149298080,-1454387963,-1115915896,1286962840,-2119675665,-1388005567,742410408,-1935111328,756456930,1400845324,1840107242,-1244501301,-270360838,1944851187,2094652062,561514429,-2067012534,1111687483,-451639155,-1140223476,-804334848,-238937133,-504261205,-42643919,-1195451238,-458334324,-2040850494,486443880,-506210034,-130297375,918799919,-1330057831,1661442540,382168810,1377721091,1366614879,313349473,1371909774,606750134,-371727719,-2101389503,908407384,1434249265,-822850226,1296539926,-1209155146,-498555289,-1111008641,-1062995073,1288297010,-524655307,-1767094367,-1446075961];

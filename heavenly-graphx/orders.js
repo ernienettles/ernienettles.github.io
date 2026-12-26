@@ -12,7 +12,7 @@ function syncItems() {
   for (const o of S.settings.mine || []) GX.blanks[o.id] = { g: 'gift', bases: [], fill: 'wood', ...o, ...(rule(o.id).n ? { n: rule(o.id).n } : {}), mine: 1 };
 }
 syncItems();
-const TOOLS_FOR_SALE = { 'name-clip': 'GraphX It name clip', 'logo-clip': 'Business logo hair clip', 'pay-wood': 'Scan to pay sign in wood', 'pay-acrylic': 'Scan to pay sign in acrylic', 'hanger-kit': 'Door hanger kit, their own design', 'wax-bar': 'Wax Melt Bar box', drawing: 'Drawings and handwriting' };
+const TOOLS_FOR_SALE = { 'name-clip': 'GraphX It name clip', 'logo-clip': 'Business logo hair clip', 'pay-wood': 'Scan to pay sign in wood', 'pay-acrylic': 'Scan to pay sign in acrylic', 'hanger-kit': 'Door hanger kit, their own design', 'wax-bar': 'Wax Melt Bar box', 'melt-box': 'Wax melt box that spells it out', drawing: 'Drawings and handwriting' };
 /* starting prices for the newer ones. They are placeholders until she sets them. */
 const TOOL_PRICE = { 'logo-clip': 14, 'pay-wood': 30, 'pay-acrylic': 35, 'hanger-kit': 25 }, toolPrice = k => num((S.settings.toolPrices || {})[k], TOOL_PRICE[k]);
 const showItem = k => rule(k).st !== 'hide' && !GX.blanks[k]?.gone, blanksShown = () => Object.keys(GX.blanks).filter(showItem);
@@ -28,7 +28,7 @@ function shopWindow(now = new Date()) {
 }
 /* which item a cart line or an order is for */
 const kindOfBoard = b => b.kit && b.blank === 'hanger' ? 'hanger-kit' : b.blank;
-const kindsOf = l => l.logo || l.custom?.logo ? ['logo-clip'] : l.pay || l.custom?.pay ? ['pay-' + (l.pay || l.custom.pay).mat] : l.board || l.custom?.board ? [kindOfBoard(l.board || l.custom.board), ...((l.board || l.custom.board).pieces.some(p => p.type === 'trace') ? ['drawing'] : [])] : l.clip || l.custom?.clip ? ['name-clip'] : l.wax || l.custom?.wax ? ['wax-bar'] : l.id ? ['p:' + l.id] : [];
+const kindsOf = l => l.logo || l.custom?.logo ? ['logo-clip'] : l.pay || l.custom?.pay ? ['pay-' + (l.pay || l.custom.pay).mat] : l.board || l.custom?.board ? [kindOfBoard(l.board || l.custom.board), ...((l.board || l.custom.board).pieces.some(p => p.type === 'trace') ? ['drawing'] : [])] : l.clip || l.custom?.clip ? ['name-clip'] : l.wax || l.custom?.wax ? [(l.wax || l.custom.wax).box ? 'melt-box' : 'wax-bar'] : l.id ? ['p:' + l.id] : [];
 const working = k => S.orders.filter(o => !o.done).flatMap(o => o.items).filter(i => kindsOf(i).includes(k)).reduce((n, i) => n + num(i.qty, 1) * num(i.logo?.count, 1), 0);
 /* can people order this right now? */
 function taking(k) {
@@ -44,7 +44,7 @@ const lineTaking = l => kindsOf(l).map(k => [k, taking(k)]).find(([, t]) => !t.o
 /* ---------- what people see ---------- */
 const itemName = k => GX.blanks[k]?.n || rule(k).n || TOOLS_FOR_SALE[k] || (k.startsWith('p:') ? prod(k.slice(2))?.name : '') || 'custom orders';
 const many = n => /s$/i.test(n) ? n : /(sh|ch|x)$/i.test(n) ? n + 'es' : n + 's';
-const saysItem = (k, t) => t?.shop || k === 'shop' ? 'custom orders' : k.startsWith('p:') ? `the ${itemName(k)}` : k === 'name-clip' ? 'name clips' : k === 'logo-clip' ? 'logo clips' : k === 'pay-wood' ? 'wood scan to pay signs' : k === 'pay-acrylic' ? 'acrylic scan to pay signs' : k === 'hanger-kit' ? 'door hanger kits' : k === 'wax-bar' ? 'wax melt boxes' : k === 'drawing' ? 'drawings' : many(itemName(k).toLowerCase());
+const saysItem = (k, t) => t?.shop || k === 'shop' ? 'custom orders' : k.startsWith('p:') ? `the ${itemName(k)}` : k === 'name-clip' ? 'name clips' : k === 'logo-clip' ? 'logo clips' : k === 'pay-wood' ? 'wood scan to pay signs' : k === 'pay-acrylic' ? 'acrylic scan to pay signs' : k === 'hanger-kit' ? 'door hanger kits' : k === 'wax-bar' ? 'wax melt boxes' : k === 'melt-box' ? 'wax melt gift boxes' : k === 'drawing' ? 'drawings' : many(itemName(k).toLowerCase());
 const note = id => (S.settings.messages || []).find(m => m.id === id) || (S.settings.messages || [])[0] || START.settings.messages[0];
 const fillIn = (text, k, t) => text.replace(/\[item\]/gi, saysItem(k, t));
 const noteCard = (m, k, t, form) => `<h2 id="ask-title">${esc(fillIn(m.title, k, t)).replace('♡', '<span class="love" aria-hidden="true">♡</span>')}</h2>${paras(fillIn(m.body, k, t))}${t?.opens ? `<p class="note-when">Orders open again on <b>${sayDay(t.opens)}</b>.</p>` : ''}${form ? `<form class="notify" data-form="notify" data-k="${esc(t?.shop ? 'shop' : k)}"><label class="field">Your email<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><button class="btn btn-wide">${esc(m.button || 'Notify me when orders reopen')}</button></form>` : ''}`;

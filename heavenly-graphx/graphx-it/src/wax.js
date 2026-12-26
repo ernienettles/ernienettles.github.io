@@ -51,12 +51,14 @@ export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound 
   const plate = holes => { const s = rrect(5.56, 3.84, .34); if (holes) for (let i = 0; i < 6; i++) { const p = spot(i), h = new T.Path(), q = rrect(1.5, 1.5, .26).getPoints(8); q.reverse().forEach((k, j) => j ? h.lineTo(k.x + p.x, k.y - p.z) : h.moveTo(k.x + p.x, k.y - p.z)); s.holes.push(h); } const g = new T.ExtrudeGeometry(s, { depth: .03, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 3, curveSegments: 16 }); g.rotateX(-Math.PI / 2); return g; };
   for (let i = 0; i < 6; i++) mesh(wellG, plastic, root, true).position.copy(spot(i));
   mesh(plate(true), rimMat, root, true).position.y = TOP - .01;
-  /* lid, hinged along the back edge */
-  const lid = new T.Group(); lid.position.set(0, TOP + .05, -1.92); root.add(lid);
-  { const o = new T.Group(); o.position.z = 1.92; lid.add(o); mesh(plate(false), rimMat, o, true); const g = new T.ExtrudeGeometry(rrect(5.1, 3.4, .3), { depth: .02, bevelEnabled: true, bevelThickness: .13, bevelSize: .13, bevelSegments: 6, curveSegments: 14 }); g.rotateX(-Math.PI / 2); mesh(g, plastic, o, true).position.y = .14; }
+  /* the brown sleeve with a window. The tray slides into it when the box is finished. */
+  const lid = new T.Group(); root.add(lid); const kraft = new T.MeshStandardMaterial({ color: '#C39A6C', roughness: .92, side: T.DoubleSide }), SW = 5.8, SD = 4.06, SH = TOP + .1;
+  { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 512; x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 2600; i++) { x.fillStyle = i % 2 ? 'rgba(80,50,25,.1)' : 'rgba(255,255,255,.3)'; x.fillRect(i * 7919 % 512, i * 6101 % 509, 2 + i % 11, 1); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(.25, .25); kraft.map = t;
+    const top = rrect(SW, SD, .03), win = new T.Path(), pts = rrect(4.3, 2.55, .42).getPoints(10).reverse(); pts.forEach((q, i) => i ? win.lineTo(q.x, q.y) : win.moveTo(q.x, q.y)); top.holes.push(win); const g = new T.ExtrudeGeometry(top, { depth: .035, bevelEnabled: false }); g.rotateX(-Math.PI / 2); mesh(g, kraft, lid).position.y = SH;
+    for (const s of [-1, 1]) mesh(new T.BoxGeometry(SW, SH, .035), kraft, lid).position.set(0, SH / 2, s * SD / 2); const film = mesh(new T.PlaneGeometry(4.4, 2.65), plastic, lid, true); film.rotation.x = -Math.PI / 2; film.position.y = SH - .01; }
   const tag = document.createElement('canvas'); tag.width = 1240; tag.height = 760; const tagT = new T.CanvasTexture(tag); tagT.colorSpace = T.SRGBColorSpace; tagT.anisotropy = 8;
-  const sticker = new T.Mesh(new T.PlaneGeometry(3.1, 1.9), new T.MeshStandardMaterial({ map: tagT, roughness: .8, side: T.DoubleSide })); sticker.rotation.x = -Math.PI / 2; sticker.position.set(0, .31, 1.92); S.soft.add(sticker); sticker.receiveShadow = true; lid.add(sticker);
-  const OPEN = -1.95, hinge = { x: OPEN, v: 0 }; let shut = false, click = false; lid.rotation.x = OPEN; lid.visible = false;
+  const sticker = new T.Mesh(new T.PlaneGeometry(2.3, 1.41), new T.MeshStandardMaterial({ map: tagT, roughness: .8 })); sticker.rotation.x = -Math.PI / 2; sticker.position.set(0, SH + .045, 1.2); S.soft.add(sticker); sticker.receiveShadow = true; lid.add(sticker);
+  const OPEN = 9.5, hinge = { x: OPEN, v: 0 }; let shut = false, click = false; lid.position.x = OPEN; lid.visible = false;
 
   /* cubes */
   const cubeG = block(1.4, FULL, .22), cubes = [...Array(6)].map((_, i) => {
@@ -116,7 +118,7 @@ export function createWaxBar(el, { stage: bg = '#E9EEE8', label, onReady, sound 
       if (c.level > 0) { c.c.scale.y = Math.max(.03, c.level); if (c.heat > 0 && job?.c !== c) { c.heat = Math.max(0, c.heat - dt * .5 * speed); more = true; } if (c.rip > 0) { if (job?.c !== c) c.rip = Math.max(0, c.rip - dt * 1.1 * speed); c.u.uTime.value += dt; if (c.mix > 0 && c.heat > .2) c.u.uTwist.value += dt * c.heat * .35; more = true; } const h = c.heat * c.heat * (3 - 2 * c.heat); c.u.uHeat.value = h; c.u.uRip.value = c.rip; c.u.uMix.value = c.mix; c.m.roughness = .56 - .46 * h; c.m.clearcoat = .15 + .85 * h; c.m.clearcoatRoughness = .45 - .4 * h; }
       if (spring(c.lift, i === hover && c.level === 1 && !shut ? .1 : 0, dt, 240, 17)) more = true; c.g.position.y = .06 + c.lift.x; if (bits(c, dt * speed)) more = true;
     });
-    const to = shut ? 0 : OPEN; if (Math.abs(hinge.x - to) > .001 || Math.abs(hinge.v) > .01) { more = true; hinge.v += ((shut ? 1 : -1) * 15 * (shut ? .6 + (hinge.x - OPEN) : 1)) * dt * speed; hinge.x += hinge.v * dt; if (shut ? hinge.x >= 0 : hinge.x <= OPEN) { hinge.x = to; if (Math.abs(hinge.v) > .9) { hinge.v *= -.16; if (shut && !click) { click = true; sound('snap'); } } else hinge.v = 0; } lid.rotation.x = hinge.x; lid.visible = shut || hinge.x > OPEN + .02; }
+    const to = shut ? 0 : OPEN; if (hinge.x !== to) { more = true; const d = to - hinge.x; hinge.x += d * (1 - Math.exp(-dt * 6.5 * speed)) + Math.sign(d) * dt * .6; if (shut ? hinge.x <= .01 : hinge.x >= OPEN - .02) { hinge.x = to; if (shut && !click) { click = true; sound('snap'); } } lid.position.x = hinge.x; lid.visible = shut || hinge.x < OPEN; }
     return more;
   };
   let closeUp = 0;

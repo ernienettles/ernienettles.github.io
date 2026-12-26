@@ -64,7 +64,7 @@ export const MANYPANELS = {
 const say = t => { const p = $('#many-say'); if (p) p.textContent = t; };
 export const MANY = {
   manyset: el => { const [k, v] = el.dataset.v.split('|'); L()[k] = v; ed.dirty = 1; again(); },
-  manyback: () => { choose([target().id]); FOL.foladd({ dataset: { v: 'solid' } }); choose([]); panel('list'); },
+  manyback: () => { const t = target(); if (!t) return again(); choose([t.id]); FOL.foladd({ dataset: { v: 'solid' } }); choose([]); panel('list'); },
   manygo: async el => { if (busy) return; if (!readNames(L().names).length) return say('Type or paste the names first.'); busy = 1; el.disabled = true; const me = ed; let bad = ''; try { const r = await makeMany((a, b) => { el.textContent = `Making ${a} of ${b}…`; }); if (ed !== me) return; if (r) made = r; } catch (e) { if (!e.plain) console.error(e); bad = e.plain || 'Those couldn’t be made. Close some other tabs and try again.'; } finally { busy = 0; } if (ed !== me) return; import('./editor.js').then(m => m.saveNow()); if (ed.tab === 'list') await again(); say(bad); if (!bad) $('.pe-sheet', ed.root)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); paint(); },
   manysave: async el => { const [n, k] = el.dataset.v.split('|'), s = made.sheets[n]; el.disabled = true; try { if (k === 'cut') saveFile(new Blob([cutFile(s)], { type: 'image/svg+xml' }), sheetName(+n) + (L().way === 'print' ? '-2-cut.svg' : '-cut.svg')); else saveFile(await sizedPng(picture(s), 300), sheetName(+n) + '-1-print.png'); toast(`Saved. In xTool it should measure ${sizeWords(s.w, s.h)}.`); } catch (e) { console.error(e); toast('That file couldn’t be made. Close some other tabs and try again.'); } finally { el.disabled = false; } }
 };

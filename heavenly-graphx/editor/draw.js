@@ -1,6 +1,7 @@
 /* Drawing a design: the same code makes the picture on the screen, the little previews and the files she downloads.
    A design: { id, name, w, h, dpi, bg, items }. Items sit at their middle (x, y), with w, h, r in degrees, o for how solid they are. */
 export const pics = new Map(), PI = Math.PI;          /* pictures that are open: id -> { bmp, w, h, alpha } */
+import { patternInk, peekUrl, newer, setShapes } from './patterns.js';
 import { roadRun, bendMap, bendLoop, spill, stencil } from './bend.js';
 let kit = null, touch = 0; export const setKit = m => kit = m, theKit = () => kit;
 export const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -29,6 +30,8 @@ export function shapePath(id, w, h, round = 0) {
   p.addPath(s.path || new Path2D(BASIC.rect[1]), new DOMMatrix([w / s.w, 0, 0, h / s.h, -w / 2, -h / 2])); return p;
 }
 
+setShapes(shapePath, k => { const s = shapeOf(k); return s.w / s.h; });
+
 /* a shape of her own: cut from an upload, or made out of others. Drawn in its own w0 by h0 box. */
 const ownBox = new Map(), own2D = d => { let p = ownBox.get(d); if (!p) { ownBox.set(d, p = new Path2D(d)); if (ownBox.size > 600) ownBox.delete(ownBox.keys().next().value); } return p; };
 export function ownPath(it, d = it.d) { const p = new Path2D(); p.addPath(own2D(d), new DOMMatrix([it.w / it.w0, 0, 0, it.h / it.h0, -it.w / 2, -it.h / 2])); return p; }
@@ -36,13 +39,14 @@ export function ownShape(l, more = {}) { const X = l.flatMap(q => q.o.map(p => p
 
 /* ---------- colors, patterns and blends ---------- */
 /* '#aabbcc', 'p-leopard' for a pattern, or 'g:#aaa,#bbb,45' for a blend */
-export const cssInk = f => !f || f === 'none' ? 'transparent' : f[0] === 'p' ? `url(img/fronts/${f.slice(2)}.webp) center/90px` : f[0] === 'g' ? (() => { const [a, b, t] = f.slice(2).split(','); return `linear-gradient(${+t || 0}deg,${a},${b})`; })() : f;
+export const cssInk = f => !f || f === 'none' ? 'transparent' : (f = newer(f)).startsWith('p:') ? `url(${peekUrl(f)}) center/cover` : f[0] === 'p' ? `url(img/fronts/${f.slice(2)}.webp) center/90px` : f[0] === 'g' ? (() => { const [a, b, t] = f.slice(2).split(','); return `linear-gradient(${+t || 0}deg,${a},${b})`; })() : f;
 /* a pattern that repeats without a seam showing */
 const tiles = {}; export function tileOf(id) {
   if (tiles[id]) return tiles[id]; if (id === 'gingham') { const c = sheet(240, 240), x = c.getContext('2d'); x.fillStyle = '#FBF9F4'; x.fillRect(0, 0, 240, 240); x.fillStyle = 'rgba(122,154,132,.5)'; for (let i = 0; i < 4; i++) { x.fillRect(i * 60, 0, 30, 240); x.fillRect(0, i * 60, 240, 30); } return tiles[id] = c; }
   return tiles[id] = kit.front(id, 1).color;
 }
 function ink(x, f, w, h, unit) {
+  if (f[0] === 'p') { f = newer(f); if (f[1] === ':') return patternInk(x, f, w, h, unit) || '#C9A27A'; }
   if (f[0] === 'p' && kit) { let c = null; try { c = tileOf(f.slice(2)); } catch { } if (c) { const p = x.createPattern(c, 'repeat'), k = unit * (f === 'p-gingham' ? .4 : .62 * (c.width / 2048)) / c.width; p.setTransform(new DOMMatrix([k, 0, 0, k, -w / 2, -h / 2])); return p; } return '#C9A27A'; }
   if (f[0] === 'g') { const [a, b, t] = f.slice(2).split(','), r = ((+t || 0) - 90) * PI / 180, L = (Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r))) / 2, g = x.createLinearGradient(-L * Math.cos(r), -L * Math.sin(r), L * Math.cos(r), L * Math.sin(r)); try { g.addColorStop(0, a); g.addColorStop(1, b); } catch { return '#888'; } return g; }
   return f;

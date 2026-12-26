@@ -1,4 +1,5 @@
 /* Getting a finished design out of the editor: saving it to her computer, or putting it on her site. */
+import { nearest } from './patterns.js';
 import { sheet, render, setText, weldText, shaped, isShaped } from './draw.js';
 import { usedIn } from './store.js';
 import { cutOpts } from './job.js';
@@ -52,7 +53,7 @@ export function sitePanel(ed) {
 
 /* ---------- turning a design into one customers can change ---------- */
 const NEAR = { rect: 'square', circle: 'circle', heart: 'heart', star: 'star', dia: 'diamond', hex: 'hexagon', tri: 'triangle', scallop: 'scallop', cloud: 'cloud' };
-const solid = c => !c || c === 'none' ? '' : c[0] === 'g' ? c.slice(2).split(',')[0] : c;
+const solid = c => !c || c === 'none' ? '' : c.startsWith('p:') ? nearest(c) : c[0] === 'g' ? c.slice(2).split(',')[0] : c;
 const areaOf = o => o.reduce((s, p, i) => { const q = o[(i + 1) % o.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2, inside = (o, [x, y]) => { let r = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) if (o[i][1] > y !== o[j][1] > y && x < (o[j][0] - o[i][0]) * (y - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) r = !r; return r; };
 export async function toBoard(d, blankId) {
   const m = await getReady(d), B = GX.blanks[blankId], left = new Set(), parts = []; let full = 0; let fill = solid(typeof d.bg === 'string' ? d.bg : '') || B.fill || 'wood', base = B.base; const path = l => l.map(([c, ...v]) => c + v.join(' ')).join('');

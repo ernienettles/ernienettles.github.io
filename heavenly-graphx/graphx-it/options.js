@@ -4,6 +4,7 @@ const GX = {
   fronts: {
     leopard: ['Leopard', '#EAD6BC'], cow: ['Cow print', '#FFFFFF'], eucalyptus: ['Eucalyptus', '#A9BFAE'], wildflower: ['Wildflowers', '#F2C3BB'],
     sunflower: ['Sunflowers', '#EDB52B'], camo: ['Wood camo', '#8C6433'], engraved: ['Engraved leopard', '#B98242'], gingham: ['Gingham', '#ACBEB2'],
+    buffalo: ['Buffalo check', '#A62B2F'], plaid: ['Christmas plaid', '#8A2F2E'], checker: ['Checkerboard', '#FBF7F0'], stripes: ['Stripes', '#FBF7F0'], polka: ['Polka dots', '#FFFFFF'], daisies: ['Daisies', '#F2C9C0'], roses: ['Roses', '#FAF1EA'], ditsy: ['Little flowers', '#2E4464'], cheetah: ['Cheetah', '#E9BC78'], zebra: ['Zebra', '#FFFFFF'], pinkcamo: ['Pink camo', '#E79AAE'], bandana: ['Bandana', '#A32A2F'], serape: ['Southwest stripe', '#B5313A'], westar: ['Western stars', '#2E4464'], love: ['Hearts', '#FBE3E6'], bows: ['Bows', '#FDF0F0'], snow: ['Snowflakes', '#3F5F7F'], barnwood: ['Barnwood', '#B9B2A6'],
     white: ['White', '#FBF8F4'], blush: ['Blush', '#F2C3BB'], sage: ['Sage', '#ACBEB2'], wood: ['Natural wood', '#D0A062']
   },
   fonts: { brush: 'Brush', retro: 'Retro', western: 'Western', block: 'Block', classic: 'Classic', playful: 'Playful' },

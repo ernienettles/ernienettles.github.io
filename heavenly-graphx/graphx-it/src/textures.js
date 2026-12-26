@@ -1,4 +1,6 @@
 // Draws the clip fronts. Each painter fills a color canvas and a height canvas (dark = cut deeper).
+import { PATTERNS, tile, read, setShapes } from '../../editor/patterns.js';
+export { setShapes };
 const W = 2048, SHORT = 656; let H = SHORT;
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const canvas = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -102,6 +104,7 @@ const PAINT = {
 /* `big` draws a piece twice as tall, for signs and pictures, so the repeat is harder to spot */
 export function front(id, big) {
   H = big ? SHORT * 2 : SHORT; const color = canvas(W, H), height = canvas(big ? 2 : W / 2, big ? 2 : H / 2), c = color.getContext('2d'), h = height.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, W, H); h.scale(.5, .5);
+  if (!PAINT[id] && PATTERNS[id]) { const n = 3, s = W / n, t = tile(read(`p:${id}|||`), s), m = Math.max(1, Math.round(H / s)); H = SHORT; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) c.drawImage(t, i * s, j * color.height / m, s, color.height / m); return { color, height, cut: false }; }
   try { (PAINT[id] || PAINT.white)(c, h, rng(id.length * 97 + id.charCodeAt(0) * 7)); } finally { H = SHORT; } return { color, height, cut: id === 'leopard' || id === 'engraved' };
 }
 export function woodTile(tone) { const t = { light: ['#E0B77D', '#A8783F', '#F5DDB4'], walnut: ['#6A452B', '#3B2314', '#8D6240'] }[tone], c = canvas(1024, 512); grain(c.getContext('2d'), 1024, 512, ...t, rng(tone.length * 31), 1.1); endless(c.getContext('2d'), 1024, 512); return c; }

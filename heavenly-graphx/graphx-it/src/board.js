@@ -2,7 +2,7 @@
 import * as T from 'three';
 import CL from 'clipper-lib';
 import { createStage, spring } from './stage.js';
-import { front, woodTile, paintGrain } from './textures.js';
+import { front, woodTile, paintGrain, setShapes } from './textures.js';
 import { K, flatten, weld, grow, shapes } from './studio.js';
 
 const TH = .13, SPAN = 7, pts = (p, k = 1) => p.map(([x, y]) => ({ X: Math.round(x * k * K), Y: Math.round(y * k * K) }));
@@ -176,6 +176,9 @@ export function createBoard(el, { lib, stage: bg = '#F3EDE6', onPick = () => {},
 /* a pen stroke becomes a piece as wide as the pen */
 export function strokePiece(strokes, w) { const co = new CL.ClipperOffset(2, 6), o = new CL.Paths(); strokes.forEach(s => co.AddPath(pts(s.length > 1 ? s : [s[0], [s[0][0] + .01, s[0][1]]]), CL.JoinType.jtRound, CL.EndType.etOpenRound)); co.Execute(o, w / 2 * K); const l = clip('ctUnion', o, []), [a, b, c, d] = bounds(l), x = (a + b) / 2, y = (c + d) / 2; return { x, y, paths: l.map(p => p.flatMap(q => [Math.round((q.X - x * K) / 10), Math.round((q.Y - y * K) / 10)])) }; }
 /* every part laid where it goes, for flat pictures. Sizes are in millimeters. */
+/* patterns are made of the same shapes as everything else */
+const cutouts = new Map(), cutout = k => { let s = cutouts.get(k); if (!s) { const q = flatParts({ blank: 'sign', base: 'circle', fill: 'white', pieces: [{ type: 'shape', shape: k, x: 0, y: 0, r: 0, s: 1, fill: 'black', edge: 'none' }] }, { shapes: GXS.shapes, bases: GXS.bases, blanks: GX.blanks, finish: k => FIN[k] || FIN.white }, true); cutouts.set(k, s = { p: new Path2D(q.list[0].d), w: q.w, h: q.h }); } return s; };
+setShapes((k, w, h) => { const s = cutout(k), p = new Path2D(); p.addPath(s.p, new DOMMatrix([w / s.w, 0, 0, h / s.h, -w / 2, -h / 2])); return p; }, k => { const s = cutout(k); return s.w / s.h; });
 export function flatParts(d, lib, bare) {
   const b = lib.blanks[d.blank], k = (d.mm || b.mm) / SPAN, F = id => lib.finish(id), feet = [], list = [];
   for (const p of d.pieces) { const l = outline(p, lib); if (!l.length) continue; const e = p.edge && p.edge !== 'none' ? edgeOf(l) : null; if (e) list.push([turnTo(e, p), F(p.edge)]); list.push([turnTo(l, p), F(p.fill)]); feet.push(turnTo(e || l, p)); }

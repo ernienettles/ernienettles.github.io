@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635971'), glyphs(), picsReady()]).then(([m, fonts]) => { giveFronts(m); return { ...m, fonts }; }).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635972'), glyphs(), picsReady()]).then(([m, fonts]) => { giveFronts(m); return { ...m, fonts }; }).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).then(shopFonts).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -154,7 +154,7 @@ let GLYPHS = null;
 PAGES['graphx-it'] = arg => {
   const d = arg && readLink(arg); if (d) S.design = d; const D = DESIGN();
   return `<div class="tool-page gx-page"><header class="wrap tool-head"><div>${toolSay('gx')}</div></header>
-  <div class="wrap tool"><section class="tool-stage" aria-label="Your clip"><div class="stage-wrap gx-stage"><img class="poster" src="img/hero-clip.webp?v=635971" alt="" width="1200" height="1000"><div id="gx-stage" class="stage" role="img" aria-label="3D view of your clip. Drag to turn it."></div><p class="stage-load" role="status">Loading…</p>
+  <div class="wrap tool"><section class="tool-stage" aria-label="Your clip"><div class="stage-wrap gx-stage"><img class="poster" src="img/hero-clip.webp?v=635972" alt="" width="1200" height="1000"><div id="gx-stage" class="stage" role="img" aria-label="3D view of your clip. Drag to turn it."></div><p class="stage-load" role="status">Loading…</p>
       <div class="stage-top"><button class="tool-btn" data-act="gx-undo" disabled aria-label="Undo">${icon('undo')}</button><button class="tool-btn" data-act="gx-redo" disabled aria-label="Redo">${icon('redo')}</button></div><div class="stage-play"><button class="tool-btn" data-act="gx-any">${icon('dice')}<span>Surprise me</span></button><button class="tool-btn" data-act="tot-start">${icon('two')}<span>This or That</span></button></div>
       <div class="stage-zoom"><button class="tool-btn" data-act="gx-zoom" data-v="1.2" aria-label="Zoom in">${icon('plus')}</button><button class="tool-btn" data-act="gx-zoom" data-v=".83" aria-label="Zoom out">${icon('minus')}</button></div><p class="stage-hint">Drag to turn it</p></div>
     <div class="stage-bar"><div class="seg" role="group" aria-label="View">${[['angle', 'Angle'], ['front', 'Front'], ['side', 'Side'], ['back', 'Back']].map(([v, t]) => `<button data-act="gx-view" data-v="${v}" aria-pressed="${v === 'angle'}">${t}</button>`).join('')}</div><button class="tool-btn" data-act="gx-squeeze">${icon('pinch')}<span>Squeeze</span></button><button class="tool-btn" data-act="gx-spin" aria-pressed="false">${icon('spin')}<span>Spin</span></button><button class="tool-btn" data-act="gx-ruler" aria-pressed="false">${icon('ruler')}<span>Ruler</span></button>${soundButton()}</div></section>

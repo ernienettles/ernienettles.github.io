@@ -63,7 +63,7 @@ OWN_VIEWS.files = id => {
 };
 ACT['dig-toss'] = async () => { if (!await ask('Don’t sell this one?', 'Your design stays in the picture editor. It just won’t be listed.', 'Take it off this page', 'Keep it here')) return; dirty = false; S.fileDraft = null; save(); render(true); };
 ACT['dig-later'] = el => { const f = el.closest('form'); FORM['own-files'](f, true); };
-FORM['own-files'] = (f, later) => {
+FORM['own-files'] = (f, later) => { later = later === true;
   const q = new FormData(f), v = Object.fromEntries(q), before = copy(S), old = prod(f.dataset.id), d = S.fileDraft, x = old || d; if (!x) return; if (!v.name.trim()) return toast('Give it a name first.');
   const live = old && !old.hidden, kinds = q.getAll('kinds'); if (!kinds.length) { $('.dig-kinds', f).open = true; return toast('Pick at least one kind of file.'); }
   if (!later && !live && !digShot) { $('.dig-shot', f).scrollIntoView({ block: 'center' }); return toast('Add a photo of the finished one first, or press “Save it for later”.'); }

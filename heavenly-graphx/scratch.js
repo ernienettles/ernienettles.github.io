@@ -47,7 +47,7 @@ const startBoard = () => { const d = okBoard(S.board) ? copy(S.board) : startFro
 
 const modes = here => `<nav class="modes" aria-label="Ways to design">${[['graphx-it/clip', 'Name clip'], ['graphx-it/scratch', 'Start from scratch'], ['graphx-it/drawing', 'Use a drawing']].map(([h, t]) => `<a href="#/${h}" ${h === here ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const clipPage = PAGES['graphx-it'], clipMount = MOUNT['graphx-it'];
-const allItems = `<a class="all-items" href="#/graphx-it">${icon('back')} See everything you can make</a>`;
+const allItems = `<a class="all-items" href="#/graphx-it">${icon('back')} <span>See everything you can make</span></a>`;
 /* the front door: everything she makes, so nobody has to know which tool they need */
 let nextItem = null;
 const ideaPic = k => { const x = !GX.blanks[k].mine && starters().find(([, x]) => x.blank === k); return x ? `<img src="${esc(x[1].img || `img/start-${x[0]}.webp`)}" alt="" width="280" height="230" loading="lazy">` : itemPic(k); };

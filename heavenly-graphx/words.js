@@ -57,4 +57,4 @@ const LINKS = [{ id: 'fb', name: 'Facebook', url: 'https://www.facebook.com/heav
 /* the coupon at the bottom of every page. If it runs out or she deletes it, the offer goes away too. */
 const footCoupon = () => { const w = S.settings.footCode ?? 'WELCOME10', c = w && S.codes.find(x => x.code === w); return c && c.type !== 'gift' && !couponNo(c) ? c : null; };
 const melterIs = () => ({ name: 'white magnolia melter', say: 'A ceramic warmer with flowers cut into the sides, so they can use their melts right away.', img: '', ...S.settings.melter }), melterImg = () => melterIs().img || 'img/melter.webp';
-const ideaImg = x => x.src || `img/idea-${x.id}.webp?v=635970`;
+const ideaImg = x => x.src || `img/idea-${x.id}.webp?v=635971`;

@@ -45,8 +45,8 @@ function findHelp(text) {
 let helpLog = [];
 const helpBtn = () => {
   $('#help-open')?.remove(); const page = ROUTE.page || ''; if (!helpOn() || ['owner', 'gift', 'checkout', 'label'].includes(page)) return;
-  const b = document.createElement('button'), head = $('.tool-head'); b.id = 'help-open'; b.type = 'button'; b.dataset.act = 'help-open'; b.innerHTML = `${icon('help')}<span class="long">Need help?</span><span class="short">Help</span>`;
-  if (head) { b.className = 'help-in'; head.append(b); } else { b.className = 'help-out' + ($('.stick') ? ' up' : ''); document.body.append(b); }
+  const b = document.createElement('button'), head = $('.tool-head'); b.id = 'help-open'; b.type = 'button'; b.dataset.act = 'help-open'; b.setAttribute('aria-label', 'Need help?'); b.innerHTML = `${icon('help')}<span class="long">Need help?</span><span class="short">Help</span>`;
+  if (head) { b.className = 'help-in'; head.append(b); } else if (PHONE.matches && $('.wish-link')) { b.className = 'btn btn-line help-by'; $('.wish-link').after(b); } else { b.className = 'help-out' + ($('.stick') ? ' up' : ''); document.body.append(b); }
 };
 const helpAnswer = x => x.a.trim() ? `<p>${esc(x.a).replace(/\n+/g, '</p><p>')}</p>${x.to ? `<a class="btn btn-small" href="#/${esc(x.to)}" data-act="help-shut">${esc(helpSay(x.to))}</a>` : ''}` : `<p>I don’t have an answer for that one yet, and I don’t want to guess.</p><button class="btn btn-small" data-act="help-ask" data-q="${esc(x.q)}">Ask the owner</button>`;
 const helpPicks = l => `<ul class="help-picks">${l.map(x => `<li><button type="button" data-act="help-pick" data-id="${esc(x.id)}">${esc(x.q)}</button></li>`).join('')}</ul>`;

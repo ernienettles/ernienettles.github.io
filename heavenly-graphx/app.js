@@ -288,7 +288,7 @@ PAGES.account = () => {
   const mine = S.designs.length ? `<ul class="saved">${S.designs.map(x => `<li>${x.board ? `<button data-act="bd-open" data-id="${x.id}"><img src="${x.img}" alt="" width="280" height="210"><span>Custom ${esc(GX.blanks[x.board.blank].n.toLowerCase())}</span></button>` : `<a href="${gxLink(x.d)}"><img src="${x.img}" alt="" width="280" height="210"><span>${esc(x.d.name || 'No name')}</span></a>`}<button class="link small" data-act="gx-forget" data-id="${x.id}">Remove</button></li>`).join('')}</ul>` : '<p>Designs you save in GraphX It show up here. <a href="#/graphx-it/clip">Make one</a></p>';
   return `<div class="wrap page narrow">${crumbs(['', 'Your account'])}<header class="page-head"><h1>${S.account ? `Hi, ${esc(S.account)}` : 'Your account'}</h1></header>
   ${S.account ? '' : `<form class="panel" data-form="signin"><p>In this preview, a first name is all you need. The real site will use a secure sign-in.</p><label class="field">First name<input name="first" autocomplete="given-name" required maxlength="30"></label><button class="btn">Sign in</button></form>`}
-  <section class="panel"><h2>Orders</h2>${S.orders.length ? `<ul class="olist">${S.orders.map(o => `<li><b>Order ${o.no}</b><span>${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(', ')}</span><span>${money(o.total)}</span><span>${o.done ? 'Sent' : 'Being made'}</span></li>`).join('')}</ul>` : '<p>Nothing ordered yet.</p>'}</section>
+  <section class="panel"><h2>Orders</h2>${S.orders.length ? `<ul class="olist">${S.orders.map(o => `<li><b>Order ${o.no}</b><span>${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(', ')}</span><span>${money(o.total)}</span><span>${o.done ? { ship: 'Sent', pickup: 'Picked up' }[o.how] || 'Ready' : o.stage === 'ready' && o.how === 'pickup' ? 'Ready to pick up' : 'Being made'}</span></li>`).join('')}</ul>` : '<p>Nothing ordered yet.</p>'}</section>
   <section class="panel"><h2>Saved designs</h2>${mine}</section>${S.account ? '<button class="link" data-act="signout">Sign out</button>' : ''}</div>`;
 };
 FORM.signin = f => { S.account = f.first.value.trim(); save(); render(true); };
@@ -340,5 +340,5 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const f = e.target.dataset?.in; if (f && !e.target.matches('select,[type=radio],[type=checkbox],[type=file]')) INPUT[f]?.(e.target); });
 document.addEventListener('change', e => { const f = e.target.dataset?.in; if (f && e.target.matches('select,[type=radio],[type=checkbox],[type=file]')) INPUT[f]?.(e.target); });
-document.addEventListener('submit', e => { const f = e.target.dataset?.form; if (f) { e.preventDefault(); FORM[f]?.(e.target); } });
+document.addEventListener('submit', e => { const f = e.target.dataset?.form; if (f) { e.preventDefault(); FORM[f]?.(e.target, e); } });
 document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input,textarea,select,dialog')) { e.preventDefault(); ACT.search(); } });

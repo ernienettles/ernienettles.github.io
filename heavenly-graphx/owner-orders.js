@@ -21,7 +21,7 @@ ACT['own-nottry'] = () => { S.tried = 'hide'; save(); render(true); toast('Hidde
 /* ---------- what I'm taking orders for ---------- */
 const STATES = [['on', 'Taking orders'], ['full', 'Full right now'], ['hide', 'Hide it']];
 const priceOf = k => k === 'name-clip' ? S.settings.customClip : k === 'wax-bar' ? meltCost('six') : k === 'drawing' || k === 'melt-box' ? null : TOOL_PRICE[k] ? toolPrice(k) : k.startsWith('p:') ? prod(k.slice(2)).price : blankPrice(k);
-const picOf = k => k === 'name-clip' ? 'img/idea-mama.webp' : k === 'wax-bar' ? 'img/wax-band.webp' : k === 'melt-box' ? 'img/box-thanks.webp' : k === 'drawing' ? 'img/draw-after.webp' : TOOL_PRICE[k] ? `img/${{ 'logo-clip': 'on-logo', 'pay-wood': 'on-pay', 'pay-acrylic': 'on-pay-acrylic', 'hanger-kit': 'kit-hanger' }[k]}.webp` : k.startsWith('p:') ? prod(k.slice(2)).img : '';
+const picOf = k => k === 'name-clip' ? 'img/idea-mama.webp?v=635970' : k === 'wax-bar' ? 'img/wax-band.webp' : k === 'melt-box' ? 'img/box-thanks.webp' : k === 'drawing' ? 'img/draw-after.webp' : TOOL_PRICE[k] ? `img/${{ 'logo-clip': 'on-logo', 'pay-wood': 'on-pay', 'pay-acrylic': 'on-pay-acrylic', 'hanger-kit': 'kit-hanger' }[k]}.webp` : k.startsWith('p:') ? prod(k.slice(2)).img : '';
 const msgPick = (name, v, first = '') => `<label class="own-field"><span>Which message should people see?</span><select name="${name}">${S.settings.messages.map(m => `<option value="${m.id}" ${(v || first) === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select><small><a href="#/owner/messages">Read them or change the words</a></small></label>`;
 const dayField = (label, name, v, hint = '') => `<label class="own-field"><span>${label}</span>${hint ? `<small>${hint}</small>` : ''}<input type="date" name="${name}" value="${esc(v || '')}"></label>`;
 function takeRow(k) {
@@ -109,9 +109,13 @@ ACT['own-dropstart'] = async el => { const x = S.settings.starters.find(s => s.i
 
 /* the browser's Back button asks about unsaved changes too, the same as the links do */
 let leaving = false;
+/* A tab can stay open for days. When there's a newer version of the site, the next time it goes to a main page it loads fresh, so nobody has to clear anything. */
+const FRONT_DOORS = ['', 'shop', 'about', 'blog', 'graphx-it', 'owner'], BUILD = document.querySelector('script[src*="app.js"]').src.split('v=')[1]; let newer = false, looked = Date.now();
+async function lookNewer(wait = 5 * 60e3) { if (newer || Date.now() - looked < wait) return; looked = Date.now(); try { const v = (await (await fetch(location.pathname, { cache: 'no-cache' })).text()).match(/app\.js\?v=(\d+)/)?.[1]; newer = !!v && v !== BUILD; } catch { /* offline. It looks again later */ } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lookNewer(); });
 addEventListener('hashchange', async e => {
   const step = u => /#\/owner\/add(\/|$)/.test(u);
-  if (leaving) return history.pushState(null, '', e.oldURL); if (!dirty || ROUTE.page !== 'owner' || (step(e.oldURL) && step(e.newURL))) return render();
+  if (leaving) return history.pushState(null, '', e.oldURL); if (!dirty || ROUTE.page !== 'owner' || (step(e.oldURL) && step(e.newURL))) return newer && FRONT_DOORS.includes(location.hash.replace(/^#\/?/, '')) ? location.reload() : (lookNewer(), render());
   leaving = true; history.pushState(null, '', e.oldURL); const stays = await ask('You haven’t saved yet', 'Do you want to stay and save your changes?', 'Stay here', 'Leave without saving'); leaving = false;
   if (!stays) { dirty = false; draft = null; location.href = e.newURL; }
 });

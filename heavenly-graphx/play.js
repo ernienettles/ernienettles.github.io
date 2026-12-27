@@ -28,7 +28,7 @@ function anyLook(not) {
 }
 /* change the whole look at once, while the back of the clip is showing */
 function wholeLook(d) { gx.twirl = !calm() && !gx.api?.flat; gxSet({ ...DESIGN(), ...d }); gxShow(DESIGN(), true); }
-ACT['gx-any'] = () => { if (gx.play) return stopPlay(); sound('sprinkle'); const d = anyLook(DESIGN().front); wholeLook(DESIGN().name.trim() ? d : { ...d, name: 'Yaya' }); };
+ACT['gx-any'] = () => { if (gx.play) return stopPlay(); sound('sprinkle'); const now = DESIGN(), d = anyLook(now.front); if (burns(now) && plainOn().length) { d.front = mix(plainOn())[0]; [d.color, d.back] = mix(pairsOf(d.front))[0]; } if (now.lines) { const f = mix(choicesOf('fonts', ['brush', 'retro', 'western', 'block', 'classic', 'playful'])); d.lines = now.lines.map(({ t, burn }, i) => ({ t, burn, font: f[i % 2] || f[0] })); } wholeLook(DESIGN().name.trim() ? d : { ...d, name: 'Yaya' }); };
 
 /* ---------- This or that ---------- */
 const ROUNDS = [
@@ -51,14 +51,14 @@ function playPanel(html, focus = true) { $('.gx-page .tabs').hidden = true; cons
   const side = p.closest('.tool-side').getBoundingClientRect(), box = $('.gx-page .tool-stage'), stage = box.getBoundingClientRect(); if (side.left < stage.right - 40) { const by = side.top - (parseFloat(getComputedStyle(box).top) || 0) - stage.height - 10; if (Math.abs(by) > 6) scrollBy({ top: by, behavior: calm() ? 'auto' : 'smooth' }); } }
 function stopPlay() { if (!gx) return; gx.play = null; $('.gx-page .tabs').hidden = false; const p = $('#gx-panel'); p.classList.remove('playing'); p.innerHTML = panel(gx.tab); }
 Object.assign(ACT, {
-  'tot-start'() { if (!GLYPHS) return toast('One second, your clip is still loading.'); const d = DESIGN(); gx.play = { n: 0, seen: new Set(), d: { ...d, name: d.name.trim() || 'Yaya' } }; if (!d.name.trim()) gxSet(gx.play.d); sound('tick'); playPanel(playView()); },
+  'tot-start'() { if (!GLYPHS) return toast('One second, your clip is still loading.'); const d = DESIGN(); gx.play = { n: 0, seen: new Set(), d: { ...d, name: d.name.trim() || 'Yaya', burn: 0, lines: d.name.trim() ? d.lines?.map(({ t }) => ({ t, burn: 0 })) : null } }; if (!d.name.trim()) gxSet(gx.play.d); sound('tick'); playPanel(playView()); },
   'tot-stop'() { stopPlay(); $('.gx-page .tabs [aria-selected=true]')?.focus({ preventScroll: true }); },
   tot(el) {
     const g = gx.play; if (!g || g.busy) return; g.busy = 1; const last = g.n === ROUNDS.length - 1; g.d = g.now.two[+el.dataset.v]; el.classList.add('won'); sound(last ? 'sprinkle' : 'snap'); navigator.vibrate?.(12);
     gx.twirl = !calm() && !gx.api?.flat && (g.n < 2 || last) && JSON.stringify(sane(g.d)) !== JSON.stringify(DESIGN()); gxSet(g.d); if (g.n === 3) gx.api?.squeeze();
     setTimeout(() => { if (gx?.play !== g) return; g.busy = 0; if (last) { gx.play = null; playPanel(doneView()); cheer($('.gx-stage')); } else { g.n++; playPanel(playView()); } }, calm() ? 60 : 420);
   },
-  'gx-match'() { stopPlay(); gx.line = null; gxSet({ ...DESIGN(), name: '' }); if (gx.tab !== 'name') ACT['gx-tab']($('#tab-name')); else $('#gx-panel').innerHTML = panel('name'); $('#gx-name').focus(); }
+  'gx-match'() { stopPlay(); gx.line = null; if (!DESIGN().lines) gxSet({ ...DESIGN(), name: '' }); if (gx.tab !== 'name') ACT['gx-tab']($('#tab-name')); else $('#gx-panel').innerHTML = panel('name'); $('#gx-name').focus(); $('#gx-name').select(); }
 });
 
 /* ---------- a small handful of paper, once, when something is finished ---------- */

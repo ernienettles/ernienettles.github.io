@@ -1,6 +1,7 @@
 /* Choices shown in GraphX It. The owner dashboard can switch any of them off. */
 const GX = {
-  max: 10,
+  max: 10, line: 14, rows: 6, /* letters in a name, letters in a stacked line, and how many lines */
+  ways: { stack: 'Stacked words', burn: 'Engraved words' },
   fronts: {
     leopard: ['Leopard', '#EAD6BC'], cow: ['Cow print', '#FFFFFF'], eucalyptus: ['Eucalyptus', '#A9BFAE'], wildflower: ['Wildflowers', '#F2C3BB'],
     sunflower: ['Sunflowers', '#EDB52B'], camo: ['Wood camo', '#8C6433'], engraved: ['Engraved leopard', '#B98242'], gingham: ['Gingham', '#ACBEB2'],
@@ -36,7 +37,9 @@ const GX = {
     { id: 'howdy', title: 'Ranch day', d: { name: 'HOWDY', font: 'western', front: 'cow', color: 'wood', back: 'black', claw: 'taupe', extra: 'none' } },
     { id: 'teacher', title: 'Garden bow', d: { name: 'Ellie', font: 'brush', front: 'white', color: 'sage', back: 'none', claw: 'rose', extra: 'bow' } },
     { id: 'sunny', title: 'Sunflower field', d: { name: 'Sunny', font: 'playful', front: 'sunflower', color: 'white', back: 'walnut', claw: 'black', extra: 'none' } },
-    { id: 'coach', title: 'Game day', d: { name: 'COACH', font: 'block', front: 'gingham', color: 'red', back: 'white', claw: 'cream', extra: 'heart' } }
+    { id: 'coach', title: 'Game day', d: { name: 'COACH', font: 'block', front: 'gingham', color: 'red', back: 'white', claw: 'cream', extra: 'heart' } },
+    { id: 'blessed', title: 'Stacked words', d: { name: 'Blessed to be Yaya', lines: [{ t: 'Blessed', burn: 0 }, { t: 'to be', font: 'classic', burn: 1 }, { t: 'Yaya', burn: 0 }], font: 'brush', front: 'wood', color: 'white', back: 'black', claw: 'black', extra: 'none' } },
+    { id: 'engraved', title: 'Engraved', d: { name: 'Gigi', burn: 1, font: 'retro', front: 'wood', color: 'white', back: 'none', claw: 'sage', extra: 'none' } }
   ]
 };
 

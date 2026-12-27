@@ -8,7 +8,8 @@ import { createStage, spring, QUIET } from './stage.js';
 import { archOf, clawParts } from './claw.js';
 
 /* the wood on each side of a clip: 9.7 wide before it is arched. `plates` in options.js has the shape for each size. */
-const PW = 9.7, plateOf = (len, table) => table.plates[len] || table.plates.in4;
+const PW = 9.7, SKIN = .122, EDGE = d => d.lines ? .088 : .125, /* how far the edge shows around the letters. Thinner on stacked words, since they're smaller */
+  plateOf = (len, table) => table.plates[len] || table.plates.in4;
 const tess = new TessellateModifier(.6, 18);
 /* split an extrusion into its face and its laser-cut edge so they can be different materials */
 export function cut(shapes, depth, bevel = .03, z = 0, seg = 2, curve = 10, whole) {
@@ -73,17 +74,40 @@ function lettering(font, d, q) {
   const hw = (x1 - x0) * k / 2, hh = (y1 - y0) * k / 2, X = Math.max(-4.72 + hw, Math.min(4.72 - hw, cx)), e = arch.mid / 2 - .09, Y = Math.max(-e + hh, Math.min(e - hh, (d.y || 0) * big));
   return weld(raw.map(p => bow(p.map(o => [(o[0] - mx) * k + X, (o[1] - my) * k + Y]), arch, arch.along)));
 }
+/* Words stacked up the clip, one line over another, read with the clip standing on its end. Lines grow to fill the width, up to a size where they all fit.
+   Each one is either cut out of wood and raised, or engraved. The piece for the back is turned around so the top line ends up at the same end of the clip.
+   A single name runs the long way instead, and that's lettering() above. */
+function stack(fonts, d, q, back) {
+  const arch = archOf(q), has = d.extra !== 'none', most = Math.min(1.2, d.size || 1), W = Math.min(arch.mid - .28, (arch.mid - .38) * most), H = Math.min(has ? 7 : 9.25, (has ? 6.7 : 8.7) * most), edge = d.back === 'none' ? 0 : EDGE(d);
+  const rows = d.lines.map(l => { const raw = flatten(fonts[l.font || d.font] || fonts.brush, l.t.trim()); if (!raw.length) return null; const xs = raw.flatMap(p => p.map(o => o[0])), ys = raw.flatMap(p => p.map(o => o[1])), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), burn = !!(l.burn ?? d.burn); return { raw, burn, w: x1 - x0, h: y1 - y0, mx: (x0 + x1) / 2, y0, room: W - (burn ? 0 : edge * 2) }; }).filter(Boolean);
+  if (!rows.length) return { up: null, burn: null };
+  const gap = i => i ? .2 + (rows[i].burn ? 0 : edge) + (rows[i - 1].burn ? 0 : edge) : 0, gaps = rows.reduce((a, _, i) => a + gap(i), 0), fit = t => rows.map(o => Math.min(t, o.room / o.w)), tall = k => rows.reduce((a, o, i) => a + o.h * k[i], gaps);
+  let lo = 0, hi = W / 1150 * Math.min(1, most); if (tall(fit(hi)) > H) { for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; tall(fit(m)) > H ? hi = m : lo = m; } hi = lo; }
+  /* a little air between the lines when there's room for it */
+  const k = fit(hi), air = rows.length > 1 ? Math.max(0, Math.min(.42, (H * .82 - tall(k)) / (rows.length - 1))) : 0, T = tall(k) + air * (rows.length - 1), wide = Math.max(...rows.map((o, i) => o.w * k[i] + (o.burn ? 0 : edge * 2))), keep = (v, e) => Math.max(-e, Math.min(e, v)), end = Math.max(0, 4.7 - T / 2), side = Math.max(0, (arch.mid - .16 - wide) / 2);
+  const cu = keep(d.y || 0, side), cv = keep((has ? -1.2 : 0) + (d.x || 0), end), up = [], burn = []; let v = cv + T / 2;
+  rows.forEach((o, i) => { v -= gap(i) + (i ? air : 0) + o.h * k[i]; const at = o.raw.map(p => p.map(([a, b]) => { const u = (a - o.mx) * k[i] + cu, w = (b - o.y0) * k[i] + v; return back ? [w, -u] : [-w, u]; })); (o.burn ? burn : up).push(...weld(at.map(p => bow(p, arch, arch.along)))); });
+  return { up: up.length ? up : null, burn: burn.length ? burn : null };
+}
+/* what goes on one side of a clip: `up` is cut out and glued on, `burn` is engraved into the wood */
+function wording(fonts, d, q, back) {
+  if (!d.name.trim()) return { up: null, burn: null }; if (d.lines) return stack(fonts, d, q, back);
+  const P = lettering(fonts[d.font] || fonts.brush, d, q); return d.burn ? { up: null, burn: P } : { up: P, burn: null };
+}
 const heart = s => { const h = new T.Shape(); h.moveTo(0, -.62 * s); h.bezierCurveTo(-1.15 * s, .05 * s, -.62 * s, .92 * s, 0, .36 * s); h.bezierCurveTo(.62 * s, .92 * s, 1.15 * s, .05 * s, 0, -.62 * s); return h; };
 
 /* every part of a name clip to be cut */
 export function clipParts(d, fonts, mm, table) {
-  const ring = p => p.map(q => ({ X: Math.round(q.x * K), Y: Math.round(q.y * K) })), of = l => l.flatMap(s => [ring(s.getPoints(24)), ...s.holes.map(o => ring(o.getPoints(24)))]), Q = plateOf(d.len, table), P = d.name.trim() ? lettering(fonts[d.font] || fonts.brush, d, Q) : null, F = (id, set) => id === 'wood' || id === 'walnut' ? { n: set[id]?.[0] || id, k: 'wood', dark: id === 'walnut' } : { n: set[id]?.[0] || id, k: 'paint', c: set[id]?.[1] || '#fff' };
-  const E = P && d.back !== 'none' ? of(shapes(grow(P, .125), .03)) : null, L = P ? of(shapes(P)) : null, tone = F(d.color, table.colors), glued = E || L;
-  const pic = table.pic?.(d, d.len), A = archOf(Q);
-  const parts = [{ n: 'Front', ...(pic ? { tile: [A.w, A.h] } : {}), f: pic ? { n: 'Picture', k: 'pattern', img: pic } : d.front === 'wood' ? F('wood', table.fronts) : { n: table.fronts[d.front]?.[0] || d.front, k: 'pattern', p: d.front }, l: [plateRing(Q)], g: glued ? grow(glued, -.05) : [] }];
-  if (E) parts.push({ n: 'Edge', f: F(d.back, table.backs), l: E, g: grow(L, -.05) }); if (L) parts.push({ n: 'Letters', f: tone, l: L }); if (d.extra === 'heart') parts.push({ n: 'Heart', f: tone, l: of([heart(1.02)]) });
-  /* wood goes on both sides, so everything is cut twice */
-  return { k: mm / archOf(Q).w, parts: [1, 2].flatMap(i => parts.map(p => ({ ...p, n: `${p.n}, side ${i}` }))) };
+  const ring = p => p.map(q => ({ X: Math.round(q.x * K), Y: Math.round(q.y * K) })), of = l => l.flatMap(s => [ring(s.getPoints(24)), ...s.holes.map(o => ring(o.getPoints(24)))]), Q = plateOf(d.len, table), F = (id, set) => id === 'wood' || id === 'walnut' ? { n: set[id]?.[0] || id, k: 'wood', dark: id === 'walnut' } : { n: set[id]?.[0] || id, k: 'paint', c: set[id]?.[1] || '#fff' };
+  const tone = F(d.color, table.colors), pic = table.pic?.(d, d.len), A = archOf(Q);
+  const side = back => {
+    const { up: P, burn } = wording(fonts, d, Q, back), E = P && d.back !== 'none' ? of(shapes(grow(P, EDGE(d)), .03)) : null, L = P ? of(shapes(P)) : null, glued = E || L;
+    const parts = [{ n: 'Front', ...(pic ? { tile: [A.w, A.h] } : {}), f: pic ? { n: 'Picture', k: 'pattern', img: pic } : d.front === 'wood' ? F('wood', table.fronts) : { n: table.fronts[d.front]?.[0] || d.front, k: 'pattern', p: d.front }, l: [plateRing(Q)], g: glued ? grow(glued, -.05) : [], ...(burn ? { e: burn } : {}) }];
+    if (E) parts.push({ n: 'Edge', f: F(d.back, table.backs), l: E, g: grow(L, -.05) }); if (L) parts.push({ n: 'Letters', f: tone, l: L }); if (d.extra === 'heart') parts.push({ n: 'Heart', f: tone, l: of([heart(1.02)]) }); return parts;
+  };
+  /* wood goes on both sides, so everything is cut twice. Stacked words are the only thing that differs, because the back has to read from the same end */
+  const one = side(false), two = d.lines ? side(true) : one;
+  return { k: mm / archOf(Q).w, parts: [one, two].flatMap((l, i) => l.map(p => ({ ...p, n: `${p.n}, side ${i + 1}` }))) };
 }
 
 export function createStudio(el, { fonts, options, design, onReady, spin = false, interactive = true }) {
@@ -121,7 +145,7 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const paintClaw = id => { clawMaterial?.dispose(); clawMaterial = clawMat(id); for (const r of Object.values(rigs)) wear(r, id); };
   const wear = (r, id) => { const see = seeThru(id); r.parts.forEach(p => { p.material = clawMaterial; p.castShadow = !see; stage.soft[see ? 'add' : 'delete'](p); }); };
   const art = new T.Group(), art2 = new T.Group(); clip.add(art);
-  let mats = [];
+  let mats = [], flat = []; /* flat: engraving, which stays put while raised pieces drop into place */
 
   function extras(kind, tone) {
     const g = new T.Group(); if (kind === 'none') return g; const soft = (s, d, b) => { const x = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b * .5, bevelSegments: 7, curveSegments: 20 }); return x; };
@@ -139,7 +163,11 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
 
   /* ---- true to size: the 5 inch claw fills the stage, smaller ones shrink to match. The ruler is there when somebody asks for it ---- */
   const INCH = 10.35 / 5, FLOOR = -2.86, ruler = options.ruler ? new T.Group() : null, size = { x: 1, v: 0 }; let shown = false; const wide = d => ruler ? (options.lens?.[d?.len]?.[1] || 1) * .8 : rig?.fit || 1;
-  const sized = s => { clip.scale.setScalar(s); clip.position.set(shown ? -(1 - s) * 5.175 : 0, FLOOR - (rig?.low ?? -3.11) * s, 0); };
+  const mixed = (a, b) => a + (b - a) * Math.max(0, stood.x);
+  /* stacked words stand the clip on its end, so they read the right way up. It lies down again next to the ruler */
+  const stood = { x: 0, v: 0 }, stand = () => D?.lines && !shown ? 1 : 0; clip.rotation.order = 'ZXY';
+  const pose = (s, t, left = 0) => { const a = t * Math.PI / 2, low = rig?.low ?? -3.11, mid = low + (rig?.tall ?? 6.2) / 2; clip.scale.setScalar(s); clip.rotation.z = -a; clip.position.set(left - mid * s * Math.sin(a), FLOOR + s * (5.175 * Math.sin(a) - low * Math.cos(a)), 0); };
+  const sized = s => pose(s, stood.x, shown ? -(1 - s) * 5.175 : 0);
   if (ruler) {
     const W = 5.3 * INCH, H = 1.02, c = document.createElement('canvas'), x = c.getContext('2d'), px = 2120 / W; c.width = 2120; c.height = Math.round(H * px);
     x.fillStyle = '#E3BF86'; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = .35; x.drawImage(woodTile('light'), 0, 0, c.width, c.height); x.globalAlpha = 1; x.fillStyle = '#3B2A1C'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '700 104px Mulish, Arial, sans-serif';
@@ -155,30 +183,29 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     const pic = d.front === 'own' || !!options.fronts[d.front]?.[2]; /* a picture fills the whole front instead of repeating */
     if (d.front !== old.front || d.own !== old.own || pic && d.len !== old.len) { let t; if (pic) { tex.own?.map.dispose(); t = tex.own = { map: asTex(d.front === 'own' && options.own ? options.own(len) : options.pic(d, len)), bump: null }; } else t = getTex('f' + d.front, () => { const f = front(d.front, 2); return { map: asTex(f.color, true, true), bump: f.cut ? asTex(f.height, false, true) : null }; }); faceMat.dispose(); faceMat = std({ map: t.map, bumpMap: t.bump, bumpScale: t.bump ? 2.4 : 0, roughness: .66 }); }
     rig.faces.forEach(f => { f.material = faceMat; }); pic ? rig.uv(rig.arch.w, rig.arch.h) : rig.uv(PW, 6.2);
-    art.traverse(o => o.geometry?.dispose()); art.clear(); art2.clear(); mats.forEach(m => m.dispose()); mats = [];
-    const has = d.extra !== 'none', text = d.name.trim(), font = fonts[d.font] || fonts.brush;
-    if (text) {
-      const P = lettering(font, d, rig.q);
-      if (P) {
-        const lift = d.back === 'none' ? .11 : .21;
-        const put = (paths, depth, z, mat, fill) => { const [f, e] = cut(shapes(paths, fill), depth, .022, z, 2, 10, 1); planar(f, 6, 3); mats.push(mat); mesh(f, mat, art); mesh(e, burnt, art); };
-        if (d.back !== 'none') put(grow(P, .125), .085, .11, paint(d.back, options.backs), .03);
-        put(P, .11, lift, paint(d.color, options.colors));
-      }
-    }
-    if (has) { const g = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]); const x = text ? -3.6 : 0, [X, Y] = rig.arch.along(x, 0); g.position.x += X; g.position.y += Y; g.position.z += .1; g.rotation.z = rig.arch.turn(x); art.add(g); }
-    art.children.forEach(o => art2.add(o.clone())); /* the same on the back */
-    if (old.name === undefined || QUIET()) sized(size.x = wide(d));
+    [art, art2].forEach(a => a.traverse(o => o.geometry?.dispose())); art.clear(); art2.clear(); mats.forEach(m => m.dispose()); mats = []; flat = [];
+    const has = d.extra !== 'none', text = d.name.trim(), lift = d.back === 'none' ? .11 : .21, coats = {}, coat = (k, f) => coats[k] ||= (mats.push(coats[k] = f()), coats[k]);
+    const fill = (g, back) => {
+      const { up: P, burn } = wording(fonts, d, rig.q, back), put = (paths, depth, z, mat, holes) => { const [f, e] = cut(shapes(paths, holes), depth, .022, z, 2, 10, 1); planar(f, 6, 3); mesh(f, mat, g); mesh(e, burnt, g); };
+      if (P && d.back !== 'none') put(grow(P, EDGE(d)), .085, .11, coat('back', () => paint(d.back, options.backs)), .03);
+      if (P) put(P, .11, lift, coat('up', () => paint(d.color, options.colors)));
+      if (burn) { const m = mesh(new T.ShapeGeometry(shapes(burn)), coat('burn', () => std({ color: '#4B2A16', roughness: .95 })), g); m.position.z = SKIN; m.castShadow = false; flat.push(m); }
+      if (has) { const o = extras(d.extra, options.colors[d.color === 'wood' ? 'red' : d.color][1]), x = text ? back ? 3.6 : -3.6 : 0, [X, Y] = rig.arch.along(x, 0); o.position.x += X; o.position.y += Y; o.position.z += .1; o.rotation.z = rig.arch.turn(x) + (d.lines ? back ? -Math.PI / 2 : Math.PI / 2 : 0); g.add(o); }
+    };
+    fill(art); if (d.lines) fill(art2, true); else art.children.forEach(o => art2.add(o.clone())); /* the same on the back */
+    if (old.name === undefined || QUIET()) { stood.x = stand(); sized(size.x = wide(d)); target.y = aim(); }
     if (old.name !== undefined) lookFront();
     if (D && old.name !== undefined && old.len === d.len && !QUIET()) { drop.x = 1; drop.v = 0; } stage.touch();
   }
 
   /* ---- camera, drag and views ---- */
   const target = new T.Vector3(0, .1, -.7), ctl = new OrbitControls(cam, cv); ctl.target.copy(target); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minPolarAngle = .75; ctl.maxPolarAngle = 1.75; ctl.rotateSpeed = .75; ctl.enabled = interactive; cv.style.touchAction = 'pan-y';
-  const aim = () => shown ? .1 - .25 - (1 - size.x) * 1.35 : FLOOR + (rig ? rig.tall / 2 : 3.11) * size.x - .15; target.y = aim(); ctl.target = target;
+  /* on a phone the buttons take up the bottom of the picture, so a standing clip stays above them */
+  const short = () => cv.clientHeight && cv.clientHeight < 330;
+  const aim = () => shown ? .1 - .25 - (1 - size.x) * 1.35 : FLOOR + mixed(rig ? rig.tall / 2 : 3.11, 5.175 - (short() ? .95 / size.x : 0)) * size.x - .15; target.y = aim(); ctl.target = target;
   let zoom = 1, az = -.34, po = 1.4, goal = null, spinning = spin, grip = 0, whip = null, sway = 0;
   const drop = { x: 0, v: 0 }, jaws = { x: 0, v: 0 }, wake = () => stage.wake(), still = QUIET();
-  const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(12.7 / (2 * f * cam.aspect), 7.6 / (2 * f)) / zoom + 1.2; };
+  const dist = () => { const f = Math.tan(cam.fov * Math.PI / 360); return Math.max(mixed(12.7, 8.4) / (2 * f * cam.aspect), mixed(7.6, short() ? 14 : 12.4) / (2 * f)) / zoom + 1.2; };
   place = () => { cam.position.set(target.x + dist() * Math.sin(po) * Math.sin(az), target.y + dist() * Math.cos(po), target.z + dist() * Math.sin(po) * Math.cos(az)); cam.lookAt(target); };
   const VIEWS = { front: [0, 1.5], angle: [-.34, 1.4], side: [-1.12, 1.36], back: [Math.PI - .25, 1.32], top: [-.1, .85], under: [-.42, 2.45] };
   tick = dt => {
@@ -190,8 +217,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
     else if (spinning === 'slow') { if (stage.slow > 1) { stopIdle(); go([...VIEWS.angle, zoom]); } else { az += dt * (.24 + .3 * (1 - Math.cos(az - VIEWS.angle[0])) / 2); place(); } more = true; }
     else if (spinning) { az += dt * .6; place(); more = true; }
     const before = cam.position.clone(); ctl.update(); if (!goal) { az = ctl.getAzimuthalAngle(); po = ctl.getPolarAngle(); } if (before.distanceToSquared(cam.position) > 1e-6) more = true;
-    let part = false; if (D && spring(size, wide(D), dt, 120, 17)) { part = true; sized(size.x); target.y = aim(); place(); }
-    if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = art2.position.z = Math.max(-.02, drop.x * .9);
+    let part = false; if (D) { const a = spring(size, wide(D), dt, 120, 17), b = spring(stood, stand(), dt, 90, 17); if (a || b) { part = true; sized(size.x); target.y = aim(); place(); } }
+    if (spring(drop, 0, dt, 260, 19)) part = true; art.position.z = art2.position.z = Math.max(-.02, drop.x * .9); flat.forEach(m => { m.position.z = SKIN - art.position.z; });
     if (grip > 0) { grip -= dt; part = true; } if (spring(jaws, grip > 0 ? .52 : 0, dt, 150, 13)) part = true; hinge.rotation.x = rig.tilt * 2 + Math.max(0, jaws.x);
     return part ? 2 : more ? 1 : 0;
   };
@@ -205,8 +232,8 @@ export function createStudio(el, { fonts, options, design, onReady, spin = false
   const api = {
     set, view: k => { stopIdle(); go([...VIEWS[k], zoom]); }, get idle() { return idle; }, zoom: by => { if (idle) lookFront(); go([az, po, Math.min(1.9 / Math.sqrt(size.x), Math.max(.8, zoom * by))]); }, turn: (a, b) => go([az + a, Math.min(1.7, Math.max(.8, po + b)), zoom]),
     twirl: d => { if (still) return set(d); goal = null; if (spinning === 'slow') spinning = false; if (idle) lookFront(); whip = { t: 0, from: az, to: 2 * Math.PI - .05, d }; wake(); }, spin: on => { idle = false; clearTimeout(back); goal = null; spinning = on; wake(); }, get spinning() { return spinning; }, squeeze: () => { grip = .32; wake(); },
-    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = art2.position.z = 0; [az, po] = VIEWS[view]; zoom = 1; const was = size.x; if (ruler) { ruler.visible = false; clip.scale.setScalar(rig.fit); clip.position.set(0, FLOOR - rig.low * rig.fit, 0); target.y = FLOOR + rig.tall / 2 * rig.fit - .1; place(); } const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; if (ruler) { ruler.visible = shown; sized(size.x = was); target.y = aim(); place(); } stage.size(); return c; },
-    ruler(on) { if (!ruler) return; ruler.visible = shown = on; sized(size.x); target.y = aim(); place(); stage.touch(); wake(); },
+    snapshot(w, h, view = 'angle', count = 20) { const keep = [az, po, zoom], g = goal; goal = null; drop.x = 0; art.position.z = art2.position.z = 0; flat.forEach(m => { m.position.z = SKIN; }); [az, po] = VIEWS[view]; zoom = 1; const was = size.x, stood0 = stood.x, line = shown; shown = false; stood.x = stand(); if (ruler) { ruler.visible = false; size.x = rig.fit; } sized(size.x); target.y = aim() + .05; place(); const c = stage.photo(w, h, count); [az, po, zoom] = keep; goal = g; shown = line; stood.x = stood0; if (ruler) ruler.visible = shown; sized(size.x = was); target.y = aim(); place(); stage.size(); return c; },
+    ruler(on) { if (!ruler) return; ruler.visible = shown = on; if (still) stood.x = stand(); sized(size.x); target.y = aim(); place(); stage.touch(); wake(); },
     dispose() { clearTimeout(back); idle = false; ctl.dispose(); Object.values(tex).forEach(t => t.map ? (t.map.dispose(), t.bump?.dispose()) : t.dispose()); stage.dispose(); }
   };
   set(design); stage.size(); if (idle) back = setTimeout(() => { if (idle) { spinning = 'slow'; wake(); } }, 1600); api.ready = stage.begin(); onReady?.(api); return api;

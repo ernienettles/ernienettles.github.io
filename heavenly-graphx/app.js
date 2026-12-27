@@ -310,7 +310,7 @@ PAGES.checkout = () => {
 INPUT.ship = el => { S.ship = el.value; const off = S.ship === 'pickup'; $('#addr').hidden = off; $$('#addr input').forEach(i => i.disabled = off); cartChanged(); };
 ACT.sample = () => { const f = $('[data-form="order"]'); Object.entries({ name: 'Sample Customer', email: 'sample@example.com', street: '123 Sample Street', city: 'Macclenny', state: 'FL', zip: '32063' }).forEach(([k, v]) => f[k] && (f[k].value = v)); };
 function placeOrder(items, total, how, note, who) {
-  const o = { no: Math.max(1000, ...S.orders.map(x => x.no)) + 1, at: Date.now(), items, total, how, note, who, done: false }; S.orders.unshift(o); return o;
+  const o = { no: Math.max(1000, ...S.orders.map(x => x.no)) + 1, at: Date.now(), items, total, how, note, who, done: false }; S.orders.unshift(o); if (who) clawsOut(o); return o;
 }
 FORM.order = f => {
   const t = totals(); S.cart.forEach(l => { const p = prod(l.id); if (p && !p.digital) p.stock = Math.max(0, num(p.stock) - l.qty); });

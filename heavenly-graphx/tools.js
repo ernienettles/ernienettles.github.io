@@ -3,7 +3,7 @@
 
 /* ---------- loading the 3D engine, once, when a tool needs it ---------- */
 let engine;
-const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635967'), glyphs(), picsReady()]).then(([m, fonts]) => { giveFronts(m); return { ...m, fonts }; }).catch(e => { engine = null; throw e; });
+const load3d = () => engine ||= Promise.all([import('./graphx-it/graphx-it.js?v=635968'), glyphs(), picsReady()]).then(([m, fonts]) => { giveFronts(m); return { ...m, fonts }; }).catch(e => { engine = null; throw e; });
 let GL; const glyphs = () => GL ||= fetch('graphx-it/glyphs.json').then(r => { if (!r.ok) throw Error('glyphs'); return r.json(); }).then(shopFonts).catch(e => { GL = null; throw e; });
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -36,15 +36,17 @@ const mark = `<p class="mark"><img src="img/logo.png" alt="" width="54" height="
 const PARTS = { front: 'fronts', font: 'fonts', color: 'colors', back: 'backs', claw: 'claws', extra: 'extras', len: 'lens' };
 /* clips come in three sizes. The other two cost the same as the 4 inch one until she sets a price. */
 const lenOf = d => GX.lens[d?.len] ? d.len : 'in4', lenSay = d => GX.lens[lenOf(d)][0], clipPrice = d => num((S.settings.clipPrices || {})[lenOf(d)], num(S.settings.customClip, 10)), clipWide = d => { const k = lenOf(d); return num((S.settings.clipWidths || {})[k], GX.plates[k]?.mm || Math.round(100 * GX.lens[k][1])); };
-const lenPicks = (act, now, say = clipPrice) => { const l = Object.keys(GX.lens).filter(k => on('lens', k)), apart = new Set(l.map(k => say({ len: k }))).size > 1; return `<div class="opts lens" role="group" aria-label="Clip size">${l.map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i style="width:${GX.lens[k][1] * 44}px"></i><span>${GX.lens[k][0]}${apart ? `, ${money(say({ len: k }))}` : ''}</span></button>`).join('')}</div>`; };
+const lenPicks = (act, now, say = clipPrice) => { const l = lensOn(), apart = new Set(l.map(k => say({ len: k }))).size > 1; return `<div class="opts lens" role="group" aria-label="Clip size">${l.map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i style="width:${GX.lens[k][1] * 44}px"></i><span>${GX.lens[k][0]}${apart ? `, ${money(say({ len: k }))}` : ''}</span></button>`).join('')}</div>`; };
 const on = (set, k) => !S.settings.off.includes(set + ':' + k);
 /* claw colors depend on the size of the clip */
-const clawOn = (len, k) => on('claws', k) && on('claws.' + len, k), clawsOf = len => { const l = GX.clawsFor[len].filter(k => clawOn(len, k)); return l.length ? l : GX.clawsFor[len]; };
+const clawOn = (len, k) => on('claws', k) && on('claws.' + len, k), clawLeft = (len, k) => S.clawStock?.[`${len}.${k}`] ?? Infinity, clawsOf = len => { const l = GX.clawsFor[len].filter(k => clawOn(len, k)), have = l.filter(k => clawLeft(len, k) > 0); return have.length ? have : l.length ? l : GX.clawsFor[len]; };
+/* a size with no claws left at all isn't offered */
+const lensOn = () => { const l = Object.keys(GX.lens).filter(k => on('lens', k)), have = l.filter(k => clawsOf(k).some(c => clawLeft(k, c) > 0)); return have.length ? have : l; };
 /* closest by hue first, then by how light it is */
 const rgb = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return [r - g, g - b, (r + g + b) * .15]; }, clawFit = (len, k) => { const l = clawsOf(len); if (l.includes(k)) return k; if (!GX.claws[k]) return l[0]; const a = rgb(GX.claws[k][1]), far = x => rgb(GX.claws[x][1]).reduce((s, v, i) => s + (v - a[i]) ** 2, 0); return l.filter(x => !GX.claws[x][2]).sort((x, y) => far(x) - far(y))[0] || l[0]; };
 const clawPicks = (act, len, now) => `<div class="opts" role="group" aria-label="Claw color">${clawsOf(len).map(k => `<button ${act} data-v="${k}" aria-pressed="${now === k}"><i class="dot ${k}" style="--c:${GX.claws[k][1]}"></i><span>${GX.claws[k][0]}</span></button>`).join('')}</div>`;
 /* said only when a new size doesn't come in the color they had */
-const clawSwap = (was, d) => `The ${GX.lens[d.len][0]} clip doesn’t come in ${GX.claws[was][0].toLowerCase()}, so yours is ${GX.claws[d.claw][0].toLowerCase()} now.`;
+const clawSwap = (was, d) => clawLeft(d.len, was) < 1 ? `We’re out of ${GX.claws[was][0].toLowerCase()} in the ${GX.lens[d.len][0]} clip right now, so yours is ${GX.claws[d.claw][0].toLowerCase()}.` : `The ${GX.lens[d.len][0]} clip doesn’t come in ${GX.claws[was][0].toLowerCase()}, so yours is ${GX.claws[d.claw][0].toLowerCase()} now.`;
 const tidy = n => [...String(n || '')].filter(c => /[A-Za-z0-9 &'\-.!#]/.test(c === '’' ? "'" : c)).map(c => c === '’' ? "'" : c).join('').slice(0, GX.max);
 /* the wood on each side of a clip. Long ones are cut on a gentle arch: w and h are the finished size, and lift says how far the middle has moved up or down at x. */
 const plateOf = len => { const q = GX.plates[len] || GX.plates.in4, { dip = 0, rise = 0, out = 0 } = q; return { ...q, W: q.w * (1 + out), H: q.h + rise, mid: q.h - dip + rise, lift: x => (dip + rise) / 2 * (1 - (x / q.w * 2) ** 2) - rise / 2 }; };
@@ -211,7 +213,7 @@ Object.assign(ACT, {
     const no = lineTaking({ custom: { clip: d } }); if (no) return closedNote(...no, 'gx-keep');
     busyBtn(el, () => {
       const l = withAdds('gx', { custom: { clip: d.front === 'own' ? { ...d, pic: OWN.src } : d }, title: `“${d.name.trim()}” name clip`, note: spell(d), img: gxThumb(360, 270), price: clipPrice(d), edit: gxLink(d) }), was = gx.line && S.cart.find(x => x.key === gx.line);
-      if (was) { Object.assign(was, l); gx.line = null; save(); header(); toast('Your clip is updated.'); } else if (addLine({ id: 'custom-clip', ...l }) === false) return;
+      if (was) { const no = clawShort([...S.cart.filter(x => x !== was), { ...l, qty: was.qty }]); if (no) return toast(no); Object.assign(was, l); gx.line = null; save(); header(); toast('Your clip is updated.'); } else if (addLine({ id: 'custom-clip', ...l }) === false) return;
       sound('snap'); if (calm()) { playPanel(cartedView(), false); return openCart(); }
       gx.api?.squeeze(); cheer($('.gx-stage')); playPanel(cartedView(), false); setTimeout(() => gx && openCart(), 1100);
     });
